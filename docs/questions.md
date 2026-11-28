@@ -528,35 +528,45 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-59
 - Refs: H7
-- Status: open
+- Status: answered
 - Asked: 2026-11-28
 - Question: ¿Qué versión lleva el catálogo publicado? a) la del paquete (pyproject.toml); b) una catalogVersion propia
 - Recommendation: a) Una sola versión, la de pyproject.toml (la regla del proyecto: la versión vive solo allí). Un cambio de datos sube la parche o la menor del paquete; el manifiesto la copia en catalogVersion y un test comprueba que coinciden. b) duplica la versión y deja que diverjan
+- Answer: a
+- Answered: 2026-11-28
 
 ## Q-60
 - Refs: H7
-- Status: open
+- Status: answered
 - Asked: 2026-11-28
 - Question: ¿Qué forma tiene el manifiesto y qué archivos cubre? a) catalog/manifest.json (gmod.manifest/0) con sha256 de cada *.json del catálogo y un digest global; b) otra forma
 - Recommendation: a) catalog/manifest.json con esquema gmod.manifest/0: {schema, catalogVersion, files: {ruta posix relativa a catalog/: sha256 de los bytes}, digest}. Entran todos los *.json de catalog/ salvo el propio manifest.json y published.json; README.md no (es documentación). digest = sha256 de gart.canon del objeto files, así no depende del orden ni del espaciado. build_manifest(root) -> Manifest en gmod/manifest.py
+- Answer: a
+- Answered: 2026-11-28
 
 ## Q-61
 - Refs: H7
-- Status: open
+- Status: answered
 - Asked: 2026-11-28
 - Question: ¿Cómo se comprueba la invariante 4 (un catálogo publicado no cambia sin subir versión)? a) registro catalog/published.json con versión → digest, comprobado por test; b) comparar con el manifiesto del último tag de git
 - Recommendation: a) catalog/published.json, solo de altas: {versión: digest} de cada catálogo publicado. Un test falla si la versión actual está en published.json con otro digest (cambio sin subir versión) o si manifest.json no coincide con los archivos (manifiesto sin regenerar). Al publicar se añade la línea; sin git ni red en el test. b) comparar con el manifiesto del último tag por git: depende del historial y los tests no lo tienen en un contenedor superficial
+- Answer: a
+- Answered: 2026-11-28
 
 ## Q-62
 - Refs: H7
-- Status: open
+- Status: answered
 - Asked: 2026-11-28
 - Question: ¿Qué exporta la exportación vendorizada y cómo? a) python3 -m gmod.export <destino> [--with-code] con VENDOR.json (gmod.vendor/0) y un consumidor de ejemplo en tests/fixtures; b) otra forma
 - Recommendation: a) python3 -m gmod.export <destino> [--with-code]: copia catalog/ (datos + manifest.json) y escribe <destino>/VENDOR.json (gmod.vendor/0: versión, commit de origen, digest y sha256 por archivo, como gart.vendor/0); con --with-code añade gmod/ y la copia de gart/ al lado (D-2, DDD §3: «y de gmod si lo necesitan»). El consumidor de ejemplo va en tests/fixtures/consumer/ con un test que reexporta y compara huellas, igual que test_vendor_gart.py. La CLI de H8 solo lo envolverá
+- Answer: a
+- Answered: 2026-11-28
 
 ## Q-63
 - Refs: H7
-- Status: open
+- Status: answered
 - Asked: 2026-11-28
 - Question: El DDD lista gmod.catalog/0 sin uso definido. ¿Qué hacemos con él? a) quitarlo: lo cubren gmod.manifest/0 y gmod.vendor/0; b) mantenerlo como catálogo en un solo JSON
 - Recommendation: a) Dejar gmod.catalog/0 fuera del DDD: lo que iba a describir (versión y huella del catálogo) ya lo lleva gmod.manifest/0, y la exportación usa gmod.vendor/0. b) mantenerlo como envoltorio de todo el catálogo en un solo JSON
+- Answer: a
+- Answered: 2026-11-28

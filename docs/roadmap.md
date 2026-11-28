@@ -67,7 +67,7 @@ La primera versión que puede vendorizar un consumidor.
 
 | Id | Tarea | Estado |
 |---|---|---|
-| H7 | Manifiesto sha256 y exportación vendorizada (D-2) | pendiente (tras H1) |
+| H7 | Manifiesto sha256 y exportación vendorizada (D-2, D-26) | en curso (spec `docs/tasks/H7.md`) |
 | H8 | Textos es/en, CLI `gmod` y página para el portal (D-15) | pendiente (tras H4 y H7) |
 
 ## `0.4` «Medidas de GVE»
