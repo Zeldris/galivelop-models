@@ -1,6 +1,8 @@
 """Model Atlas: the catalog of local AI models, hardware detection and fit (stdlib only, no network)."""
-from gmod.catalog import Problem, validate_catalog
+from gmod.catalog import Catalog, CatalogError, Problem, load_catalog, validate_catalog
 from gmod.fit import Fit, load_memory_rules
 from gmod.hardware import Cpu, Gpu, Hardware, detect_hardware
+from gmod.recommend import Recommendation, recommend
 
-__all__ = ["Cpu", "Fit", "Gpu", "Hardware", "Problem", "detect_hardware", "load_memory_rules", "validate_catalog"]
+__all__ = ["Catalog", "CatalogError", "Cpu", "Fit", "Gpu", "Hardware", "Problem", "Recommendation", "detect_hardware",
+           "load_catalog", "load_memory_rules", "recommend", "validate_catalog"]

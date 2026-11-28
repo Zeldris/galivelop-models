@@ -105,7 +105,8 @@ que compara la huella del manifiesto, igual que con `gart`. No hay servidor ni d
   es estable y es lo que citan las medidas, la CLI y los consumidores (D-6).
 - **Servicios:**
   - `fit(variant, machine_or_hardware) -> Fit`: acepta una `Machine` del catálogo o un `Hardware` detectado (D-21);
-  - `recommend(task, machine_or_hardware, *, license_use=None) -> list[Recommendation]`;
+  - `load_catalog(root) -> Catalog`: valida con `validate_catalog` y lee el catálogo; con problemas lanza `CatalogError`;
+  - `recommend(task, machine_or_hardware, catalog, *, license_use=None) -> list[Recommendation]`;
   - `detect_hardware() -> Hardware`;
   - `ingest(gve_report) -> list[Measurement]`;
   - `build_manifest(catalog) -> Manifest`.

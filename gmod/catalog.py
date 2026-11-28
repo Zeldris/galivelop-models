@@ -7,6 +7,7 @@ is checked here, with codes prefixed `catalog.` (docs/ddd.md section 5, invarian
 from __future__ import annotations
 
 import json
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, NamedTuple
 
@@ -190,3 +191,36 @@ def validate_catalog(root: str | Path, schemas_dir: str | Path | None = None) ->
     if "steam-deck" not in machine_ids:
         problems.append(Problem("machines", "", "catalog.missing_machine", {"id": "steam-deck"}))
     return problems
+
+
+@dataclass(frozen=True)
+class Catalog:
+    """A loaded, valid catalog (H4). The documents are shared, not copied: treat them as read-only."""
+    models: tuple  # gmod.model/0 documents, sorted by id
+    licenses: dict  # license id -> license
+    machines: dict  # machine id -> gmod.machine/0 document
+    rules: dict  # the gmod.memory_rules/0 document
+
+
+class CatalogError(ValueError):
+    """`load_catalog` found problems in the catalog; they are in `.problems` (a list of `Problem`)."""
+
+    def __init__(self, problems: list[Problem]):
+        super().__init__("catalog.invalid", {"count": len(problems)})
+        self.problems = problems
+
+
+def _load(path: Path) -> Any:
+    return loads_strict(path.read_text(encoding="utf-8"))
+
+
+def load_catalog(root: str | Path) -> Catalog:
+    """Validate `root` with `validate_catalog` and read it; any problem raises `CatalogError`."""
+    root = Path(root)
+    problems = validate_catalog(root)
+    if problems:
+        raise CatalogError(problems)
+    models = sorted((_load(p) for p in (root / "models").glob("*.json")), key=lambda m: m["id"])
+    machines = {d["id"]: d for d in (_load(p) for p in sorted((root / "machines").glob("*.json")))}
+    licenses = {lic["id"]: lic for lic in _load(root / "licenses.json")["licenses"]}
+    return Catalog(tuple(models), licenses, machines, _load(root / "memory-rules.json"))
