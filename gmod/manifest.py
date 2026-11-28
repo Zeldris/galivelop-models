@@ -1,0 +1,90 @@
+"""Manifest of the catalog files and the published-versions registry (H7; stdlib plus the vendored `gart`, no network).
+
+`build_manifest(root, version)` fingerprints every `*.json` under the catalog root; `check_published` reports what breaks
+invariant 4 (a published catalog does not change without a version bump), with the stable codes `manifest.*`.
+"""
+from __future__ import annotations
+
+import json
+from dataclasses import dataclass
+from pathlib import Path
+
+from gart.canon import CanonError, content_hash, file_hash, loads_strict
+
+from gmod.catalog import Problem
+
+MANIFEST_KIND = "gmod.manifest/0"
+MANIFEST_FILE = "manifest.json"
+PUBLISHED_FILE = "published.json"
+EXCLUDED = (MANIFEST_FILE, PUBLISHED_FILE)
+
+
+@dataclass(frozen=True)
+class Manifest:
+    """The fingerprints of a catalog: `files` maps a posix path relative to the root to `sha256:<hex>`."""
+    catalog_version: str
+    files: dict
+    digest: str
+
+    def to_dict(self) -> dict:
+        return {"kind": MANIFEST_KIND, "catalogVersion": self.catalog_version, "files": dict(self.files), "digest": self.digest}
+
+
+def catalog_files(root: str | Path) -> list[str]:
+    """Posix paths (relative to `root`) of the `*.json` files the manifest covers, sorted."""
+    root = Path(root)
+    return sorted(p.relative_to(root).as_posix() for p in root.rglob("*.json")
+                  if p.is_file() and p.relative_to(root).as_posix() not in EXCLUDED)
+
+
+def build_manifest(root: str | Path, version: str) -> Manifest:
+    root = Path(root)
+    files = {rel: file_hash(root / rel) for rel in catalog_files(root)}
+    return Manifest(version, files, content_hash(files))
+
+
+def write_manifest(root: str | Path, version: str) -> Manifest:
+    """Build the manifest and write `root/manifest.json` (sorted keys, indent 2, final newline)."""
+    manifest = build_manifest(root, version)
+    text = json.dumps(manifest.to_dict(), indent=2, sort_keys=True, ensure_ascii=False) + "\n"
+    (Path(root) / MANIFEST_FILE).write_text(text, encoding="utf-8")
+    return manifest
+
+
+def _read(path: Path, rel: str, problems: list[Problem]):
+    try:
+        return loads_strict(path.read_text(encoding="utf-8"))
+    except (CanonError, UnicodeDecodeError, OSError) as exc:
+        problems.append(Problem(rel, "", getattr(exc, "code", "catalog.read"), {"reason": str(exc)}))
+        return None
+
+
+def check_published(root: str | Path, version: str) -> list[Problem]:
+    """The problems of invariant 4: missing or stale manifest, wrong version, a published version whose digest changed."""
+    root = Path(root)
+    problems: list[Problem] = []
+    path = root / MANIFEST_FILE
+    if not path.exists():
+        return [Problem(MANIFEST_FILE, "", "manifest.missing", {})]
+    doc = _read(path, MANIFEST_FILE, problems)
+    if doc is None:
+        return problems
+    built = build_manifest(root, version)
+    stored = doc.get("files") if isinstance(doc, dict) else None
+    if not isinstance(stored, dict) or not all(isinstance(v, str) for v in stored.values()):
+        return [Problem(MANIFEST_FILE, "/files", "manifest.stale", {"added": sorted(built.files), "removed": [], "changed": []})]
+    added = sorted(set(built.files) - set(stored))
+    removed = sorted(set(stored) - set(built.files))
+    changed = sorted(k for k in built.files if k in stored and stored[k] != built.files[k])
+    if added or removed or changed or doc.get("digest") != built.digest:
+        problems.append(Problem(MANIFEST_FILE, "", "manifest.stale", {"added": added, "removed": removed, "changed": changed}))
+    if doc.get("catalogVersion") != version:
+        problems.append(Problem(MANIFEST_FILE, "/catalogVersion", "manifest.version", {"manifest": doc.get("catalogVersion"), "project": version}))
+    pub_path = root / PUBLISHED_FILE
+    if pub_path.exists():
+        pub = _read(pub_path, PUBLISHED_FILE, problems)
+        versions = pub.get("versions") if isinstance(pub, dict) else None
+        if isinstance(versions, dict) and version in versions and versions[version] != built.digest:
+            problems.append(Problem(PUBLISHED_FILE, f"/versions/{version}", "manifest.published_changed",
+                                    {"version": version, "published": versions[version], "digest": built.digest}))
+    return problems

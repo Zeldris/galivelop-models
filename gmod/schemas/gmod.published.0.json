@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "gmod.published/0",
+  "type": "object",
+  "required": [
+    "kind",
+    "versions"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "kind": {
+      "const": "gmod.published/0"
+    },
+    "versions": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string",
+        "pattern": "^sha256:[0-9a-f]{64}$"
+      }
+    }
+  }
+}

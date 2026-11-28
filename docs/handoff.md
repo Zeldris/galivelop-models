@@ -9,22 +9,22 @@
 | Campo | Valor |
 |---|---|
 | **Rama** | `claude/release-v0.1.0` (sesión local; reúne `ccr-c9ef964f-38192u` y `ccr-99b59083-p3cl8m`) |
-| **Fase / tarea** | 0.2: H1, H3 y H4 hechos (`gart/` vendorizado en `7d26869`, esquemas `gmod.*/0`, `fit`, `recommend` y `load_catalog`) y `stt` en el catálogo (Whisper, Q-43, Q-44) |
-| **Último punto estable** | Revisión del bloque H4 cerrada (`Findings: 2`: glosario y listas cerradas atadas a los esquemas); CI de `42cf0e5` en verde |
-| **Siguiente paso** | H7 (manifiesto y exportación, invariante 4): spec `docs/tasks/H7.md` escrita (D-26); falta el código y sus tests. Presupuesto de compactaciones: 1. Pedir a gart imports relativos (Q-42: a). D-19 pedida a GVE en Zeldris/galivelop-evaluator#17 |
+| **Fase / tarea** | 0.2 hecha (H1, H3, H4) y H7 de la 0.3 hecho (manifiesto, `published.json`, `gmod.export`, D-26) |
+| **Último punto estable** | H7 hecho, check en verde (130 tests) |
+| **Siguiente paso** | Revisión del bloque H7 (diff desde `7fe313a`, el último `Findings:`), luego H8 (textos es/en, CLI, portal). Presupuesto de compactaciones: 1. Pedir a gart imports relativos (Q-42: a). D-19 pedida a GVE en Zeldris/galivelop-evaluator#17 |
 | **Check** | `python3 .claude/gw/scripts/md-links.py`, `python3 .claude/gw/scripts/agent-map.py`, `python3 .claude/gw/scripts/ci-local.py --validate`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 -m unittest discover -s tests -t .`: verde |
 
 ## Para la próxima publicación
 
-Desde la 0.1.0: esquemas y `validate_catalog` (H1) y `stt` con Whisper, los dos en `[Unreleased]` del CHANGELOG
+Desde la 0.1.0: esquemas y `validate_catalog` (H1), `fit` (H3), `recommend` (H4), manifiesto y exportación (H7) y `stt` con Whisper, todo en `[Unreleased]` del CHANGELOG
 
 ## Hecho (5 últimas)
 
-1. 2026-11-28 — H4: `recommend` (filtro por tarea y licencia, orden por veredicto, estimación e id) y `load_catalog`.
-2. 2026-11-28 — H3: `fit` con reglas de memoria, `sharedMemory` en `gmod.machine/0` y `Gpu`.
-3. 2026-11-28 — H5 probado en la Steam Deck LCD: 4 núcleos, 8 hilos, GPU AMD `163f` integrada sin VRAM, `vulkan` y `cpu`.
-4. 2026-11-28 — Fusionadas aquí `ccr-c9ef964f-38192u` (stt) y `ccr-99b59083-p3cl8m` (H1); preguntas de stt renumeradas a Q-43 a Q-45.
-5. 2026-11-28 — H1, revisión del bloque: esquemas como datos del paquete (`gmod/schemas/`), params de gart en los códigos reutilizados y base de LoRA sin ciclos.
+1. 2026-11-28 — H7: manifiesto sha256, registro de versiones publicadas (invariante 4) y `python3 -m gmod.export` con consumidor de ejemplo.
+2. 2026-11-28 — H4: `recommend` (filtro por tarea y licencia, orden por veredicto, estimación e id) y `load_catalog`.
+3. 2026-11-28 — H3: `fit` con reglas de memoria, `sharedMemory` en `gmod.machine/0` y `Gpu`.
+4. 2026-11-28 — H5 probado en la Steam Deck LCD: 4 núcleos, 8 hilos, GPU AMD `163f` integrada sin VRAM, `vulkan` y `cpu`.
+5. 2026-11-28 — Fusionadas aquí `ccr-c9ef964f-38192u` (stt) y `ccr-99b59083-p3cl8m` (H1); preguntas de stt renumeradas a Q-43 a Q-45.
 
 ## Pendiente
 

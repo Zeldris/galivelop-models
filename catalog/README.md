@@ -8,6 +8,7 @@ Datos del catálogo, migrados en H2 desde los cuatro consumidores. Solo JSON; lo
 - `models/<model-id>.json`: 15 modelos, una variante cada uno (formato, cuantización, origen, archivos, licencia, runtimes).
 - `machines/<id>.json`: 2 máquinas, `steam-deck` y `gpu-12gb`.
 - `memory-rules.json`: reglas de memoria por motor para `fit` (H3, a mano, D-5).
+- `manifest.json` y `published.json` (H7): la huella sha256 de cada archivo y la global (`gmod.manifest/0`, se regenera con `write_manifest`) y el registro de versiones publicadas con su huella (`gmod.published/0`, solo altas).
 
 ## Forma
 

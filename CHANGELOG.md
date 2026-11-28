@@ -7,6 +7,7 @@ la regla y las tareas de cada versión, en el [roadmap](docs/roadmap.md).
 
 ### Added
 
+- Manifiesto y exportación (H7): `catalog/manifest.json` (`gmod.manifest/0`, sha256 de cada archivo y huella global; `build_manifest`, `write_manifest`), `catalog/published.json` (`gmod.published/0`) con `check_published` para la invariante 4, y `python3 -m gmod.export <destino> [--with-code]` con `VENDOR.json` (`gmod.vendor/0`); consumidor de ejemplo en `tests/fixtures/consumer/check_vendor.py`.
 - `gmod.recommend(task, machine, catalog, *, license_use=None)` (H4): las variantes de una tarea que dan `fits` o `tight`, ordenadas, con filtro de licencia (`unconfirmed` nunca pasa), y `gmod.load_catalog(root)` (`Catalog`, `CatalogError`).
 - `gmod.fit.fit(variant, machine, rules)` (H3): veredicto `fits`, `tight`, `no` o `unknown` con memoria estimada, bolsa (`gpu`, `shared`, `ram`) y motivo; `catalog/memory-rules.json` con el esquema `gmod.memory_rules/0` (`validate_catalog` lo exige) y `sharedMemory` obligatorio en las GPU de `gmod.machine/0` (`Gpu.shared_memory` en `detect_hardware`).
 - Esquemas `gmod.model/0`, `gmod.machine/0` y `gmod.licenses/0` en `gmod/schemas/` (datos del paquete), y `gmod.validate_catalog(root)` (valida `catalog/` con `gart`; devuelve `Problem(file, pointer, code, params)`).

@@ -21,6 +21,9 @@ SCHEMA_FILES = {
     "gmod.machine/0": "gmod.machine.0.json",
     "gmod.licenses/0": "gmod.licenses.0.json",
     "gmod.memory_rules/0": "gmod.memory_rules.0.json",
+    "gmod.manifest/0": "gmod.manifest.0.json",
+    "gmod.published/0": "gmod.published.0.json",
+    "gmod.vendor/0": "gmod.vendor.0.json",
 }
 
 
@@ -148,6 +151,9 @@ def validate_catalog(root: str | Path, schemas_dir: str | Path | None = None) ->
                     for j, item in enumerate(rule[key]):
                         if item in rule[key][:j]:
                             problems.append(Problem("memory-rules.json", f"/rules/{i}/{key}/{j}", "catalog.duplicate", {"id": item}))
+    for name, kind in (("manifest.json", "gmod.manifest/0"), ("published.json", "gmod.published/0")):
+        if (root / name).exists():
+            _read(root / name, name, kind, problems, sdir)
     models: dict[str, tuple[str, dict]] = {}
     variant_ids: dict[str, str] = {}
     for path in sorted((root / "models").glob("*.json")):
