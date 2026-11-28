@@ -1,5 +1,6 @@
 """H7: manifest, published versions and invariant 4 (docs/tasks/H7.md)."""
 import json
+import os
 import re
 import shutil
 import tempfile
@@ -79,6 +80,29 @@ class CheckPublishedTest(TempCatalog):
     def test_missing(self):
         (self.root / "manifest.json").unlink()
         self.assertEqual(self.codes(), [("manifest.missing", {})])
+
+    @unittest.skipUnless(hasattr(os, "symlink"), "no symlinks")
+    def test_linked_directory_is_reported(self):
+        outside = self.root.parent / "outside"
+        shutil.copytree(self.root / "machines", outside)
+        shutil.rmtree(self.root / "machines")
+        try:
+            os.symlink(outside, self.root / "machines", target_is_directory=True)
+        except OSError:
+            self.skipTest("cannot create symlinks")
+        self.assertIn(("manifest.symlink", {"path": "machines"}), self.codes())
+        self.assertFalse(any(f.startswith("machines/") for f in build_manifest(self.root, VERSION).files))
+
+    @unittest.skipUnless(hasattr(os, "symlink"), "no symlinks")
+    def test_linked_file_is_reported_and_not_fingerprinted(self):
+        outside = self.root.parent / "outside.json"
+        outside.write_text("{}\n", encoding="utf-8")
+        try:
+            os.symlink(outside, self.root / "linked.json")
+        except OSError:
+            self.skipTest("cannot create symlinks")
+        self.assertEqual(self.codes(), [("manifest.symlink", {"path": "linked.json"})])
+        self.assertNotIn("linked.json", build_manifest(self.root, VERSION).files)
 
     def test_stale_names_added_removed_changed(self):
         (self.root / "extra.json").write_text("{}\n", encoding="utf-8")

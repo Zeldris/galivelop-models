@@ -3,6 +3,7 @@ import contextlib
 import importlib.util
 import io
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -84,6 +85,25 @@ class ExportTest(unittest.TestCase):
         path.write_text(json.dumps(vendor), encoding="utf-8")
         self.assertEqual(check_vendor.check(self.dest), ["catalog/licenses.json: does not match catalog/manifest.json"])
 
+    def test_check_reports_a_deleted_file_even_if_vendor_is_rewritten(self):
+        run([str(self.dest)])
+        (self.dest / "catalog" / "licenses.json").unlink()
+        path = self.dest / "VENDOR.json"
+        vendor = json.loads(path.read_text(encoding="utf-8"))
+        del vendor["files"]["catalog/licenses.json"]
+        path.write_text(json.dumps(vendor), encoding="utf-8")
+        self.assertEqual(check_vendor.check(self.dest), ["catalog/licenses.json: listed in catalog/manifest.json but missing"])
+
+    def test_check_reports_an_added_file_even_if_vendor_is_rewritten(self):
+        run([str(self.dest)])
+        extra = self.dest / "catalog" / "extra.json"
+        extra.write_text("{}\n", encoding="utf-8")
+        path = self.dest / "VENDOR.json"
+        vendor = json.loads(path.read_text(encoding="utf-8"))
+        vendor["files"]["catalog/extra.json"] = check_vendor.file_hash(extra)
+        path.write_text(json.dumps(vendor), encoding="utf-8")
+        self.assertEqual(check_vendor.check(self.dest), ["catalog/extra.json: not in catalog/manifest.json"])
+
     def test_dest_not_empty(self):
         self.dest.mkdir()
         (self.dest / "keep.txt").write_text("x", encoding="utf-8")
@@ -106,6 +126,24 @@ class ExportTest(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn("manifest.stale", err)
         self.assertIn('"changed": ["licenses.json"]', err)
+        self.assertFalse(self.dest.exists())
+
+    @unittest.skipUnless(hasattr(os, "symlink"), "no symlinks")
+    def test_symlink_in_the_catalog_exports_nothing(self):
+        repo = self.tmp / "repo"
+        shutil.copytree(ROOT / "catalog", repo / "catalog")
+        shutil.copy(ROOT / "pyproject.toml", repo / "pyproject.toml")
+        write_manifest(repo / "catalog", VERSION)
+        outside = self.tmp / "outside.json"
+        outside.write_text("{}\n", encoding="utf-8")
+        try:
+            os.symlink(outside, repo / "catalog" / "linked.json")
+        except OSError:
+            self.skipTest("cannot create symlinks")
+        code, err = run([str(self.dest)], repo)
+        self.assertEqual(code, 1)
+        self.assertIn("manifest.symlink", err)
+        self.assertIn('{"path": "linked.json"}', err)
         self.assertFalse(self.dest.exists())
 
     def test_import_from_the_export_loads_the_exported_catalog(self):

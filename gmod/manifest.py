@@ -6,6 +6,7 @@ invariant 4 (a published catalog does not change without a version bump), with t
 from __future__ import annotations
 
 import json
+import os
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -34,7 +35,18 @@ def catalog_files(root: str | Path) -> list[str]:
     """Posix paths (relative to `root`) of the `*.json` files the manifest covers, sorted."""
     root = Path(root)
     return sorted(p.relative_to(root).as_posix() for p in root.rglob("*.json")
-                  if p.is_file() and p.relative_to(root).as_posix() not in EXCLUDED)
+                  if p.is_file() and not p.is_symlink() and p.relative_to(root).as_posix() not in EXCLUDED)
+
+
+def symlinks(root: str | Path) -> list[str]:
+    """Posix paths (relative to `root`) of every symbolic link, file or directory, under `root`, sorted."""
+    root = Path(root)
+    found = []
+    for base, dirs, names in os.walk(root, followlinks=False):
+        for name in dirs + names:
+            if os.path.islink(os.path.join(base, name)):
+                found.append((Path(base) / name).relative_to(root).as_posix())
+    return sorted(found)
 
 
 def build_manifest(root: str | Path, version: str) -> Manifest:
@@ -62,10 +74,10 @@ def _read(path: Path, rel: str, problems: list[Problem]):
 def check_published(root: str | Path, version: str) -> list[Problem]:
     """The problems of invariant 4: missing or stale manifest, wrong version, a published version whose digest changed."""
     root = Path(root)
-    problems: list[Problem] = []
+    problems: list[Problem] = [Problem(link, "", "manifest.symlink", {"path": link}) for link in symlinks(root)]
     path = root / MANIFEST_FILE
     if not path.exists():
-        return [Problem(MANIFEST_FILE, "", "manifest.missing", {})]
+        return problems + [Problem(MANIFEST_FILE, "", "manifest.missing", {})]
     doc = _read(path, MANIFEST_FILE, problems)
     if doc is None:
         return problems

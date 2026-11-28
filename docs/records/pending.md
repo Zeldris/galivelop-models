@@ -20,3 +20,12 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 - H3, revisión (leve): `Fit` es `frozen` con `params: dict`, así que `hash(Fit)` lanza TypeError; `field(hash=False)` o params inmutables
 - H4, revisión (leve): `recommend` con un `Hardware` llama a `to_dict()` una vez por variante dentro de `fit`; convertirlo una vez antes del bucle
 - H4, revisión (leve): `load_catalog` valida y luego vuelve a leer los archivos; si uno cambia entre medias devuelve contenido sin validar (construir el `Catalog` con lo que leyó la validación)
+- H7, revisión (leve): `catalog/published.json` no está protegido como «solo de altas»: cambiar o borrar una entrada no falla; test contra `git show origin/main:catalog/published.json` o escribir en el DDD que solo lo protege la revisión
+- H7, revisión (leve): `gmod.export` puede dejar un destino a medias (OSError en la copia, `export.vendor_invalid`) y los reintentos salen con `export.dest_not_empty`; escribir en un hermano temporal y renombrar al final
+- H7, revisión (leve): `gmod.export` acaba en traceback sin `pyproject.toml`, con `version = "…"  # comentario` o desde una copia `--with-code`/site-packages (`REPO` de `__file__`); capturar con códigos `export.no_version`/`export.no_repo`
+- H7, revisión (leve): `source.commit` de `VENDOR.json` no dice si el árbol estaba sucio ni comprueba que el repo git sea `repo`; añadir `-dirty` y comparar `--show-toplevel`
+- H7, revisión (leve): `check_published` vuelve enseguida si `files` no es un dict de cadenas y no informa de `manifest.version` ni `manifest.published_changed` en esa pasada
+- H7, revisión (leve): `check_vendor.check` se cae con `AttributeError`/`TypeError` si `VENDOR.json` no es un objeto o `files` no es un dict
+- H7, revisión (leve): `tests/test_manifest.py` lee la versión con su propia regex (la primera `version =` del archivo); usar `gmod.export.project_version`
+- H7, revisión (leve): `Manifest` es `frozen` con `files: dict` (`hash` lanza TypeError, mutable por dentro), como `Fit`
+- H7, revisión (leve): el manifiesto cubre `*.json` que `validate_catalog` no lee (`catalog/notes.json`, `models/sub/x.json`) y se exportan sin validar; el patrón `version` de `gmod.vendor/0` no acaba en `$`; un destino dentro de `catalog/` lo ensucia

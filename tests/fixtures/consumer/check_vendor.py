@@ -42,8 +42,15 @@ def check(root):
         recomputed = digest_of(manifest["files"])
         for rel, digest in sorted(manifest["files"].items()):
             path = root / "catalog" / rel
-            if path.is_file() and file_hash(path) != digest:
+            if not path.is_file():
+                problems.append(f"catalog/{rel}: listed in catalog/manifest.json but missing")
+            elif file_hash(path) != digest:
                 problems.append(f"catalog/{rel}: does not match catalog/manifest.json")
+        present = {p.relative_to(root / "catalog").as_posix() for p in (root / "catalog").rglob("*")
+                   if p.is_file() and "__pycache__" not in p.parts}
+        present.discard("manifest.json")
+        for rel in sorted(present - set(manifest["files"])):
+            problems.append(f"catalog/{rel}: not in catalog/manifest.json")
         if manifest.get("digest") != recomputed:
             problems.append("catalog/manifest.json: digest does not match its files")
         if vendor.get("digest") != recomputed:
