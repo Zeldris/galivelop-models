@@ -10,8 +10,8 @@
 |---|---|
 | **Rama** | `claude/release-v0.1.0` (sesión local; reúne `ccr-c9ef964f-38192u` y `ccr-99b59083-p3cl8m`) |
 | **Fase / tarea** | 0.2: H1, H3 y H4 hechos (`gart/` vendorizado en `7d26869`, esquemas `gmod.*/0`, `fit`, `recommend` y `load_catalog`) y `stt` en el catálogo (Whisper, Q-43, Q-44) |
-| **Último punto estable** | H4 hecho: `recommend` y `load_catalog` con sus tests; check en verde |
-| **Siguiente paso** | Revisión del bloque H4 (diff `ef5f65c..HEAD`, el último commit con `Findings:`); luego H7 (manifiesto y exportación). Presupuesto de compactaciones: 1. Pedir a gart imports relativos (Q-42: a). D-19 pedida a GVE en Zeldris/galivelop-evaluator#17 |
+| **Último punto estable** | Revisión del bloque H4 cerrada (`Findings: 2`: glosario y listas cerradas atadas a los esquemas); CI de `42cf0e5` en verde |
+| **Siguiente paso** | H7 (manifiesto y exportación, invariante 4). Presupuesto de compactaciones: 1. Pedir a gart imports relativos (Q-42: a). D-19 pedida a GVE en Zeldris/galivelop-evaluator#17 |
 | **Check** | `python3 .claude/gw/scripts/md-links.py`, `python3 .claude/gw/scripts/agent-map.py`, `python3 .claude/gw/scripts/ci-local.py --validate`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 -m unittest discover -s tests -t .`: verde |
 
 ## Para la próxima publicación

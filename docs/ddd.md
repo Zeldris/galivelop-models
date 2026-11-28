@@ -104,7 +104,7 @@ que compara la huella del manifiesto, igual que con `gart`. No hay servidor ni d
   `Fit`, `Measurement`, `Recommendation`, `Manifest`. Una `Variant` es objeto de valor dentro de su `Model`, pero su id
   es estable y es lo que citan las medidas, la CLI y los consumidores (D-6).
 - **Servicios:**
-  - `fit(variant, machine_or_hardware) -> Fit`: acepta una `Machine` del catálogo o un `Hardware` detectado (D-21);
+  - `fit(variant, machine_or_hardware, rules) -> Fit`: acepta una `Machine` del catálogo o un `Hardware` detectado (D-21);
   - `load_catalog(root) -> Catalog`: valida con `validate_catalog` y lee el catálogo; con problemas lanza `CatalogError`;
   - `recommend(task, machine_or_hardware, catalog, *, license_use=None) -> list[Recommendation]`;
   - `detect_hardware() -> Hardware`;

@@ -5,6 +5,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from gmod.catalog import load_schema
+from gmod.recommend import LICENSE_USES, TASKS as RECOMMEND_TASKS
 from gmod import Catalog, CatalogError, Recommendation, load_catalog, recommend
 from tests.test_fit import TASKS, gpu, machine, rule, rules_doc, variant
 from tests.test_hardware import GIB, LinuxBox
@@ -188,5 +190,18 @@ class RealCatalogTest(unittest.TestCase):
         self.assertTrue(commercial)
 
 
+class SchemaEnumTest(unittest.TestCase):
+    """The closed lists in gmod/recommend.py follow the schemas, so a new task or use is not refused (H4 review)."""
+
+    def test_tasks_match_model_schema(self):
+        schema = load_schema("gmod.model/0")
+        self.assertEqual(list(RECOMMEND_TASKS), schema["properties"]["tasks"]["items"]["enum"])
+
+    def test_license_uses_match_licenses_schema(self):
+        text = json.dumps(load_schema("gmod.licenses/0"))
+        self.assertIn(json.dumps(list(LICENSE_USES)), text)
+
+
 if __name__ == "__main__":
     unittest.main()
+

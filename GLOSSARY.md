@@ -34,6 +34,10 @@ mantiene al día (skill `domain-modeling`). El flujo nunca sobrescribe este arch
   mantenida a mano (D-5). Vive en `catalog/memory-rules.json` (`gmod.memory_rules/0`) y la usa `gmod.fit.fit`.
 - **Memoria compartida (`sharedMemory`)**: marca de una GPU de `gmod.machine/0` que usa la RAM del sistema; `fit` usa
   entonces `ramMiB` como bolsa. `Gpu.shared_memory` en `gmod/hardware.py` (verdadero en toda GPU integrada).
+- **Catálogo cargado (`Catalog`)**: modelos (ordenados por id), licencias y máquinas por id y reglas de memoria de un
+  catálogo que ya validó; lo da `load_catalog(root)` en `gmod/catalog.py`, que lanza `CatalogError` si no valida.
+- **Recomendación (`Recommendation`)**: una variante de la Tarea pedida con veredicto `fits` o `tight` en la máquina,
+  con su modelo, su licencia y el `Fit`; `recommend` da la lista ordenada (`gmod/recommend.py`, H4).
 
 - **Variante** (*Variant*): una forma concreta de descargar y ejecutar un Modelo (formato y cuantización). Su id es
   `<model-id>:<formato>-<cuant>` en minúsculas, p. ej. `qwen3-8b-instruct:gguf-q4_k_m`.

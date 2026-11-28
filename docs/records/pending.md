@@ -18,3 +18,5 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 - H3, revisión (leve): `validate_catalog` no comprueba que cada motor de un modelo tenga regla en `memory-rules.json` (el esquema dice que sí); añadir `catalog.no_rule` o corregir la descripción
 - H3, revisión (leve): `tests/test_fit.py` (memoryHints) usa un margen fijo de 512 en vez de `params["marginMiB"]` y no comprueba antes que el veredicto no sea `unknown`
 - H3, revisión (leve): `Fit` es `frozen` con `params: dict`, así que `hash(Fit)` lanza TypeError; `field(hash=False)` o params inmutables
+- H4, revisión (leve): `recommend` con un `Hardware` llama a `to_dict()` una vez por variante dentro de `fit`; convertirlo una vez antes del bucle
+- H4, revisión (leve): `load_catalog` valida y luego vuelve a leer los archivos; si uno cambia entre medias devuelve contenido sin validar (construir el `Catalog` con lo que leyó la validación)
