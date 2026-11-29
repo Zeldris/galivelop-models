@@ -15,3 +15,4 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 - H1, revisión (leve): los esquemas se leen con `json.loads` (clave duplicada en silencio) y sin caché; usar `gart.canon.loads_strict`
 - H1, revisión (leve): gart da por entero `1.0`, así que `"bytes": 4920752841.0` valida; rechazar float en bytes/MiB/layers o escribir en el DDD que se acepta (invariante 10)
 - H1, revisión (leve): `AGENTS.md` e invariante 12 dicen «nada fuera de la stdlib»; nombrar ahí la copia vendorizada de `gart`
+- Q-42: a. La persona lleva a gart [la petición de imports relativos](peticion-gart-2026-11-29.md); con ella publicada, mover la copia a `gmod/_vendor/gart`

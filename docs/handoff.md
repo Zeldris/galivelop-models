@@ -11,7 +11,7 @@
 | **Rama** | `ccr-99b59083-p3cl8m` (desde `main` tras el PR #3) |
 | **Fase / tarea** | 0.2, H1 hecho (Q-40: a): `gart/` vendorizado en `7d26869`, esquemas `gmod.*/0` y `validate_catalog` |
 | **Último punto estable** | H1 segundo trozo: `gmod/schemas/`, `gmod/catalog.py` y `tests/test_catalog_schema.py`; `catalog/` valida sin tocar datos. Antes, primer trozo: `gart/` (copia sin editar de `7d26869`, `gart/VENDOR.json` escrito a mano: sin tag ni kit gart-H11) con test de sha256 y smoke test; el invariante 12 cubre también `gart/` |
-| **Siguiente paso** | H3 (`fit`), o lo que decida la persona; revisión de H1 antes de `main`. D-19 pedida a GVE en Zeldris/galivelop-evaluator#17 |
+| **Siguiente paso** | H3: `fit` con la tabla de reglas de memoria a mano (D-5, D-21, D-22). H1 cerrado (Q-42: a, petición de imports relativos a gart en `docs/records/peticion-gart-2026-11-29.md`) |
 | **Check** | `python3 .claude/gw/scripts/md-links.py`, `python3 .claude/gw/scripts/agent-map.py`, `python3 .claude/gw/scripts/ci-local.py --validate`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 -m unittest discover -s tests -t .`: verde |
 
 ## Para la próxima publicación
