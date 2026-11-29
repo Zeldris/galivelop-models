@@ -81,13 +81,15 @@ class PageTest(TempRepo):
         (self.catalog / "licenses.json").write_text("{}", encoding="utf-8")
         code, out, err = generate(self.repo, self.dest)
         self.assertEqual((code, out), (1, ""))
-        self.assertTrue(err)
+        self.assertIn("licenses.json:/kind:", err)
+        self.assertIn("El manifiesto está desfasado", err)
         self.assertFalse(self.dest.exists())
 
     def test_stale_manifest_exits_1_and_writes_nothing(self):
         (self.catalog / "manifest.json").write_text("{}", encoding="utf-8")
         code, _, err = generate(self.repo, self.dest)
         self.assertEqual(code, 1)
+        self.assertIn("manifest.json:/files: El manifiesto está desfasado", err)
         self.assertFalse(self.dest.exists())
 
 

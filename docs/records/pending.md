@@ -29,7 +29,6 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 - H7, revisión (leve): `tests/test_manifest.py` lee la versión con su propia regex (la primera `version =` del archivo); usar `gmod.export.project_version`
 - H7, revisión (leve): `Manifest` es `frozen` con `files: dict` (`hash` lanza TypeError, mutable por dentro), como `Fit`
 - H7, revisión (leve): el manifiesto cubre `*.json` que `validate_catalog` no lee (`catalog/notes.json`, `models/sub/x.json`) y se exportan sin validar; el patrón `version` de `gmod.vendor/0` no acaba en `$`; un destino dentro de `catalog/` lo ensucia
-- H8, revisión (leve): tests que miran solo el código de salida (`--lang fr`, `-m gmod show nope`, `test_stale_manifest`, `test_catalog_with_problems` con `assertTrue(err)`, `export` con destino lleno); comprobar el texto de stderr
 - H8, revisión (leve): `export.dest_not_empty` y `export.vendor_invalid` sin texto en los locales (van en f-strings y el test de cobertura no los ve); `gmod --lang es export <lleno>` sale sin traducir: que `export.main` devuelva los problemas y la CLI los pase por `t()`
 - H8, revisión (leve): un valor None sale como «— MiB» (`gmod detect` en la Deck: «VRAM — MiB, integrada»; RAM, CPU y `cli.fit.line` de un `unknown`); claves aparte para el caso sin dato o quitar la unidad
 - H8, revisión (leve): `fit.no_rule` no usa `{value}` («No memory rule for ollama (format).» sin decir qué formato); un texto por cada `missing`

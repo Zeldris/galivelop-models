@@ -308,7 +308,9 @@ class UsageTest(unittest.TestCase):
         code, _, err = run("fit", "--lang", "es")
         self.assertEqual(code, 2)
         self.assertTrue(err.startswith("Uso incorrecto: "), err)
-        self.assertEqual(run("--lang", "fr", "list")[0], 2)
+        code, _, err = run("--lang", "fr", "list")
+        self.assertEqual(code, 2)
+        self.assertIn("invalid choice: 'fr'", err)
 
     def test_help_is_translated_and_exits_0(self):
         code, out, err = run("--help", "--lang", "es")
@@ -332,6 +334,7 @@ class UsageTest(unittest.TestCase):
         self.assertIn("Model Atlas", res.stdout)
         res = subprocess.run([sys.executable, "-m", "gmod", "show", "nope", "--lang", "en"], cwd=ROOT, capture_output=True, text=True, timeout=60)
         self.assertEqual(res.returncode, 1)
+        self.assertIn("There is no model, variant, machine or license with the id nope.", res.stderr)
 
     def test_entry_point_is_declared(self):
         self.assertIn('gmod = "gmod.cli:main"', (ROOT / "pyproject.toml").read_text(encoding="utf-8"))
