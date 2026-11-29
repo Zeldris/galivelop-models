@@ -15,4 +15,4 @@ dependencies = []
 include = ["gmod*", "gart*"]
 
 [tool.setuptools.package-data]
-gmod = ["schemas/*.json"]
+gmod = ["schemas/*.json", "locales/*.json"]
