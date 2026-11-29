@@ -9,9 +9,9 @@
 | Campo | Valor |
 |---|---|
 | **Rama** | `claude/release-v0.1.0` (sesión local; reúne `ccr-c9ef964f-38192u` y `ccr-99b59083-p3cl8m`) |
-| **Fase / tarea** | 0.2 hecha (H1, H3, H4); de la 0.3, H7 hecho y H8 hecho a falta de la revisión del bloque |
-| **Último punto estable** | Revisión del bloque H7 cerrada (`Findings: 2`), check en verde (135 tests) |
-| **Siguiente paso** | Arreglos de la revisión del bloque H8 (3 medios, `Findings: 3`; los 5 leves en pending.md), luego retro de H8. Pasos 1 a 3 de H8 hechos. Presupuesto de compactaciones: 1. Pedir a gart imports relativos (Q-42: a). D-19 pedida a GVE en Zeldris/galivelop-evaluator#17 |
+| **Fase / tarea** | 0.2 hecha (H1, H3, H4); de la 0.3, H7 y H8 hechos (revisión del bloque H8 cerrada); retro de H8 escrita |
+| **Último punto estable** | Revisión del bloque H8 cerrada (`Findings: 3`, `663325f`), check y CI en verde (195 tests) |
+| **Siguiente paso** | Decisión de la persona sobre la retro de H8 (`docs/records/retro-2026-11-29-h8-cli-y-page.md`, P1 a P5), aplicar lo aprobado; luego H6 o la publicación 0.2. Presupuesto de compactaciones: 1. Pedir a gart imports relativos (Q-42: a). D-19 pedida a GVE en Zeldris/galivelop-evaluator#17 |
 | **Check** | `python3 .claude/gw/scripts/md-links.py`, `python3 .claude/gw/scripts/agent-map.py`, `python3 .claude/gw/scripts/ci-local.py --validate`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 -m unittest discover -s tests -t .`: verde |
 
 ## Para la próxima publicación
