@@ -5,6 +5,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
+from gart.schema import CODES as SCHEMA_CODES
 from gmod import i18n
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -33,6 +34,23 @@ class TextsTest(unittest.TestCase):
         self.assertGreater(len(codes), 20)
         for lang in ("es", "en"):
             self.assertEqual(sorted(codes - set(_load(lang))), [], lang)
+
+    def test_gart_codes_have_text(self):
+        """`gart` schema codes have no scope (translated as `schema.<code>`); its `canon.*` and `kind_id.*` keep theirs."""
+        found = set()
+        for path in (ROOT / "gart").glob("*.py"):
+            found |= set(re.findall(r'"((?:canon|kind_id)\.[a-z_]+)"', path.read_text(encoding="utf-8")))
+        self.assertGreaterEqual(len(found), 9)
+        wanted = found | {f"schema.{c}" for c in SCHEMA_CODES}
+        for lang in ("es", "en"):
+            self.assertEqual(sorted(wanted - set(_load(lang))), [], lang)
+
+    def test_every_cli_key_has_text(self):
+        keys = set(re.findall(r'"(cli(?:\.[a-z_]+)+)"', (ROOT / "gmod" / "cli.py").read_text(encoding="utf-8")))
+        keys |= {"cli.detect.gpu_integrated", "cli.detect.gpu_discrete"}
+        self.assertGreater(len(keys), 40)
+        for lang in ("es", "en"):
+            self.assertEqual(sorted(keys - set(_load(lang))), [], lang)
 
     def test_verdicts_and_pools(self):
         for lang in ("es", "en"):

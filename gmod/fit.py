@@ -95,40 +95,50 @@ def _verdict(estimate: int, available: int, margin: int) -> tuple[str, str]:
     return "no", "fit.too_big"
 
 
-def fit(variant: dict, machine: Union[dict, Hardware], rules: dict) -> Fit:
-    """Verdict of `variant` on `machine` (a `gmod.machine/0` document or a detected `Hardware`)."""
+def _runtime_fits(variant: dict, machine: dict, runtime: str, rule: Optional[dict]) -> tuple[list[tuple[tuple, Fit]], Optional[Fit]]:
+    """Every (sort key, Fit) of one engine, or the single `unknown` that says why there is none."""
+    base = {"variant": variant["id"], "runtime": runtime}
+    if rule is None:
+        return [], Fit("unknown", reason="fit.no_rule", params={"missing": "runtime", "runtime": runtime}, **base)
+    gap = next(((k, variant[k]) for k, plural in (("format", "formats"), ("quantization", "quantizations"))
+                if variant[k] not in rule[plural]), None)
+    if gap:
+        return [], Fit("unknown", reason="fit.no_rule", params={"missing": gap[0], "value": gap[1], "runtime": runtime}, **base)
+    est = estimate_mib(variant["bytes"], rule)
+    pools, missing = _pools(machine, rule)
+    candidates: list[tuple[tuple, Fit]] = []
+    for pool, available in pools:
+        verdict, code = _verdict(est, available, rule["marginMiB"])
+        params = {"estimateMiB": est, "availableMiB": available, "marginMiB": rule["marginMiB"], "pool": pool}
+        candidates.append(((VERDICT_ORDER[verdict], POOL_ORDER[pool], runtime),
+                           Fit(verdict, variant["id"], runtime, est, available, pool, code, params)))
+    if pools:
+        return candidates, None
+    if missing:
+        return [], Fit("unknown", reason=missing[0], params=missing[1], estimate_mib=est, **base)
+    return [], Fit("unknown", reason="fit.no_compute_api",
+                   params={"machine": sorted(machine.get("computeApis") or []), "rule": rule["computeApis"]},
+                   estimate_mib=est, **base)
+
+
+def fit_runtimes(variant: dict, machine: Union[dict, Hardware], rules: dict) -> list[Fit]:
+    """One `Fit` per engine of `variant` (in engine id order): its best pool, or an `unknown` with the reason."""
     if isinstance(machine, Hardware):
         machine = machine.to_dict()
     by_runtime = {r["runtime"]: r for r in rules["rules"]}
-    candidates: list[tuple[tuple, Fit]] = []
-    unknowns: list[Fit] = []
+    out: list[Fit] = []
     for runtime in sorted(r["id"] for r in variant["runtimes"]):
-        base = {"variant": variant["id"], "runtime": runtime}
-        rule = by_runtime.get(runtime)
-        if rule is None:
-            unknowns.append(Fit("unknown", reason="fit.no_rule", params={"missing": "runtime", "runtime": runtime}, **base))
-            continue
-        gap = next(((k, variant[k]) for k, plural in (("format", "formats"), ("quantization", "quantizations"))
-                    if variant[k] not in rule[plural]), None)
-        if gap:
-            unknowns.append(Fit("unknown", reason="fit.no_rule", params={"missing": gap[0], "value": gap[1], "runtime": runtime}, **base))
-            continue
-        est = estimate_mib(variant["bytes"], rule)
-        pools, missing = _pools(machine, rule)
-        for pool, available in pools:
-            verdict, code = _verdict(est, available, rule["marginMiB"])
-            params = {"estimateMiB": est, "availableMiB": available, "marginMiB": rule["marginMiB"], "pool": pool}
-            candidates.append(((VERDICT_ORDER[verdict], POOL_ORDER[pool], runtime),
-                               Fit(verdict, variant["id"], runtime, est, available, pool, code, params)))
-        if not pools:
-            if missing:
-                unknowns.append(Fit("unknown", reason=missing[0], params=missing[1], estimate_mib=est, **base))
-            else:
-                unknowns.append(Fit("unknown", reason="fit.no_compute_api",
-                                    params={"machine": sorted(machine.get("computeApis") or []), "rule": rule["computeApis"]},
-                                    estimate_mib=est, **base))
-    if candidates:
-        return min(candidates, key=lambda c: c[0])[1]
-    if unknowns:
-        return unknowns[0]
+        candidates, unknown = _runtime_fits(variant, machine, runtime, by_runtime.get(runtime))
+        out.append(min(candidates, key=lambda c: c[0])[1] if candidates else unknown)
+    return out
+
+
+def fit(variant: dict, machine: Union[dict, Hardware], rules: dict) -> Fit:
+    """Verdict of `variant` on `machine` (a `gmod.machine/0` document or a detected `Hardware`)."""
+    got = fit_runtimes(variant, machine, rules)
+    known = [f for f in got if f.verdict != "unknown"]
+    if known:
+        return min(known, key=lambda f: (VERDICT_ORDER[f.verdict], POOL_ORDER[f.pool], f.runtime))
+    if got:
+        return got[0]
     return Fit("unknown", variant["id"], reason="fit.no_rule", params={"missing": "runtime"})
