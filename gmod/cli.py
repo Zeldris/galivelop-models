@@ -1,4 +1,4 @@
-"""The `gmod` command (H8): detect, fit, recommend, manifest, list, show and export (stdlib, no network).
+"""The `gmod` command (H8): detect, fit, recommend, manifest, list, show, export and page (stdlib, no network).
 
 Texts come from `gmod.i18n`; `--json` writes codes and parameters only, never translated texts. Exit codes: 0 fine,
 1 a negative result or a problem (does not fit, unknown id, stale manifest, invalid catalog), 2 incorrect usage
@@ -15,7 +15,8 @@ from typing import Any, Optional
 import gmod
 from gart.schema import CODES as SCHEMA_CODES
 from gmod import export as export_mod
-from gmod.catalog import Catalog, CatalogError, Problem, load_catalog
+from gmod import page as page_mod
+from gmod.catalog import Catalog, CatalogError, Problem, load_catalog, validate_catalog
 from gmod.fit import fit_runtimes
 from gmod.hardware import detect_hardware
 from gmod.i18n import available, default_lang, normalise, t
@@ -125,6 +126,8 @@ def _parser(lang: str) -> _Parser:
     p = add("export", "cli.help.export")
     p.add_argument("dest", help=h("cli.help.export.dest"))
     p.add_argument("--with-code", dest="with_code", action="store_true", help=h("cli.help.export.with_code"))
+    p = add("page", "cli.help.page")
+    p.add_argument("dest", help=h("cli.help.page.dest"))
     return parser
 
 
@@ -324,8 +327,32 @@ def _cmd_export(out: _Out, args, root: Path) -> int:
     return export_mod.main([args.dest] + (["--with-code"] if args.with_code else []), root.parent)
 
 
+def _cmd_page(out: _Out, args, root: Path) -> int:
+    if not root.is_dir():
+        out.err(out.t("cli.no_catalog", path=str(root)))
+        return 1
+    version = _version(out, root)
+    if version is None:
+        return 1
+    problems = validate_catalog(root) + check_published(root, version)
+    if problems:
+        out.problems(problems)
+        return 1
+    dest = Path(args.dest)
+    if dest.exists() and (not dest.is_dir() or any(dest.iterdir())):
+        out.err(out.t("cli.dest_not_empty", dest=str(dest)))
+        return 2
+    manifest_doc = json.loads((root / "manifest.json").read_text(encoding="utf-8"))
+    page_mod.write_page(dest, page_mod.build_page(load_catalog(root), manifest_doc))
+    if out.json:
+        out.doc([])
+    else:
+        out.out(out.t("cli.page.written", dest=str(dest)))
+    return 0
+
+
 COMMANDS = {"detect": _cmd_detect, "fit": _cmd_fit, "recommend": _cmd_recommend, "manifest": _cmd_manifest,
-            "list": _cmd_list, "show": _cmd_show, "export": _cmd_export}
+            "list": _cmd_list, "show": _cmd_show, "export": _cmd_export, "page": _cmd_page}
 
 
 def main(argv: list[str] | None = None) -> int:

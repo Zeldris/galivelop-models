@@ -24,6 +24,7 @@ SCHEMA_FILES = {
     "gmod.manifest/0": "gmod.manifest.0.json",
     "gmod.published/0": "gmod.published.0.json",
     "gmod.vendor/0": "gmod.vendor.0.json",
+    "gmod.page/0": "gmod.page.0.json",
 }
 
 
