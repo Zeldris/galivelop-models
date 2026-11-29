@@ -570,3 +570,38 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: a) Dejar gmod.catalog/0 fuera del DDD: lo que iba a describir (versión y huella del catálogo) ya lo lleva gmod.manifest/0, y la exportación usa gmod.vendor/0. b) mantenerlo como envoltorio de todo el catálogo en un solo JSON
 - Answer: a
 - Answered: 2026-11-28
+
+## Q-64
+- Refs: H8
+- Status: open
+- Asked: 2026-11-29
+- Question: ¿Cómo se montan los textos es/en? a) gmod/i18n.py + gmod/locales/{es,en}.json como en grun, con --lang y GALIVELOP_LANG; b) otra forma
+- Recommendation: a) gmod/i18n.py adaptado del de la familia (grun/gvoice/gimg): gmod/locales/es.json y en.json, t(key, lang, **params), idioma por --lang, luego GALIVELOP_LANG, luego LC_ALL/LC_MESSAGES/LANG, y en si no hay texto. Las claves son los códigos estables que ya existen (fit.*, recommend.*, catalog.*, manifest.*) más cli.*; un test cumple la invariante 11 (mismas claves y mismos marcadores {x} en los dos) y otro que cada código que emite gmod tiene texto. b) textos dentro del código con un dict por idioma
+
+## Q-65
+- Refs: H8
+- Status: open
+- Asked: 2026-11-29
+- Question: ¿Qué órdenes trae la CLI de H8 y cómo se lanza? a) gmod.cli:main con detect, fit, recommend, manifest, list, show y export; ingest se deja para H6; b) incluir ya ingest vacía
+- Recommendation: a) Punto de entrada gmod.cli:main(argv) -> int con argparse, python3 -m gmod y [project.scripts] gmod = 'gmod.cli:main' en pyproject.toml. Órdenes del DDD §6 salvo ingest, que llega con H6 (D-19, esperando a GVE): detect, fit, recommend, manifest, list, show, más export (envuelve gmod.export, como dijo Q-62). Salidas: 0 bien, 1 resultado negativo o problema (variante que no cabe, id que no existe, manifiesto desfasado), 2 uso incorrecto. b) incluir ingest ya como orden que dice «llega en H6»
+
+## Q-66
+- Refs: H8
+- Status: open
+- Asked: 2026-11-29
+- Question: ¿Qué formato de salida tiene la CLI? a) texto traducido por defecto y --json con los códigos y params, sin traducir; b) solo texto
+- Recommendation: a) Texto para personas en el idioma elegido por defecto, y --json en cada orden para la salida de máquina: el to_dict() que ya existe (Fit, Recommendation, Hardware, problemas) en gart.canon legible, sin textos traducidos (solo códigos y params), para que un consumidor no dependa del idioma. Los errores van a stderr, también traducidos. b) solo texto
+
+## Q-67
+- Refs: H8
+- Status: open
+- Asked: 2026-11-29
+- Question: ¿Cómo se comportan fit, manifest, list y show? a) fit sin --machine detecta el hardware; manifest regenera y --check solo comprueba; list con tipo y --task; show con cualquier id; b) otra forma
+- Recommendation: a) gmod fit <variante> [--machine <id>]: sin --machine usa detect_hardware (DDD §6) y muestra veredicto, estimación, memoria disponible, pool y motivo; con varios motores, una línea por motor. gmod manifest regenera catalog/manifest.json y sale con 1 si check_published da problemas; gmod manifest --check solo comprueba (para el CI). gmod list [models|machines|licenses] (models por defecto, --task <tarea> filtra) y gmod show <id> acepta id de modelo, de variante, de máquina o de licencia y lo imprime. b) otra forma
+
+## Q-68
+- Refs: H8
+- Status: open
+- Asked: 2026-11-29
+- Question: ¿Qué entrega H8 para el portal? El portal guarda cada proyecto como JSON {es, gl, en} en src/data/proyectos/, no importa datos generados, y ya tiene un borrador de la ficha del atlas. a) gmod page <destino> (atlas.json + index.html estático es/en) y una ficha en docs/projects/Portal-Galivelop.md con lo que hace el portal; b) solo la ficha
+- Recommendation: a) Desde aquí no se escribe en el portal (los otros repos solo se leen). H8 entrega: gmod page <destino>, que genera una página estática del catálogo: atlas.json (gmod.page/0: versión, digest del manifiesto, modelos con tareas, variantes, bytes y licencia, máquinas y licencias, todo con códigos y sin traducir) e index.html autocontenido con la tabla en es y en (selector de idioma, sin JS de fuera), solo stdlib. Además, docs/projects/Portal-Galivelop.md: la tarea del portal (llevar su borrador docs/records/pendiente-models/ficha.json a src/data/proyectos/galivelop-models.json con los textos es/gl/en, copiar la página generada a public/ y enlazarla, y repetir la copia en cada versión publicada). El gallego lo pone el portal. b) Solo la ficha en docs/projects/, sin página generada: el portal escribe a mano lo que quiera mostrar del catálogo
