@@ -94,7 +94,7 @@ def render_html(page: dict, es: dict, en: dict) -> str:
             (_tx("page.gpu.integrated" if g["integrated"] else "page.gpu.discrete", es, en)
              + (f", {_e(g['vramMiB'])} MiB" if g["vramMiB"] is not None else "")
              + (", " + _tx("page.gpu.shared", es, en) if g["sharedMemory"] else "")) for g in d["gpus"]) or none
-        machine_rows.append([f"<code>{_e(d['id'])}</code>", f"{_e(d['ramMiB'])} MiB", gpus, _codes(d["computeApis"]) or none])
+        machine_rows.append([f"<code>{_e(d['id'])}</code>", f"{_e(d['ramMiB'])} MiB" if d["ramMiB"] is not None else none, gpus, _codes(d["computeApis"]) or none])
     license_rows = [[f"<code>{_e(d['id'])}</code>", _codes(d["uses"]) or none] for d in page["licenses"]]
     parts = [
         "<!DOCTYPE html>",

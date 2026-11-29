@@ -91,6 +91,39 @@ class PageTest(TempRepo):
         self.assertFalse(self.dest.exists())
 
 
+class NullRamTest(TempRepo):
+    def setUp(self):
+        super().setUp()
+        self.dest = self.repo.parent / "site"
+        path = self.catalog / "machines" / "steam-deck.json"
+        doc = json.loads(path.read_text(encoding="utf-8"))
+        doc["ramMiB"] = None
+        path.write_text(json.dumps(doc, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+        self.assertEqual(run("manifest", "--catalog", str(self.catalog))[0], 0)
+
+    def test_machine_without_ram_renders_the_none_text(self):
+        code, out, err = generate(self.repo, self.dest)
+        self.assertEqual((code, err), (0, ""))
+        doc = json.loads((self.dest / "atlas.json").read_text(encoding="utf-8"))
+        self.assertIsNone(next(m for m in doc["machines"] if m["id"] == "steam-deck")["ramMiB"])
+        text = (self.dest / "index.html").read_text(encoding="utf-8")
+        self.assertNotIn("None MiB", text)
+
+    def test_invalid_page_document_exits_1_with_the_translated_reason(self):
+        from unittest import mock
+        real = page_mod.build_page
+
+        def bad(*a, **k):
+            doc = real(*a, **k)
+            doc["models"][0]["variants"][0]["bytes"] = 0
+            return doc
+        with mock.patch.object(page_mod, "build_page", bad):
+            code, out, err = generate(self.repo, self.dest, "--lang", "en")
+        self.assertEqual((code, out), (1, ""))
+        self.assertIn("The page document is not valid", err)
+        self.assertNotIn("Traceback", err)
+
+
 class TextsTest(unittest.TestCase):
     def test_every_page_key_has_text_in_both_languages(self):
         source = (ROOT / "gmod" / "page.py").read_text(encoding="utf-8")

@@ -111,6 +111,7 @@
   "page.licenses": "Licencias",
   "page.machines": "Máquinas",
   "page.models": "Modelos y variantes",
+  "page.invalid": "El documento de la página no es válido: {errors}",
   "page.none": "—",
   "page.title": "Atlas de modelos de Galivelop",
   "page.version": "Versión del catálogo",

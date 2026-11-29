@@ -7,6 +7,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+import gart
+import gmod
 from gart.canon import file_hash
 
 from gmod.catalog import validate_catalog, validate_document
@@ -35,20 +37,21 @@ def _commit(repo: Path) -> str:
     return out.stdout.strip() if out.returncode == 0 and out.stdout.strip() else "unknown"
 
 
-def _sources(repo: Path, catalog: Path, with_code: bool) -> dict[str, Path]:
+def _sources(catalog: Path, with_code: bool) -> dict[str, Path]:
     """Destination path (posix, relative to the destination) -> source file."""
     manifest = build_manifest(catalog, "")
     found = {f"catalog/{rel}": catalog / rel for rel in manifest.files}
     found[f"catalog/{MANIFEST_FILE}"] = catalog / MANIFEST_FILE
     if with_code:
-        for pkg, patterns in (("gmod", ("*.py", "schemas/*.json")), ("gart", ("*.py", "VENDOR.json"))):
+        for pkg, src, patterns in (("gmod", Path(gmod.__file__).resolve().parent, ("*.py", "schemas/*.json", "locales/*.json")),
+                                   ("gart", Path(gart.__file__).resolve().parent, ("*.py", "VENDOR.json"))):
             for pattern in patterns:
-                for p in (repo / pkg).glob(pattern):
-                    found[f"{pkg}/{p.relative_to(repo / pkg).as_posix()}"] = p
+                for p in src.glob(pattern):
+                    found[f"{pkg}/{p.relative_to(src).as_posix()}"] = p
     return dict(sorted(found.items()))
 
 
-def main(argv: list[str] | None = None, repo: Path = REPO) -> int:
+def main(argv: list[str] | None = None, repo: Path = REPO, catalog: Path | None = None) -> int:
     args = list(sys.argv[1:] if argv is None else argv)
     with_code = "--with-code" in args
     args = [a for a in args if a != "--with-code"]
@@ -56,7 +59,7 @@ def main(argv: list[str] | None = None, repo: Path = REPO) -> int:
         print("usage: python3 -m gmod.export <dest> [--with-code]", file=sys.stderr)
         return 2
     dest = Path(args[0])
-    catalog = repo / "catalog"
+    catalog = repo / "catalog" if catalog is None else catalog
     version = project_version(repo / "pyproject.toml")
     problems = validate_catalog(catalog) + check_published(catalog, version)
     if problems:
@@ -66,7 +69,7 @@ def main(argv: list[str] | None = None, repo: Path = REPO) -> int:
     if dest.exists() and (not dest.is_dir() or any(dest.iterdir())):
         print(f"export.dest_not_empty {json.dumps({'dest': str(dest)})}", file=sys.stderr)
         return 2
-    sources = _sources(repo, catalog, with_code)
+    sources = _sources(catalog, with_code)
     for rel, src in sources.items():
         target = dest / rel
         target.parent.mkdir(parents=True, exist_ok=True)

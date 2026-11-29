@@ -324,7 +324,7 @@ def _cmd_show(out: _Out, args, root: Path) -> int:
 
 
 def _cmd_export(out: _Out, args, root: Path) -> int:
-    return export_mod.main([args.dest] + (["--with-code"] if args.with_code else []), root.parent)
+    return export_mod.main([args.dest] + (["--with-code"] if args.with_code else []), root.parent, root)
 
 
 def _cmd_page(out: _Out, args, root: Path) -> int:
@@ -343,7 +343,13 @@ def _cmd_page(out: _Out, args, root: Path) -> int:
         out.err(out.t("cli.dest_not_empty", dest=str(dest)))
         return 2
     manifest_doc = json.loads((root / "manifest.json").read_text(encoding="utf-8"))
-    page_mod.write_page(dest, page_mod.build_page(load_catalog(root), manifest_doc))
+    try:
+        page_mod.write_page(dest, page_mod.build_page(load_catalog(root), manifest_doc))
+    except ValueError as exc:
+        if not exc.args or exc.args[0] != "page.invalid":
+            raise
+        out.err(out.t("page.invalid", errors=json.dumps(exc.args[1]["errors"], ensure_ascii=False, default=str)))
+        return 1
     if out.json:
         out.doc([])
     else:

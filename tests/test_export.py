@@ -55,6 +55,23 @@ class ExportTest(unittest.TestCase):
         for rel in ("gmod/__init__.py", "gmod/manifest.py", "gmod/schemas/gmod.manifest.0.json", "gart/canon.py", "gart/VENDOR.json"):
             self.assertIn(rel, files)
         self.assertFalse(any("__pycache__" in k for k in files))
+        for rel in ("gmod/cli.py", "gmod/locales/es.json", "gmod/locales/en.json"):
+            self.assertIn(rel, files)
+            self.assertTrue((self.dest / rel).is_file())
+        self.assertEqual((self.dest / "gmod/locales/es.json").read_bytes(), (ROOT / "gmod/locales/es.json").read_bytes())
+
+    def test_catalog_parameter_is_the_one_exported(self):
+        repo = self.tmp / "r"
+        shutil.copytree(ROOT / "catalog", repo / "mycat")
+        shutil.copy(ROOT / "pyproject.toml", repo / "pyproject.toml")
+        write_manifest(repo / "mycat", VERSION)
+        (repo / "mycat" / "licenses.json").write_text("{}\n", encoding="utf-8")  # stale: invalid
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err):
+            code = main([str(self.dest)], ROOT, repo / "mycat")
+        self.assertEqual(code, 1)
+        self.assertIn("manifest.stale", err.getvalue())
+        self.assertFalse(self.dest.exists())
 
     def test_check_names_edited_added_and_deleted_files(self):
         run([str(self.dest)])

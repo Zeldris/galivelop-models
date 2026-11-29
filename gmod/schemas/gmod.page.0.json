@@ -45,7 +45,7 @@
         "additionalProperties": false,
         "properties": {
           "id": {"type": "string", "minLength": 1},
-          "ramMiB": {"type": "integer", "minimum": 0},
+          "ramMiB": {"type": ["integer", "null"], "minimum": 0},
           "gpus": {
             "type": "array",
             "items": {

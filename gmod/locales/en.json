@@ -111,6 +111,7 @@
   "page.licenses": "Licenses",
   "page.machines": "Machines",
   "page.models": "Models and variants",
+  "page.invalid": "The page document is not valid: {errors}",
   "page.none": "—",
   "page.title": "Galivelop model atlas",
   "page.version": "Catalog version",

@@ -275,6 +275,19 @@ class ExportTest(TempRepo):
         dest2 = self.repo.parent / "out2"
         self.assertEqual(run("export", str(dest2), "--with-code", "--catalog", str(self.catalog))[0], 0)
         self.assertTrue((dest2 / "catalog" / "manifest.json").is_file())
+        self.assertTrue((dest2 / "gmod" / "cli.py").is_file())
+        self.assertTrue((dest2 / "gart").is_dir())
+        self.assertEqual((dest2 / "gmod" / "locales" / "es.json").read_bytes(), (ROOT / "gmod" / "locales" / "es.json").read_bytes())
+
+    def test_catalog_option_is_the_one_exported(self):
+        bad = self.repo / "mycat"
+        shutil.copytree(self.catalog, bad)
+        (bad / "licenses.json").write_text("{}", encoding="utf-8")
+        dest = self.repo.parent / "outbad"
+        code, out, err = run("export", str(dest), "--catalog", str(bad))
+        self.assertEqual(code, 1)
+        self.assertIn("manifest.stale", err)
+        self.assertFalse(dest.exists())
 
     def test_destination_not_empty_exits_2_with_the_reason(self):
         dest = self.repo.parent / "full"
