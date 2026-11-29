@@ -1,4 +1,4 @@
-<!-- galivelop-workflow v0.9.1 -->
+<!-- galivelop-workflow v0.10.0 -->
 # Bitácora (traspaso)
 
 > Léela entera al empezar cualquier sesión. Lo que no está subido no existe: commit + push en cada punto estable,
@@ -20,14 +20,13 @@
 
 ## Hecho (5 últimas)
 
-1. 2026-11-27 — Commit de versión `0.1.0` (pyproject, CHANGELOG con H2, roadmap cerrado con `f53a9b2`).
-2. 2026-11-27 — PR #2 fusionado: fase 0.1 (S1, H2, H5) en `main`, con retro aprobada (P3 y P4 aplicadas).
-3. 2026-11-27 — H5: `detect_hardware` en Linux (`/proc`, `sysfs`, `nvidia-smi`) y Windows (registro,
+1. 2026-11-29 — Flujo Galivelop-workflow 0.9.1 → 0.10.0 en `claude/gw-update-0.10.0` (desde `main`; la tabla de estado la lleva la rama de H1, `ccr-99b59083-p3cl8m`): 110 archivos del flujo, `AGENTS.md` fusionado a mano (texto de `review-scope` y nota del `Stop` aparte), marcas a v0.10.0.
+2. 2026-11-27 — Commit de versión `0.1.0` (pyproject, CHANGELOG con H2, roadmap cerrado con `f53a9b2`).
+3. 2026-11-27 — PR #2 fusionado: fase 0.1 (S1, H2, H5) en `main`, con retro aprobada (P3 y P4 aplicadas).
+4. 2026-11-27 — H5: `detect_hardware` en Linux (`/proc`, `sysfs`, `nvidia-smi`) y Windows (registro,
    `System32`), con todas las fuentes simuladas en los tests; prueba real pendiente de la persona.
-4. 2026-11-27 — H2: migración a `catalog/` (modelos, máquinas, licencias) con las respuestas Q-28 a Q-37;
+5. 2026-11-27 — H2: migración a `catalog/` (modelos, máquinas, licencias) con las respuestas Q-28 a Q-37;
    `flux3-image-klein` queda `unconfirmed` (VAE con licencia FLUX no comercial).
-5. 2026-11-27 — H2 paso 1: tabla de diferencias (13 modelos, 2 máquinas), revisiones `hf` fijadas y digests de
-   Ollama; preguntas Q-28 a Q-37.
 
 ## Pendiente
 
