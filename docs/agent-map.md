@@ -20,6 +20,6 @@ Dónde está cada cosa, para no leer archivos enteros. Cada `ruta#nombre` existe
 
 ## Qué no leer
 
-- Una copia vendida de gart, si llega a existir dentro de `gmod` (código copiado; ver `tests/test_vendor_gart.py`).
+- Una copia vendorizada de gart, si llega a existir dentro de `gmod` (código copiado; ver `tests/test_vendor_gart.py`).
 - `docs/metrics/ledger.jsonl` (lo escribe el `pre-commit`).
 - `docs/records/`, salvo `docs/records/pending.md`.

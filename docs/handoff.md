@@ -11,7 +11,7 @@
 | **Rama** | `claude/release-v0.1.0` (sesión local; reúne `ccr-c9ef964f-38192u` y `ccr-99b59083-p3cl8m`) |
 | **Fase / tarea** | 0.2 hecha (H1, H3, H4); de la 0.3, H7 y H8 hechos (revisión del bloque H8 cerrada); retro de H8 escrita |
 | **Último punto estable** | Revisión del bloque H8 cerrada (`Findings: 3`, `663325f`), check y CI en verde (195 tests) |
-| **Siguiente paso** | Retro de H8 decidida (1. a, 2. a, 3. a, 4. a, 5. b): un worker aplica P2 (`tests/test_hygiene.py`) y P5 (`docs/agent-map.md`); H9 ya en el roadmap; luego H6 o la publicación 0.2. Presupuesto de compactaciones: 1. Pedir a gart imports relativos (Q-42: a). D-19 pedida a GVE en Zeldris/galivelop-evaluator#17 |
+| **Siguiente paso** | Retro de H8 cerrada y aplicada (P2 `tests/test_hygiene.py`, P5 `docs/agent-map.md`, H9 en la 0.4); luego H6 o la publicación 0.2. Presupuesto de compactaciones: 1. Pedir a gart imports relativos (Q-42: a). D-19 pedida a GVE en Zeldris/galivelop-evaluator#17 |
 | **Check** | `python3 .claude/gw/scripts/md-links.py`, `python3 .claude/gw/scripts/agent-map.py`, `python3 .claude/gw/scripts/ci-local.py --validate`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 -m unittest discover -s tests -t .`: verde |
 
 ## Para la próxima publicación
