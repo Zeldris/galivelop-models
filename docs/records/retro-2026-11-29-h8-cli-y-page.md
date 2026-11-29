@@ -3,7 +3,9 @@
 Sesión `9cc88c64`, rama `claude/release-v0.1.0`, commits `b4c2e0e`..`663325f`. Retro de bloque: sin medida de
 `gw-opt-tokens` (esa va con la subida a `main`).
 
-**Estado:** sin decidir por la persona.
+**Estado:** aprobada por la persona (2026-11-29): P1 y P4 aprobadas para el flujo, en «For Galivelop-workflow»;
+P2 aprobada y aplicada; P3 aprobada (H9 en la 0.4, solo `gmod/export.py`); P5 aprobada y aplicada con
+`docs/agent-map.md`.
 
 ## Qué pasó
 

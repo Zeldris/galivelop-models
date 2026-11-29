@@ -68,7 +68,7 @@ La primera versión que puede vendorizar un consumidor.
 | Id | Tarea | Estado |
 |---|---|---|
 | H7 | Manifiesto sha256 y exportación vendorizada (D-2, D-26) | hecho (`gmod.manifest`, `python3 -m gmod.export`) |
-| H8 | Textos es/en, CLI `gmod` y página para el portal (D-15) | en curso ([spec](tasks/H8.md)) |
+| H8 | Textos es/en, CLI `gmod` y página para el portal (D-15) | hecho ([spec](tasks/H8.md), `gmod` y `gmod page`) |
 
 ## `0.4` «Medidas de GVE»
 
@@ -77,6 +77,7 @@ Rompe los esquemas (paso a `/1`), así que sube la menor.
 | Id | Tarea | Estado |
 |---|---|---|
 | H6 | Ingesta de `gmod.measurement`, informe de desviación con umbral (D-5) y paso de todos los tipos a `/1` | esperando la versión de GVE con variante, máquina y motor (D-19) |
+| H9 | Barrido de `gmod/export.py`: problemas por `t()` (`export.dest_not_empty`, `export.vendor_invalid`), copia en un hermano temporal y renombrado, códigos `export.no_*` en vez de traceback, `-dirty` y `--show-toplevel` en `VENDOR.json` (retro H8, P3) | pendiente |
 
 ## Después
 
