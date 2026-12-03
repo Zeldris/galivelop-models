@@ -5,6 +5,19 @@ la regla y las tareas de cada versión, en el [roadmap](docs/roadmap.md).
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-03
+
+### Changed
+
+- `validate_catalog` es más estricta (H10): `catalog.float` para un número no entero (también `1.0`) y `catalog.no_rule` para un motor sin regla en `memory-rules.json`; los esquemas se leen en modo estricto y quedan en caché.
+- `catalog.variant_id` lleva siempre los params `expected` y `found` (H10).
+- `load_catalog` lee cada archivo una sola vez (H10).
+- La exportación (H9) copia todo o nada, sus errores `export.*` salen traducidos y `source.commit` de `VENDOR.json` lleva `-dirty` si hay cambios sin commit.
+
+### Fixed
+
+- Un documento que no valida ya no da además `catalog.missing_machine`, `catalog.unknown_base` ni `catalog.base_chain` falsos (H10).
+
 ## [0.3.0] - 2026-12-03
 
 ### Added

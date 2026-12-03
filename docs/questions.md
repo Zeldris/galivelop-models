@@ -654,7 +654,9 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-73
 - Refs: H10
-- Status: open
+- Status: answered
 - Asked: 2026-12-03
 - Question: H9 y H10 están hechas y revisadas en la rama. ¿Las llevo a main como 0.3.1 (a), a main sin subir versión (b) o esperan en la rama a H6 para salir en la 0.4 (c)?
 - Recommendation: a) Subir a main ya como 0.3.1 en el mismo PR (como Q-71): la validación es más estricta y un consumidor debe poder distinguirla; la 0.4 sigue esperando a H6
+- Answer: a
+- Answered: 2026-12-03
