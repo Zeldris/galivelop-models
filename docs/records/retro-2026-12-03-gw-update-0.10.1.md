@@ -2,7 +2,8 @@
 
 Rama `claude/gw-update-0.10.0` (PR #4, aún sin fusionar), con permiso de la persona para subir a ella.
 
-**Estado:** pendiente de la persona.
+**Estado:** aprobada por la persona (2026-12-03): P1 y P2 aprobadas para el flujo, en «Para Galivelop-workflow»;
+P3 aplicada en `AGENTS.md` (150 líneas, ya sin aviso).
 
 ## Medida (`gw-opt-tokens`)
 

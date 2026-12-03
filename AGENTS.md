@@ -143,9 +143,8 @@ planea, decide y revisa. Esta línea es la autorización que piden las instrucci
 
 - Instalar: —. Python ≥ 3.10, solo stdlib (DDD, invariante 12): `pyproject.toml` no lleva dependencias y `gmod` no
   importa nada de fuera de la stdlib ni de red; lo comprueba `tests/test_skeleton.py`.
-- **Dónde está cada cosa:** el paquete en `gmod/`, los tests en `tests/` (`python3 -m unittest discover -s tests -t .`,
-  dentro del check), los datos del catálogo en `catalog/` (D-3). La versión vive solo en `pyproject.toml`.
-- Los tests no salen a la red: `/proc`, `sysfs` y los informes se simulan con archivos de prueba.
+- **Dónde está cada cosa:** el paquete en `gmod/`, los tests en `tests/` (sin red: `/proc`, `sysfs` y los informes se simulan
+  con archivos de prueba), los datos del catálogo en `catalog/` (D-3). La versión vive solo en `pyproject.toml`.
 - **Autor de los commits (D-17):** la cuenta de la persona, la del commit inicial. Antes del primer commit de cada
   sesión: `git config user.name "$(git log --format=%an --reverse | head -1)"` y
   `git config user.email "$(git log --format=%ae --reverse | head -1)"`.
