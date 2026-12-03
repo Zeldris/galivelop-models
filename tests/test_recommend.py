@@ -3,7 +3,9 @@ import json
 import shutil
 import tempfile
 import unittest
+from collections import Counter
 from pathlib import Path
+from unittest import mock
 
 from gmod.catalog import load_schema
 from gmod.recommend import LICENSE_USES, TASKS as RECOMMEND_TASKS
@@ -172,6 +174,28 @@ class LoadCatalogTest(unittest.TestCase):
             load_catalog(tmp / "c")
         self.assertIsInstance(cm.exception, ValueError)
         self.assertEqual([(p.file, p.code) for p in cm.exception.problems], [("memory-rules.json", "catalog.missing")])
+
+    def test_each_catalog_file_is_read_once(self):
+        reads = Counter()
+        read_text = Path.read_text
+
+        def counting(path, *args, **kw):
+            if CATALOG in path.parents:
+                reads[path.relative_to(CATALOG).as_posix()] += 1
+            return read_text(path, *args, **kw)
+
+        with mock.patch.object(Path, "read_text", counting):
+            cat = load_catalog(CATALOG)
+        files = [p.relative_to(CATALOG).as_posix() for p in CATALOG.rglob("*.json")]
+        self.assertEqual(dict(reads), {rel: 1 for rel in files})
+        machines = sorted((CATALOG / "machines").glob("*.json"))
+        self.assertEqual(list(cat.machines), [p.stem for p in machines])
+        licenses = json.loads((CATALOG / "licenses.json").read_text(encoding="utf-8"))["licenses"]
+        self.assertEqual(list(cat.licenses.values()), licenses)
+        self.assertEqual(cat.rules, json.loads((CATALOG / "memory-rules.json").read_text(encoding="utf-8")))
+        self.assertEqual(list(cat.models), sorted(
+            (json.loads(p.read_text(encoding="utf-8")) for p in (CATALOG / "models").glob("*.json")),
+            key=lambda m: m["id"]))
 
 
 class RealCatalogTest(unittest.TestCase):

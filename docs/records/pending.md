@@ -30,3 +30,4 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 - H9, revisión (leve): en el `finally` de `_publish` (`gmod/export.py`), un `unlink` que falle al deshacer corta la limpieza y tapa la excepción original; `rmtree(ignore_errors=True)` calla lo que no borra y el reintento sale con `export.dest_not_empty`: proteger cada paso y no ocultar lo que quede
 - H9, revisión (leve): el `except OSError` de `export_catalog` envuelve también `validate_catalog`, `check_published`, `iterdir` y `_sources`: un catálogo ilegible sale como `export.copy_failed`; estrechar el `try` o dar códigos propios
 - H9, revisión (leve): `export.vendor_invalid` mete `errors` como JSON crudo en el texto traducido (`gmod/cli.py`); pasar cada error por `_code_text`
+- H10 (leve, anterior): `validate_file` se cae con `TypeError` si `kind` es una lista o un objeto (`kind in SCHEMA_FILES`); comprobar que es cadena
