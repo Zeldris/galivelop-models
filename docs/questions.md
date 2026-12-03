@@ -645,7 +645,9 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-72
 - Refs: H9
-- Status: open
+- Status: answered
 - Asked: 2026-12-03
 - Question: H9 está hecha y revisada. ¿Sigo con H10, el barrido de gmod/catalog.py (a), o llevo antes H9 a main (b)?
 - Recommendation: a) H10 ahora en esta rama y las dos a main juntas: nadie consume export todavía y se ahorra una ronda de revisión y retro
+- Answer: a
+- Answered: 2026-12-03
