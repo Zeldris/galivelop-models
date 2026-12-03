@@ -11,7 +11,7 @@
 | **Rama** | `claude/release-v0.1.0` (sesión local; reúne `ccr-c9ef964f-38192u` y `ccr-99b59083-p3cl8m`) |
 | **Fase / tarea** | 0.2 hecha (H1, H3, H4); de la 0.3, H7 y H8 hechos (revisión del bloque H8 cerrada); retro de H8 escrita |
 | **Último punto estable** | Retro de H8 aplicada; check en verde en local con LANG=C y es (199 tests); los tests de mensajes fijan `--lang` |
-| **Siguiente paso** | Publicar 0.3.0 en main (Q-69: a): `main` (flujo v0.10.1) ya fusionado; revisión desde la última de bloque hecha (3 leves a pending.md); falta gw-opt-tokens y retro presentadas, reviewed.sh y PR. Antes de subir a main, la persona crea la lista local de nombres privados (`private-check.py --init-local`, aviso de doctor). H9 después en otra rama. Gart: Zeldris/galivelop-artifacts#10. H6 bloqueado por Zeldris/galivelop-evaluator#17. Presupuesto de compactaciones: 1 |
+| **Siguiente paso** | Publicar 0.3.0 en main (Q-69: a): `main` (flujo v0.10.1) ya fusionado; revisión hecha (3 leves a pending.md); retro escrita en `records/retro-2026-12-03-v0.3-subida-a-main.md` y presentada, esperando la decisión (P1 H10, P2 flujo); falta reviewed.sh y PR. Antes de subir a main, la persona crea la lista local de nombres privados (`private-check.py --init-local`, aviso de doctor). H9 después en otra rama. Gart: Zeldris/galivelop-artifacts#10. H6 bloqueado por Zeldris/galivelop-evaluator#17. Presupuesto de compactaciones: 1 |
 | **Check** | `python3 .claude/gw/scripts/md-links.py`, `python3 .claude/gw/scripts/agent-map.py`, `python3 .claude/gw/scripts/ci-local.py --validate`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 -m unittest discover -s tests -t .`: verde |
 
 ## Para la próxima publicación
