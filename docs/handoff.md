@@ -11,7 +11,7 @@
 | **Rama** | `claude/h11-cli` (sesión local, desde `main` en `a741104`) |
 | **Fase / tarea** | 0.4: H11 hecho (contrato en `docs/tasks/H11.md`), falta su revisión de bloque |
 | **Último punto estable** | 0.3.1 fusionada en `main` con la confirmación de la persona y el CI en verde; check en verde (260 tests) |
-| **Siguiente paso** | Revisión de bloque de H11 (diff desde el último commit con `Findings:`). La persona: etiquetas `v0.3.0` sobre `3d2d130` y `v0.3.1` sobre `a741104`, y `private-check.py --init-local`. H6 bloqueado por Zeldris/galivelop-evaluator#17; gart en Zeldris/galivelop-artifacts#10. Presupuesto de compactaciones: 1 |
+| **Siguiente paso** | H11 revisada; fases 2 y 3 antes de `main` (gw-opt-tokens, retro), con confirmación de la persona. La persona: etiquetas `v0.3.0` sobre `3d2d130` y `v0.3.1` sobre `a741104`, y `private-check.py --init-local`. H6 bloqueado por Zeldris/galivelop-evaluator#17; gart en Zeldris/galivelop-artifacts#10. Presupuesto de compactaciones: 1 |
 | **Check** | `python3 .claude/gw/scripts/md-links.py`, `python3 .claude/gw/scripts/agent-map.py`, `python3 .claude/gw/scripts/ci-local.py --validate`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 -m unittest discover -s tests -t .`: verde |
 
 ## Para la próxima publicación

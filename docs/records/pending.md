@@ -25,3 +25,7 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 - H9, revisión (leve): en el `finally` de `_publish` (`gmod/export.py`), un `unlink` que falle al deshacer corta la limpieza y tapa la excepción original; `rmtree(ignore_errors=True)` calla lo que no borra y el reintento sale con `export.dest_not_empty`: proteger cada paso y no ocultar lo que quede
 - H9, revisión (leve): el `except OSError` de `export_catalog` envuelve también `validate_catalog`, `check_published`, `iterdir` y `_sources`: un catálogo ilegible sale como `export.copy_failed`; estrechar el `try` o dar códigos propios
 - H10 (leve, anterior): `validate_file` se cae con `TypeError` si `kind` es una lista o un objeto (`kind in SCHEMA_FILES`); comprobar que es cadena
+- H11, revisión (leve): los errores de uso de argparse salen como texto a stderr también con `--json`
+- H11, revisión (leve): `gmod/fit.py:144` crea un `fit.no_rule` sin `runtime` (`Fit.runtime=None`); con `fit.no_rule.runtime` saldría «… el motor —.»
+- H11, revisión (leve): `cli.unknown_lang` sale en el idioma de reserva de `_pre_lang` y no en el de `default_lang()`: con `LANG=es_ES` y `--lang fr` contesta en inglés
+- H11, revisión (leve): `publish_version` acepta y reescribe un `published.json` con un `kind` ajeno o sin `kind`, y si `versions` no es un objeto da `catalog.read` con el motivo `"versions"`, que no dice nada

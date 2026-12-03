@@ -106,9 +106,14 @@ def publish_version(root: str | Path, version: str) -> list[Problem]:
     """Add `version` with the current digest to `published.json` (created if missing); nothing is written and
     `manifest.published_changed` is reported if the version is already there with another digest."""
     root = Path(root)
+    problems: list[Problem] = [Problem(link, "", "manifest.symlink", {"path": link}) for link in symlinks(root)]
+    if not problems:
+        from gmod.catalog import validate_catalog
+        problems = validate_catalog(root)
+    if problems:
+        return problems  # the later check would fail: do not record a version that cannot be published
     digest = build_manifest(root, version).digest
     path = root / PUBLISHED_FILE
-    problems: list[Problem] = []
     doc = {"kind": "gmod.published/0", "versions": {}}
     if path.exists():
         doc = _read(path, PUBLISHED_FILE, problems)
@@ -124,5 +129,10 @@ def publish_version(root: str | Path, version: str) -> list[Problem]:
         return [Problem(PUBLISHED_FILE, f"/versions/{version}", "manifest.published_changed",
                         {"version": version, "published": versions[version], "digest": digest})]
     versions[version] = digest
-    path.write_text(json.dumps(doc, indent=2, sort_keys=True, ensure_ascii=False) + "\n", encoding="utf-8")
+    tmp = path.with_name(f".{PUBLISHED_FILE}.{os.getpid()}.tmp")
+    try:
+        tmp.write_text(json.dumps(doc, indent=2, sort_keys=True, ensure_ascii=False) + "\n", encoding="utf-8")
+        os.replace(tmp, path)
+    finally:
+        tmp.unlink(missing_ok=True)
     return []

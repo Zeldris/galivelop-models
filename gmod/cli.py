@@ -50,7 +50,7 @@ class _Parser(argparse.ArgumentParser):
 
 def _dump(doc: Any) -> str:
     """Readable JSON as the catalog files are written: sorted keys, indent 2, no ASCII escapes."""
-    return json.dumps(doc, indent=2, sort_keys=True, ensure_ascii=False)
+    return json.dumps(doc, indent=2, sort_keys=True, ensure_ascii=False, default=str)
 
 
 def _text_params(params: dict) -> dict:
@@ -405,12 +405,15 @@ def _cmd_page(out: _Out, args, root: Path) -> int:
         out.problems(problems)
         return 1
     dest = Path(args.dest)
-    if dest.exists() and (not dest.is_dir() or any(dest.iterdir())):
+    if dest.is_symlink() or (dest.exists() and (not dest.is_dir() or any(dest.iterdir()))):
         out.fail("cli.dest_not_empty", dest=str(dest))
         return 2
     manifest_doc = json.loads((root / "manifest.json").read_text(encoding="utf-8"))
     try:
         page_mod.write_page(dest, page_mod.build_page(load_catalog(root), manifest_doc))
+    except OSError as exc:
+        out.fail("cli.page.write_failed", dest=str(dest), reason=str(exc))
+        return 1
     except ValueError as exc:
         if not exc.args or exc.args[0] != "page.invalid":
             raise

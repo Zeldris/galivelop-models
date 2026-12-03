@@ -135,16 +135,35 @@ def write_page(dest: Path, page: dict) -> None:
     atlas = json.dumps(page, indent=2, sort_keys=True, ensure_ascii=False) + "\n"
     index = render_html(page, page_texts("es"), page_texts("en"))
     dest = Path(dest)
-    dest.parent.mkdir(parents=True, exist_ok=True)
-    tmp = dest.parent / f".gmod-page-{os.getpid()}-{dest.name}"  # not `mkdtemp`: the permissions follow the umask
-    shutil.rmtree(tmp, ignore_errors=True)
-    tmp.mkdir()
+    inside = dest.is_dir()
+    parents = [] if inside else [p for p in dest.parents if not p.exists()]  # to be created, the deepest first
+    tmp = (dest if inside else dest.parent) / f".gmod-page-{os.urandom(8).hex()}"
+    names = ["atlas.json", "index.html"]
+    renaming = done = False
     try:
+        if not inside:
+            dest.parent.mkdir(parents=True, exist_ok=True)
+        tmp.mkdir()  # not `tempfile.mkdtemp`: the permissions follow the umask
         (tmp / "atlas.json").write_text(atlas, encoding="utf-8")
         (tmp / "index.html").write_text(index, encoding="utf-8")
-        if dest.is_dir():
-            dest.rmdir()  # an existing empty directory (the caller checked it); fails if not empty
-        tmp.rename(dest)
-    except BaseException:
-        shutil.rmtree(tmp, ignore_errors=True)
-        raise
+        if inside:  # an existing empty directory stays (mode and owner); the files move into it
+            for name in names:
+                os.rename(tmp / name, dest / name)
+            tmp.rmdir()
+        else:
+            renaming = True
+            os.rename(tmp, dest)
+        done = True
+    finally:
+        if not done:
+            if renaming and not os.path.lexists(tmp):
+                shutil.rmtree(dest, ignore_errors=True)
+            for name in names:
+                if inside and not os.path.lexists(tmp / name):
+                    (dest / name).unlink(missing_ok=True)
+            shutil.rmtree(tmp, ignore_errors=True)
+            for parent in parents:
+                try:
+                    parent.rmdir()
+                except OSError:
+                    pass

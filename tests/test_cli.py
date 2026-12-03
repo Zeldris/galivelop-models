@@ -363,7 +363,7 @@ class ExportTest(TempRepo):
                              (1, "", f"No se pudo copiar a {dest}: disk full.\n"))
         with mock.patch("gmod.export.validate_document", return_value=[("/version", "schema.pattern", {"pattern": "^x$"})]):
             self.assertEqual(self.export(dest, "--lang", "es"),
-                             (1, "", "El VENDOR.json generado no cumple su esquema: /version: El texto no cumple el patrón ^x$..\n"))
+                             (1, "", "El VENDOR.json generado no cumple su esquema: /version: El texto no cumple el patrón ^x$.\n"))
         self.assertFalse(dest.exists())
 
 
@@ -535,6 +535,92 @@ class H11PublishTest(TempRepo):
     def test_help_mentions_publish_in_both_languages(self):
         self.assertIn("published.json", run("manifest", "--help", "--lang", "es")[1])
         self.assertIn("--publish", run("manifest", "--help", "--lang", "en")[1])
+
+
+class H11ReviewFixesTest(TempRepo):
+    def test_publish_with_a_symlink_writes_no_published_json(self):
+        (self.catalog / "published.json").unlink()
+        (self.catalog / "link.json").symlink_to(self.catalog / "licenses.json")
+        code, out, err = run("manifest", "--publish", "--catalog", str(self.catalog), "--json")
+        self.assertEqual((code, err), (1, ""))
+        self.assertIn("manifest.symlink", [p["code"] for p in json.loads(out)])
+        self.assertFalse((self.catalog / "published.json").exists())
+
+    def test_page_dest_symlink_is_rejected(self):
+        real = self.repo.parent / "real"
+        real.mkdir()
+        link = self.repo.parent / "link"
+        link.symlink_to(real)
+        code, out, err = run("page", str(link), "--catalog", str(self.catalog), "--json")
+        self.assertEqual((code, err), (2, ""))
+        self.assertEqual(json.loads(out)[0]["code"], "cli.dest_not_empty")
+
+    def test_page_oserror_is_a_coded_failure(self):
+        from gmod import page as page_mod
+        with mock.patch.object(page_mod, "write_page", side_effect=OSError("disk full")):
+            code, out, err = run("page", str(self.repo.parent / "p"), "--catalog", str(self.catalog), "--json")
+        self.assertEqual((code, err), (1, ""))
+        problem = json.loads(out)[0]
+        self.assertEqual((problem["code"], problem["params"]["reason"]), ("cli.page.write_failed", "disk full"))
+
+    def test_write_page_into_current_directory_and_keeps_the_mode(self):
+        import os
+        from gmod import page as page_mod
+        doc = self.page_doc()
+        empty = self.repo.parent / "cwd"
+        empty.mkdir()
+        old = os.getcwd()
+        os.chdir(empty)
+        try:
+            page_mod.write_page(Path("."), doc)
+        finally:
+            os.chdir(old)
+        self.assertTrue((empty / "index.html").is_file())
+        dest = self.repo.parent / "again"
+        dest.mkdir()
+        os.chmod(dest, 0o2775)
+        page_mod.write_page(dest, doc)
+        self.assertEqual(dest.stat().st_mode & 0o7777, 0o2775)
+
+    def test_move_failure_leaves_the_empty_destination(self):
+        import os
+        from gmod import page as page_mod
+        dest = self.repo.parent / "again"
+        dest.mkdir()
+        real = os.rename
+        calls = []
+
+        def flaky(a, b):
+            calls.append(b)
+            if len(calls) == 2:
+                raise OSError("busy")
+            return real(a, b)
+        with mock.patch("gmod.page.os.rename", flaky):
+            with self.assertRaisesRegex(OSError, "busy"):
+                page_mod.write_page(dest, self.page_doc())
+        self.assertEqual(list(dest.iterdir()), [])
+
+    def test_page_invalid_with_unserializable_param_is_json(self):
+        from gmod import page as page_mod
+        err = ValueError("page.invalid", {"errors": [("/x", "schema.pattern", {"pattern": object()})]})
+        with mock.patch.object(page_mod, "write_page", side_effect=err):
+            code, out, e = run("page", str(self.repo.parent / "p"), "--catalog", str(self.catalog), "--json")
+        self.assertEqual((code, e), (1, ""))
+        self.assertEqual(json.loads(out)[0]["code"], "page.invalid")
+
+    def test_publish_with_an_invalid_catalog_writes_nothing(self):
+        (self.catalog / "published.json").unlink()
+        (self.catalog / "licenses.json").write_text("{}", encoding="utf-8")
+        code, out, err = run("manifest", "--publish", "--catalog", str(self.catalog), "--json")
+        self.assertEqual((code, err), (1, ""))
+        self.assertTrue(json.loads(out))
+        self.assertFalse((self.catalog / "published.json").exists())
+
+    def page_doc(self):
+        from gmod import page as page_mod
+        from gmod.catalog import load_catalog
+        manifest = json.loads((self.catalog / "manifest.json").read_text(encoding="utf-8"))
+        return page_mod.build_page(load_catalog(self.catalog), manifest)
 
 
 class UsageTest(unittest.TestCase):
