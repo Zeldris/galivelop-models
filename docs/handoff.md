@@ -8,24 +8,25 @@
 
 | Campo | Valor |
 |---|---|
-| **Rama** | `claude/release-v0.1.0` (sesión local; reúne `ccr-c9ef964f-38192u` y `ccr-99b59083-p3cl8m`) |
-| **Fase / tarea** | 0.2 hecha (H1, H3, H4); de la 0.3, H7 y H8 hechos (revisión del bloque H8 cerrada); retro de H8 escrita |
-| **Último punto estable** | Retro de H8 aplicada; check en verde en local con LANG=C y es (199 tests); los tests de mensajes fijan `--lang` |
-| **Siguiente paso** | 0.3.0 lista para main (Q-69 a, Q-71 a): commit de versión hecho (pyproject, CHANGELOG, manifiesto y `published.json`), retro aprobada (H10 al roadmap). Falta reviewed.sh, push y PR; tras fusionar, la persona pone la etiqueta `v0.3.0` y crea la lista de nombres privados (`private-check.py --init-local`). Luego H9. H6 bloqueado por Zeldris/galivelop-evaluator#17; gart en Zeldris/galivelop-artifacts#10. Presupuesto de compactaciones: 1 |
+| **Rama** | `claude/h9-export` (sesión local, desde `main` en `3d2d130`) |
+| **Fase / tarea** | 0.3.1 (H9 y H10) en PR hacia `main`; retro aprobada (P1 a P4; H11 en la 0.4) |
+| **Último punto estable** | H10 revisada (`7c6e411`, CI en verde, sin hallazgos) sobre H9 revisada (`eb3dcc7`); check en verde (241 tests) |
+| **Siguiente paso** | PR de la 0.3.1: fusionar con el CI en verde y la confirmación de la persona; después, H11. La persona: etiquetas `v0.3.0` sobre `3d2d130` y `v0.3.1` tras fusionar, y `private-check.py --init-local`. H6 bloqueado por Zeldris/galivelop-evaluator#17; gart en Zeldris/galivelop-artifacts#10. Presupuesto de compactaciones: 1 |
 | **Check** | `python3 .claude/gw/scripts/md-links.py`, `python3 .claude/gw/scripts/agent-map.py`, `python3 .claude/gw/scripts/ci-local.py --validate`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 -m unittest discover -s tests -t .`: verde |
 
 ## Para la próxima publicación
 
-Desde la 0.3.0: nada aún.
-
+Desde la 0.3.0: H9 (exportación sin copias a medias, códigos `export.*` traducidos, `-dirty` en `VENDOR.json`) y H10
+(validación del catálogo: sin problemas derivados, `catalog.float`, `catalog.no_rule`, params nuevos de
+`catalog.variant_id`, esquemas con lectura estricta y caché, `load_catalog` con una sola lectura).
 
 ## Hecho (5 últimas)
 
-1. 2026-12-03 — Flujo 0.10.0 → 0.10.1 sobre la misma rama del PR #4 (con permiso de la persona): 115 archivos del flujo, `settings.json` (el gancho vigila también `push_files`/`create_or_update_file`), `AGENTS.md` desde la propuesta conservando `branchCheck` `full` y las reglas del proyecto, marcas a v0.10.1. Revisión en sesión sin hallazgos; retro en `records/retro-2026-12-03-gw-update-0.10.1.md`, aprobada (P1 y P2 para el flujo, P3 aplicada: `AGENTS.md` a 150 líneas, sin aviso).
-2. 2026-11-28 — H7: manifiesto sha256, registro de versiones publicadas (invariante 4) y `python3 -m gmod.export` con consumidor de ejemplo.
-3. 2026-11-28 — H4: `recommend` (filtro por tarea y licencia, orden por veredicto, estimación e id) y `load_catalog`.
-4. 2026-11-28 — H3: `fit` con reglas de memoria, `sharedMemory` en `gmod.machine/0` y `Gpu`.
-5. 2026-11-28 — H5 probado en la Steam Deck LCD: 4 núcleos, 8 hilos, GPU AMD `163f` integrada sin VRAM, `vulkan` y `cpu`.
+1. 2026-12-03 — H10: barrido de `gmod/catalog.py` (sin falsos problemas derivados, enteros sin `1.0`, `catalog.no_rule`, caché de esquemas, `load_catalog` sin segunda lectura).
+2. 2026-12-03 — H9: barrido de `gmod/export.py` (`export_catalog`/`ExportError`, copia todo o nada, `source.commit` con `-dirty`).
+3. 2026-12-03 — 0.3.0 en `main` (PR #5, `3d2d130`): H1, H3, H4, H7, H8 y `stt`; `published.json` con la huella de la 0.3.0; retro aprobada (H10 a la 0.4).
+4. 2026-12-03 — Flujo 0.10.0 → 0.10.1 sobre la misma rama del PR #4 (con permiso de la persona): 115 archivos del flujo, `settings.json` (el gancho vigila también `push_files`/`create_or_update_file`), `AGENTS.md` desde la propuesta conservando `branchCheck` `full` y las reglas del proyecto, marcas a v0.10.1. Revisión en sesión sin hallazgos; retro en `records/retro-2026-12-03-gw-update-0.10.1.md`, aprobada (P1 y P2 para el flujo, P3 aplicada: `AGENTS.md` a 150 líneas, sin aviso).
+5. 2026-11-28 — H7: manifiesto sha256, registro de versiones publicadas (invariante 4) y `python3 -m gmod.export` con consumidor de ejemplo.
 
 ## Pendiente
 

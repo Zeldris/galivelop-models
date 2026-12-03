@@ -253,7 +253,7 @@ def _version(out: _Out, root: Path) -> Optional[str]:
     try:
         return export_mod.project_version(pyproject)
     except ValueError as exc:
-        out.err(out.t(exc.args[0]))
+        out.err(out.t(exc.args[0], path=str(pyproject)))
         return None
 
 
@@ -324,7 +324,22 @@ def _cmd_show(out: _Out, args, root: Path) -> int:
 
 
 def _cmd_export(out: _Out, args, root: Path) -> int:
-    return export_mod.main([args.dest] + (["--with-code"] if args.with_code else []), root.parent, root)
+    try:
+        export_mod.export_catalog(args.dest, root.parent, root, args.with_code)
+    except export_mod.ExportError as exc:
+        if exc.problems:
+            out.problems(exc.problems)
+        elif out.json:
+            out.problems([Problem("", "", exc.code, exc.params)])
+        else:
+            params = dict(exc.params)
+            if "errors" in params:
+                params["errors"] = json.dumps(params["errors"], ensure_ascii=False, default=str)
+            out.err(out.t(exc.code, **params))
+        return exc.status
+    if out.json:
+        out.doc([])
+    return 0
 
 
 def _cmd_page(out: _Out, args, root: Path) -> int:

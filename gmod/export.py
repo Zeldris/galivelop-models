@@ -1,8 +1,13 @@
-"""`python3 -m gmod.export <dest> [--with-code]`: a vendorable copy of the catalog (H7; stdlib, no network)."""
+"""`python3 -m gmod.export <dest> [--with-code]`: a vendorable copy of the catalog (H7, H9; stdlib, no network).
+
+`export_catalog` does the copy and prints nothing; `main` and `gmod export` present its `ExportError`.
+"""
 from __future__ import annotations
 
 import json
+import os
 import re
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -11,11 +16,26 @@ import gart
 import gmod
 from gart.canon import file_hash
 
-from gmod.catalog import validate_catalog, validate_document
+from gmod.catalog import Problem, validate_catalog, validate_document
 from gmod.manifest import MANIFEST_FILE, build_manifest, check_published
 
 REPO = Path(__file__).resolve().parent.parent
-VERSION_RE = re.compile(r'^version\s*=\s*"([^"]+)"\s*$')
+VERSION_RE = re.compile(r'^version\s*=\s*"([^"]+)"\s*(?:#.*)?$')
+VENDOR_FILE = "VENDOR.json"
+# Variables that point git at a repository other than the one of the working directory (git sets them in hooks).
+GIT_LOCATION = ("GIT_DIR", "GIT_WORK_TREE", "GIT_COMMON_DIR", "GIT_INDEX_FILE")
+
+
+class ExportError(Exception):
+    """A failed export: `status` is the exit code; either `problems` (of the catalog) or `code` and `params`."""
+
+    def __init__(self, status: int, code: str | None = None, params: dict | None = None,
+                 problems: list[Problem] | None = None):
+        super().__init__(status, code, params, problems)
+        self.status = status
+        self.code = code
+        self.params = params or {}
+        self.problems = problems or []
 
 
 def project_version(pyproject: str | Path) -> str:
@@ -29,12 +49,26 @@ def project_version(pyproject: str | Path) -> str:
     raise ValueError("export.no_version")
 
 
-def _commit(repo: Path) -> str:
+def _git(repo: Path, *args: str) -> bytes | None:
+    """The output of a git command run in `repo`, or None if git is missing or fails."""
+    env = {k: v for k, v in os.environ.items() if k not in GIT_LOCATION}
     try:
-        out = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=repo, capture_output=True, text=True, timeout=30)
+        out = subprocess.run(["git", "--no-optional-locks", *args], cwd=repo, env=env, capture_output=True, timeout=30)
     except (OSError, subprocess.SubprocessError):
+        return None
+    return out.stdout if out.returncode == 0 else None
+
+
+def _commit(repo: Path) -> str:
+    """The short commit of `repo`, with `-dirty` if it has changes; `unknown` unless `repo` is the root of a git tree."""
+    top = _git(repo, "rev-parse", "--show-toplevel")
+    if top is None or Path(os.fsdecode(top.rstrip(b"\r\n"))).resolve() != repo.resolve():
         return "unknown"
-    return out.stdout.strip() if out.returncode == 0 and out.stdout.strip() else "unknown"
+    head = _git(repo, "rev-parse", "--short", "HEAD")
+    changes = _git(repo, "status", "--porcelain", "--untracked-files=normal")
+    if head is None or not head.strip() or changes is None:
+        return "unknown"
+    return os.fsdecode(head.strip()) + ("-dirty" if changes.strip() else "")
 
 
 def _sources(catalog: Path, with_code: bool) -> dict[str, Path]:
@@ -51,6 +85,96 @@ def _sources(catalog: Path, with_code: bool) -> dict[str, Path]:
     return dict(sorted(found.items()))
 
 
+def _version(repo: Path) -> str:
+    pyproject = repo / "pyproject.toml"
+    try:
+        return project_version(pyproject)
+    except (OSError, UnicodeError):
+        raise ExportError(1, "export.no_repo", {"path": str(repo)}) from None
+    except ValueError:
+        raise ExportError(1, "export.no_version", {"path": str(pyproject)}) from None
+
+
+def _write_copy(into: Path, sources: dict[str, Path], catalog: Path, version: str, commit: str) -> None:
+    """The files of `sources` and their `VENDOR.json`, written under `into`."""
+    for rel, src in sources.items():
+        target = into / rel
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(src.read_bytes())
+    digest = json.loads((catalog / MANIFEST_FILE).read_text(encoding="utf-8"))["digest"]
+    vendor = {"kind": "gmod.vendor/0", "source": {"repo": "galivelop-models", "commit": commit},
+              "version": version, "digest": digest, "files": {rel: file_hash(into / rel) for rel in sources}}
+    errors = validate_document(vendor, "gmod.vendor/0")
+    if errors:
+        raise ExportError(1, "export.vendor_invalid", {"errors": [list(e) for e in errors]})
+    (into / VENDOR_FILE).write_text(json.dumps(vendor, indent=2, sort_keys=True, ensure_ascii=False) + "\n", encoding="utf-8")
+
+
+def _remove(path: Path) -> None:
+    if path.is_dir() and not path.is_symlink():
+        shutil.rmtree(path, ignore_errors=True)
+    elif os.path.lexists(path):
+        path.unlink()
+
+
+def _publish(dest: Path, sources: dict[str, Path], catalog: Path, version: str, commit: str) -> None:
+    """Write the copy in a temporary directory and move it to `dest`, all or nothing.
+
+    A missing `dest` gets the temporary as a sibling, renamed to it. An empty one (also `.` or a link to a directory)
+    stays: the temporary goes inside, on its file system, and its entries are moved out, `VENDOR.json` last.
+    """
+    inside = dest.is_dir()
+    parents = [] if inside else [p for p in dest.parents if not p.exists()]  # to be created, the deepest first
+    tmp = (dest if inside else dest.parent) / f".gmod-export-{os.urandom(8).hex()}"
+    names: list[str] = []
+    renaming = done = False
+    try:
+        if not inside:
+            dest.parent.mkdir(parents=True, exist_ok=True)
+        tmp.mkdir()  # not `tempfile.mkdtemp`: the permissions follow the umask
+        _write_copy(tmp, sources, catalog, version, commit)
+        if inside:
+            names = sorted((p.name for p in tmp.iterdir()), key=lambda n: (n == VENDOR_FILE, n))
+            for name in names:
+                os.rename(tmp / name, dest / name)
+            tmp.rmdir()
+        else:
+            renaming = True
+            os.rename(tmp, dest)
+        done = True
+    finally:
+        if not done:
+            # what is no longer in the temporary has been moved: an interruption may arrive right after a rename
+            if renaming and not os.path.lexists(tmp):
+                _remove(dest)
+            for name in names:
+                if not os.path.lexists(tmp / name):
+                    _remove(dest / name)
+            shutil.rmtree(tmp, ignore_errors=True)
+            for parent in parents:
+                try:
+                    parent.rmdir()
+                except OSError:
+                    pass
+
+
+def export_catalog(dest: str | Path, repo: str | Path, catalog: str | Path | None = None, with_code: bool = False) -> None:
+    """Copy the catalog of `repo` (or `catalog`), and with `with_code` the code, to `dest`; raise `ExportError`."""
+    shown, dest, repo = str(dest), Path(dest), Path(repo)
+    catalog = repo / "catalog" if catalog is None else Path(catalog)
+    version = _version(repo)
+    try:
+        problems = validate_catalog(catalog) + check_published(catalog, version)
+        if problems:
+            raise ExportError(1, problems=problems)
+        if os.path.lexists(dest) and (not dest.is_dir() or any(dest.iterdir())):
+            raise ExportError(2, "export.dest_not_empty", {"dest": shown})
+        commit = _commit(repo)  # before writing anything: a destination inside the repo would make it dirty
+        _publish(dest, _sources(catalog, with_code), catalog, version, commit)
+    except OSError as exc:
+        raise ExportError(1, "export.copy_failed", {"dest": shown, "error": str(exc)}) from exc
+
+
 def main(argv: list[str] | None = None, repo: Path = REPO, catalog: Path | None = None) -> int:
     args = list(sys.argv[1:] if argv is None else argv)
     with_code = "--with-code" in args
@@ -58,30 +182,14 @@ def main(argv: list[str] | None = None, repo: Path = REPO, catalog: Path | None 
     if len(args) != 1:
         print("usage: python3 -m gmod.export <dest> [--with-code]", file=sys.stderr)
         return 2
-    dest = Path(args[0])
-    catalog = repo / "catalog" if catalog is None else catalog
-    version = project_version(repo / "pyproject.toml")
-    problems = validate_catalog(catalog) + check_published(catalog, version)
-    if problems:
-        for p in problems:
+    try:
+        export_catalog(args[0], repo, catalog, with_code)
+    except ExportError as exc:
+        for p in exc.problems:
             print(f"{p.file}:{p.pointer}: {p.code} {json.dumps(p.params, sort_keys=True, ensure_ascii=False)}", file=sys.stderr)
-        return 1
-    if dest.exists() and (not dest.is_dir() or any(dest.iterdir())):
-        print(f"export.dest_not_empty {json.dumps({'dest': str(dest)})}", file=sys.stderr)
-        return 2
-    sources = _sources(catalog, with_code)
-    for rel, src in sources.items():
-        target = dest / rel
-        target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_bytes(src.read_bytes())
-    digest = json.loads((catalog / MANIFEST_FILE).read_text(encoding="utf-8"))["digest"]
-    vendor = {"kind": "gmod.vendor/0", "source": {"repo": "galivelop-models", "commit": _commit(repo)},
-              "version": version, "digest": digest, "files": {rel: file_hash(dest / rel) for rel in sources}}
-    errors = validate_document(vendor, "gmod.vendor/0")
-    if errors:
-        print(f"export.vendor_invalid {errors}", file=sys.stderr)
-        return 1
-    (dest / "VENDOR.json").write_text(json.dumps(vendor, indent=2, sort_keys=True, ensure_ascii=False) + "\n", encoding="utf-8")
+        if exc.code:
+            print(f"{exc.code} {json.dumps(exc.params, sort_keys=True, ensure_ascii=False)}", file=sys.stderr)
+        return exc.status
     return 0
 
 

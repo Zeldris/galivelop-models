@@ -286,18 +286,67 @@ class ExportTest(TempRepo):
         shutil.copytree(self.catalog, bad)
         (bad / "licenses.json").write_text("{}", encoding="utf-8")
         dest = self.repo.parent / "outbad"
-        code, out, err = run("export", str(dest), "--catalog", str(bad))
+        code, out, err = run("export", str(dest), "--catalog", str(bad), "--lang", "en")
         self.assertEqual(code, 1)
-        self.assertIn("manifest.stale", err)
+        self.assertIn("The manifest is out of date", err)
         self.assertFalse(dest.exists())
 
-    def test_destination_not_empty_exits_2_with_the_reason(self):
+    def full_dest(self):
         dest = self.repo.parent / "full"
         dest.mkdir()
         (dest / "x").write_text("x")
-        code, out, err = run("export", str(dest), "--catalog", str(self.catalog))
-        self.assertEqual((code, out), (2, ""))
-        self.assertIn("export.dest_not_empty", err)
+        return dest
+
+    def export(self, dest, *extra):
+        return run(*extra, "export", str(dest), "--catalog", str(self.catalog))
+
+    def test_destination_not_empty_exits_2_in_spanish_and_english(self):
+        dest = self.full_dest()
+        self.assertEqual(self.export(dest, "--lang", "es"),
+                         (2, "", f"El destino {dest} existe y no es un directorio vacío.\n"))
+        self.assertEqual(self.export(dest, "--lang", "en"),
+                         (2, "", f"The destination {dest} exists and is not an empty directory.\n"))
+
+    def test_json_writes_codes_and_params(self):
+        dest = self.full_dest()
+        code, out, err = self.export(dest, "--json")
+        self.assertEqual((code, err), (2, ""))
+        self.assertEqual(json.loads(out),
+                         [{"file": "", "pointer": "", "code": "export.dest_not_empty", "params": {"dest": str(dest)}}])
+        self.assertEqual(self.export(self.repo.parent / "fine", "--json"), (0, "[]\n", ""))
+
+    def test_catalog_problems_are_translated_and_listed_in_json(self):
+        (self.catalog / "licenses.json").write_text("{}", encoding="utf-8")
+        dest = self.repo.parent / "out"
+        code, out, err = self.export(dest, "--lang", "es")
+        self.assertEqual((code, out), (1, ""))
+        self.assertIn("El manifiesto está desfasado", err)
+        self.assertNotIn("manifest.stale", err)
+        code, out, err = self.export(dest, "--json")
+        self.assertEqual((code, err), (1, ""))
+        self.assertIn("manifest.stale", [p["code"] for p in json.loads(out)])
+
+    def test_missing_pyproject_and_version_in_spanish(self):
+        path = self.repo / "pyproject.toml"
+        dest = self.repo.parent / "out"
+        path.unlink()
+        self.assertEqual(self.export(dest, "--lang", "es"),
+                         (1, "", f"No hay un pyproject.toml legible en {self.repo}: no se puede exportar.\n"))
+        path.write_text("[project]\n", encoding="utf-8")
+        text = f"No se encontró la versión del proyecto en {path}.\n"
+        self.assertEqual(self.export(dest, "--lang", "es"), (1, "", text))
+        self.assertEqual(run("manifest", "--catalog", str(self.catalog), "--lang", "es"), (1, "", text))
+        self.assertFalse(dest.exists())
+
+    def test_copy_failed_and_vendor_invalid_in_spanish(self):
+        dest = self.repo.parent / "out"
+        with mock.patch.object(Path, "write_bytes", side_effect=OSError("disk full")):
+            self.assertEqual(self.export(dest, "--lang", "es"),
+                             (1, "", f"No se pudo copiar a {dest}: disk full.\n"))
+        with mock.patch("gmod.export.validate_document", return_value=[("/version", "schema.pattern", {})]):
+            self.assertEqual(self.export(dest, "--lang", "es"),
+                             (1, "", 'El VENDOR.json generado no cumple su esquema: [["/version", "schema.pattern", {}]].\n'))
+        self.assertFalse(dest.exists())
 
 
 class UsageTest(unittest.TestCase):

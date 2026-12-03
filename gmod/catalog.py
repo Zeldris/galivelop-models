@@ -6,7 +6,7 @@ is checked here, with codes prefixed `catalog.` (docs/ddd.md section 5, invarian
 """
 from __future__ import annotations
 
-import json
+import copy
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, NamedTuple
@@ -35,15 +35,39 @@ class Problem(NamedTuple):
     params: dict
 
 
-def load_schema(kind: str, schemas_dir: Path | None = None) -> dict:
-    """Load and check the schema of `kind` (`gmod.model/0`...)."""
-    schema = json.loads((Path(schemas_dir or SCHEMAS_DIR) / SCHEMA_FILES[kind]).read_text(encoding="utf-8"))
-    check_schema(schema)
-    return schema
+_schemas: dict[Path, dict] = {}  # absolute schema path -> its checked document, never handed out
+
+
+def load_schema(kind: str, schemas_dir: str | Path | None = None) -> dict:
+    """The checked schema of `kind` (`gmod.model/0`...), read once per path; each call gets its own copy."""
+    path = (Path(schemas_dir or SCHEMAS_DIR) / SCHEMA_FILES[kind]).absolute()
+    schema = _schemas.get(path)
+    if schema is None:
+        schema = loads_strict(path.read_text(encoding="utf-8"))
+        check_schema(schema)
+        _schemas[path] = schema
+    return copy.deepcopy(schema)
+
+
+def _floats(doc: Any) -> list[tuple[str, str, dict]]:
+    """A `catalog.float` per float of `doc`, by pointer: no `gmod.*` schema has `number` and `gart` takes 1.0 for an
+    integer (invariant 10)."""
+    out: list[tuple[str, str, dict]] = []
+    stack = [("", doc)]
+    while stack:
+        pointer, value = stack.pop()
+        if isinstance(value, float):
+            out.append((pointer, "catalog.float", {"found": value}))
+        elif isinstance(value, dict):
+            stack.extend((f"{pointer}/{str(k).replace('~', '~0').replace('/', '~1')}", v) for k, v in value.items())
+        elif isinstance(value, list):
+            stack.extend((f"{pointer}/{i}", v) for i, v in enumerate(value))
+    return sorted(out, key=lambda e: e[0])
 
 
 def validate_document(doc: Any, expected_kind: str, schemas_dir: Path | None = None) -> list[tuple[str, str, dict]]:
-    """Schema errors of `doc` as `(pointer, code, params)`; the `kind` must be `expected_kind`."""
+    """Schema errors of `doc` as `(pointer, code, params)`, or its floats if there are none; the `kind` must be
+    `expected_kind`."""
     kind = doc.get("kind") if isinstance(doc, dict) else None
     try:
         KindId.parse(kind)
@@ -51,7 +75,8 @@ def validate_document(doc: Any, expected_kind: str, schemas_dir: Path | None = N
         return [("/kind", exc.code, {"text": kind})]
     if kind != expected_kind:
         return [("/kind", "catalog.kind", {"expected": expected_kind, "found": kind})]
-    return [(e.path, e.code, e.params) for e in validate(doc, load_schema(kind, schemas_dir))]
+    errors = [(e.path, e.code, e.params) for e in validate(doc, load_schema(kind, schemas_dir))]
+    return errors or _floats(doc)
 
 
 def _model_checks(doc: dict) -> list[tuple[str, str, dict]]:
@@ -59,10 +84,9 @@ def _model_checks(doc: dict) -> list[tuple[str, str, dict]]:
     out: list[tuple[str, str, dict]] = []
     for i, var in enumerate(doc["variants"]):
         vp = f"/variants/{i}"
-        if not var["id"].startswith(f"{doc['id']}:"):
-            out.append((f"{vp}/id", "catalog.variant_id", {"model": doc["id"], "id": var["id"]}))
-        elif var["id"] != f"{doc['id']}:{var['format']}-{var['quantization']}":
-            out.append((f"{vp}/id", "catalog.variant_id", {"expected": f"{doc['id']}:{var['format']}-{var['quantization']}"}))
+        expected = f"{doc['id']}:{var['format']}-{var['quantization']}"
+        if var["id"] != expected:
+            out.append((f"{vp}/id", "catalog.variant_id", {"expected": expected, "found": var["id"]}))
         src = var["source"]
         files = var["files"]
         if src["type"] == "ollama":
@@ -94,15 +118,25 @@ def _model_checks(doc: dict) -> list[tuple[str, str, dict]]:
     return out
 
 
-def _read(path: Path, rel: str, kind: str, problems: list[Problem], schemas_dir: Path | None) -> Any:
+def _read(path: Path, rel: str, kind: str, problems: list[Problem], schemas_dir: Path | None,
+          invalid: set[str] | None = None) -> Any:
+    """The document of `path`, or None if it does not validate: then its problems go to `problems`, and its file name
+    and its `id` (if a string) to `invalid`, so that no other check reports it as absent."""
+    doc = None
     try:
         doc = loads_strict(path.read_text(encoding="utf-8"))
     except (CanonError, UnicodeDecodeError, OSError) as exc:
-        problems.append(Problem(rel, "", getattr(exc, "code", "catalog.read"), {"reason": str(exc)}))
-        return None
-    errors = validate_document(doc, kind, schemas_dir)
+        errors = [("", getattr(exc, "code", "catalog.read"), {"reason": str(exc)})]
+    else:
+        errors = validate_document(doc, kind, schemas_dir)
+    if not errors:
+        return doc
     problems.extend(Problem(rel, p, c, d) for p, c, d in errors)
-    return None if errors else doc
+    if invalid is not None:
+        invalid.add(path.stem)
+        if isinstance(doc, dict) and isinstance(doc.get("id"), str):
+            invalid.add(doc["id"])
+    return None
 
 
 def validate_file(path: str | Path, schemas_dir: str | Path | None = None) -> list[Problem]:
@@ -123,7 +157,11 @@ def validate_file(path: str | Path, schemas_dir: str | Path | None = None) -> li
 
 def validate_catalog(root: str | Path, schemas_dir: str | Path | None = None) -> list[Problem]:
     """Validate `root/{models,machines}/*.json` and `root/licenses.json`; return every problem found."""
-    root = Path(root)
+    return _scan(Path(root), schemas_dir)[0]
+
+
+def _scan(root: Path, schemas_dir: str | Path | None = None) -> tuple[list[Problem], Catalog | None]:
+    """The problems of the catalog in `root` and, if there are none, the `Catalog` of the documents just read."""
     sdir = Path(schemas_dir) if schemas_dir else None
     problems: list[Problem] = []
     licenses = _read(root / "licenses.json", "licenses.json", "gmod.licenses/0", problems, sdir) if (root / "licenses.json").exists() else None
@@ -137,6 +175,7 @@ def validate_catalog(root: str | Path, schemas_dir: str | Path | None = None) ->
             license_ids.add(lic["id"])
             if lic["id"] == "unconfirmed" and lic["uses"]:
                 problems.append(Problem("licenses.json", f"/licenses/{i}/uses", "catalog.unconfirmed_uses", {}))
+    rules = None
     rules_path = root / "memory-rules.json"
     if not rules_path.exists():
         problems.append(Problem("memory-rules.json", "", "catalog.missing", {}))
@@ -155,11 +194,13 @@ def validate_catalog(root: str | Path, schemas_dir: str | Path | None = None) ->
     for name, kind in (("manifest.json", "gmod.manifest/0"), ("published.json", "gmod.published/0")):
         if (root / name).exists():
             _read(root / name, name, kind, problems, sdir)
+    runtime_ids = None if rules is None else {rule["runtime"] for rule in rules["rules"]}
     models: dict[str, tuple[str, dict]] = {}
+    invalid_models: set[str] = set()
     variant_ids: dict[str, str] = {}
     for path in sorted((root / "models").glob("*.json")):
         rel = f"models/{path.name}"
-        doc = _read(path, rel, "gmod.model/0", problems, sdir)
+        doc = _read(path, rel, "gmod.model/0", problems, sdir, invalid_models)
         if doc is None:
             continue
         found = [(p, c, d) for p, c, d in _model_checks(doc)]
@@ -174,6 +215,9 @@ def validate_catalog(root: str | Path, schemas_dir: str | Path | None = None) ->
             if var["id"] in variant_ids:
                 found.append((f"/variants/{i}/id", "catalog.duplicate", {"id": var["id"], "other": variant_ids[var["id"]]}))
             variant_ids.setdefault(var["id"], rel)
+            if runtime_ids is not None:
+                found.extend((f"/variants/{i}/runtimes/{j}/id", "catalog.no_rule", {"runtime": r["id"]})
+                             for j, r in enumerate(var["runtimes"]) if r["id"] not in runtime_ids)
         problems.extend(Problem(rel, p, c, d) for p, c, d in found)
     for rel, doc in models.values():
         if "base" not in doc:
@@ -181,23 +225,28 @@ def validate_catalog(root: str | Path, schemas_dir: str | Path | None = None) ->
         if doc["base"] == doc["id"]:
             problems.append(Problem(rel, "/base", "catalog.base_self", {"base": doc["base"]}))
         elif doc["base"] not in models:
-            problems.append(Problem(rel, "/base", "catalog.unknown_base", {"base": doc["base"]}))
+            if doc["base"] not in invalid_models:
+                problems.append(Problem(rel, "/base", "catalog.unknown_base", {"base": doc["base"]}))
         elif "base" in models[doc["base"]][1]:
             problems.append(Problem(rel, "/base", "catalog.base_chain", {"base": doc["base"]}))
-    machine_ids: set[str] = set()
+    machines: dict[str, dict] = {}
+    invalid_machines: set[str] = set()
     for path in sorted((root / "machines").glob("*.json")):
         rel = f"machines/{path.name}"
-        doc = _read(path, rel, "gmod.machine/0", problems, sdir)
+        doc = _read(path, rel, "gmod.machine/0", problems, sdir, invalid_machines)
         if doc is None:
             continue
         if path.stem != doc["id"]:
             problems.append(Problem(rel, "/id", "catalog.file_name", {"expected": path.stem}))
-        if doc["id"] in machine_ids:
+        if doc["id"] in machines:
             problems.append(Problem(rel, "/id", "catalog.duplicate", {"id": doc["id"]}))
-        machine_ids.add(doc["id"])
-    if "steam-deck" not in machine_ids:
+        machines.setdefault(doc["id"], doc)
+    if "steam-deck" not in machines and "steam-deck" not in invalid_machines:
         problems.append(Problem("machines", "", "catalog.missing_machine", {"id": "steam-deck"}))
-    return problems
+    if problems:
+        return problems, None
+    return problems, Catalog(tuple(models[i][1] for i in sorted(models)),
+                             {lic["id"]: lic for lic in licenses["licenses"]}, machines, rules)
 
 
 @dataclass(frozen=True)
@@ -217,17 +266,10 @@ class CatalogError(ValueError):
         self.problems = problems
 
 
-def _load(path: Path) -> Any:
-    return loads_strict(path.read_text(encoding="utf-8"))
-
-
 def load_catalog(root: str | Path) -> Catalog:
-    """Validate `root` with `validate_catalog` and read it; any problem raises `CatalogError`."""
-    root = Path(root)
-    problems = validate_catalog(root)
-    if problems:
+    """Validate `root` as `validate_catalog` does and return its documents, each file read once; any problem raises
+    `CatalogError`."""
+    problems, catalog = _scan(Path(root))
+    if catalog is None:
         raise CatalogError(problems)
-    models = sorted((_load(p) for p in (root / "models").glob("*.json")), key=lambda m: m["id"])
-    machines = {d["id"]: d for d in (_load(p) for p in sorted((root / "machines").glob("*.json")))}
-    licenses = {lic["id"]: lic for lic in _load(root / "licenses.json")["licenses"]}
-    return Catalog(tuple(models), licenses, machines, _load(root / "memory-rules.json"))
+    return catalog

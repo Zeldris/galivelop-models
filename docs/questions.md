@@ -642,3 +642,21 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: a) En este mismo PR: version = "0.3.0" en pyproject.toml y [Unreleased] del CHANGELOG pasa a [0.3.0] - fecha; la etiqueta v0.3.0 la pones tú tras fusionar, como la v0.1.0. b) PR de versión aparte después, como se hizo con la 0.1.0
 - Answer: a
 - Answered: 2026-12-03
+
+## Q-72
+- Refs: H9
+- Status: answered
+- Asked: 2026-12-03
+- Question: H9 está hecha y revisada. ¿Sigo con H10, el barrido de gmod/catalog.py (a), o llevo antes H9 a main (b)?
+- Recommendation: a) H10 ahora en esta rama y las dos a main juntas: nadie consume export todavía y se ahorra una ronda de revisión y retro
+- Answer: a
+- Answered: 2026-12-03
+
+## Q-73
+- Refs: H10
+- Status: answered
+- Asked: 2026-12-03
+- Question: H9 y H10 están hechas y revisadas en la rama. ¿Las llevo a main como 0.3.1 (a), a main sin subir versión (b) o esperan en la rama a H6 para salir en la 0.4 (c)?
+- Recommendation: a) Subir a main ya como 0.3.1 en el mismo PR (como Q-71): la validación es más estricta y un consumidor debe poder distinguirla; la 0.4 sigue esperando a H6
+- Answer: a
+- Answered: 2026-12-03

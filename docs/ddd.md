@@ -130,7 +130,8 @@ Todos son provisionales (`/0`) hasta H6; en H6 pasan a `/1`.
    el catálogo no valida.
 2. Un origen `hf` fija la revisión a un commit (40 caracteres hexadecimales); `main` o cualquier rama no validan (D-24).
 3. Cada `Model` declara al menos una `Task` de la lista cerrada, y cada `Variant` al menos un `Runtime` con versión
-   mínima. Un LoRA cita un modelo base que existe en el catálogo.
+   mínima y con regla en `memory-rules.json` (si no, `catalog.no_rule`). Un LoRA cita un modelo base que existe en el
+   catálogo.
 4. **Un catálogo publicado no cambia:** su manifiesto guarda la huella de cada archivo; un cambio sin subir la versión
    del catálogo falla.
 5. `fit` y `recommend` son **deterministas**: con el mismo catálogo y la misma máquina dan el mismo resultado en el mismo
@@ -144,7 +145,8 @@ Todos son provisionales (`/0`) hasta H6; en H6 pasan a `/1`.
    excluye siempre que se pase `license_use` (D-13).
 9. La máquina `steam-deck` existe siempre, y cada `Task` de la lista cerrada tiene al menos una variante con veredicto
    `fits` o `tight` en ella (D-16).
-10. Tamaños en bytes y memoria en MiB enteros en todos los artefactos (D-23).
+10. Tamaños en bytes y memoria en MiB enteros en todos los artefactos (D-23); un número con decimales, también `1.0`,
+    no valida (`catalog.float`).
 11. Los catálogos es/en de textos tienen las mismas claves y los mismos marcadores.
 12. Sin dependencias fuera de stdlib y sin red en `gmod`; los tests no salen a la red.
 

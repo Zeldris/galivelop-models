@@ -24,6 +24,9 @@ las crea una vez; desde entonces son del proyecto.
 - La salida de un push o check en segundo plano se lee con `tail -5` (la última línea de `push.sh` lo resume); si
   falló, `ci-status.py --failed` o un `grep` de la causa. Un `tail -c 6000` costó 361k arrastrados. (Retro 0.1, P4.)
 
+- Contratos de barrido: de `gart` (copia vendorizada) se mira la firma con `grep -n -A5 'def <nombre>' gart/*.py`; leer
+  `gart/canon.py` casi entero costó 242k arrastrados. (Retro 0.3.1, P3.)
+
 ## Ajustes en vigor
 
 - Ventana de compactación automática: `CLAUDE_CODE_AUTO_COMPACT_WINDOW` en `.claude/settings.json`.
@@ -37,3 +40,5 @@ las crea una vez; desde entonces son del proyecto.
   ~89k/llamada (75 %), sin compactaciones ni subagentes.
 - 2026-12-03, antes de llevar la 0.3.0 a `main` (sesión `84a20f52`, desde el `/clear`): 24 llamadas, contexto medio
   61.7k, arranque fijo ~22.8k/llamada (37 %), sin compactaciones ni subagentes.
+- 2026-12-03, H10 y antes de llevar la 0.3.1 a `main` (sesión `06a301ed`, desde el `/clear`): 35 llamadas, contexto
+  medio 97k, arranque fijo ~14.3k/llamada (15 %), sin compactaciones; 3 subagentes, 1,1M de entrada.
