@@ -57,9 +57,9 @@ Lo que no depende del validador de `gart`: el esqueleto, los datos del catálogo
 
 | Id | Tarea | Estado |
 |---|---|---|
-| H1 | Esquemas `gmod.model/0` y `gmod.machine/0`, con ejemplos válidos e inválidos; valida el catálogo de H2 | hecho (`0.3.0`; Q-40: a, `gart` vendorizado a mano en `7d26869`; esquemas en `gmod/schemas/`, `gmod.validate_catalog`) |
-| H3 | `fit` con la tabla de reglas de memoria a mano (D-5, D-21, D-22) | hecho (`0.3.0`) |
-| H4 | `recommend` con filtro por tarea y por licencia (D-13) | hecho (`0.3.0`; `gmod.recommend`, `gmod.load_catalog`) |
+| H1 | Esquemas `gmod.model/0` y `gmod.machine/0`, con ejemplos válidos e inválidos; valida el catálogo de H2 | hecho (`0.3.0`, `3d2d130`; Q-40: a, `gart` vendorizado a mano en `7d26869`; esquemas en `gmod/schemas/`, `gmod.validate_catalog`) |
+| H3 | `fit` con la tabla de reglas de memoria a mano (D-5, D-21, D-22) | hecho (`0.3.0`, `3d2d130`) |
+| H4 | `recommend` con filtro por tarea y por licencia (D-13) | hecho (`0.3.0`, `3d2d130`; `gmod.recommend`, `gmod.load_catalog`) |
 
 ## `0.3` «Exportación, CLI y portal»
 
@@ -67,8 +67,8 @@ La primera versión que puede vendorizar un consumidor.
 
 | Id | Tarea | Estado |
 |---|---|---|
-| H7 | Manifiesto sha256 y exportación vendorizada (D-2, D-26) | hecho (`0.3.0`; `gmod.manifest`, `python3 -m gmod.export`) |
-| H8 | Textos es/en, CLI `gmod` y página para el portal (D-15) | hecho (`0.3.0`; [spec](tasks/H8.md), `gmod` y `gmod page`) |
+| H7 | Manifiesto sha256 y exportación vendorizada (D-2, D-26) | hecho (`0.3.0`, `3d2d130`; `gmod.manifest`, `python3 -m gmod.export`) |
+| H8 | Textos es/en, CLI `gmod` y página para el portal (D-15) | hecho (`0.3.0`, `3d2d130`; [spec](tasks/H8.md), `gmod` y `gmod page`) |
 
 ## `0.4` «Medidas de GVE»
 
