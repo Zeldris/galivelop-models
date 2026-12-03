@@ -11,3 +11,4 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 - tests/test_skeleton.py solo ve imports estáticos: un importlib.import_module("socket") pasaría la invariante 12 (leve, revisión de bloque H2)
 - H7: pedir `registry.ollama.ai` en los hosts del entorno (el proxy lo rechazó en H2; retro 0.1, P5, aplazada)
 - La persona: desactivar el conector `Claude_Docs` en el entorno (retro 0.1, P2)
+- `AGENTS.md` con 158 líneas (doctor avisa por encima de 150): casi todo es texto del flujo; revisar si crece (retro 2026-11-29, P4, aplazada)

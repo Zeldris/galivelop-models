@@ -8,5 +8,5 @@
 
 | Material | Source · Origen | Licence · Licencia |
 |---|---|---|
-| Galivelop-workflow v0.9.1 (`.claude/gw/`, `.claude/skills/`, `.agents/skills/`, `.githooks/`, `.claude/agents/`, `.github/workflows/check.yml`) | <https://github.com/Zeldris/Galivelop-workflow> | MIT; content under CC BY-NC-SA 4.0 · see the workflow repo's `LICENSE` |
+| Galivelop-workflow v0.10.0 (`.claude/gw/`, `.claude/skills/`, `.agents/skills/`, `.githooks/`, `.claude/agents/`, `.github/workflows/check.yml`) | <https://github.com/Zeldris/Galivelop-workflow> | MIT; content under CC BY-NC-SA 4.0 · see the workflow repo's `LICENSE` |
 | Skills by Matt Pocock (shipped with Galivelop-workflow) | <https://github.com/mattpocock/skills> | MIT · credited in each `SKILL.md` and in the workflow's `CREDITS.md` |
