@@ -100,3 +100,29 @@ def check_published(root: str | Path, version: str) -> list[Problem]:
             problems.append(Problem(PUBLISHED_FILE, f"/versions/{version}", "manifest.published_changed",
                                     {"version": version, "published": versions[version], "digest": built.digest}))
     return problems
+
+
+def publish_version(root: str | Path, version: str) -> list[Problem]:
+    """Add `version` with the current digest to `published.json` (created if missing); nothing is written and
+    `manifest.published_changed` is reported if the version is already there with another digest."""
+    root = Path(root)
+    digest = build_manifest(root, version).digest
+    path = root / PUBLISHED_FILE
+    problems: list[Problem] = []
+    doc = {"kind": "gmod.published/0", "versions": {}}
+    if path.exists():
+        doc = _read(path, PUBLISHED_FILE, problems)
+        if problems:
+            return problems
+        versions = doc.get("versions") if isinstance(doc, dict) else None
+        if not isinstance(versions, dict):
+            return [Problem(PUBLISHED_FILE, "/versions", "catalog.read", {"reason": "versions"})]
+    versions = doc["versions"]
+    if version in versions:
+        if versions[version] == digest:
+            return []
+        return [Problem(PUBLISHED_FILE, f"/versions/{version}", "manifest.published_changed",
+                        {"version": version, "published": versions[version], "digest": digest})]
+    versions[version] = digest
+    path.write_text(json.dumps(doc, indent=2, sort_keys=True, ensure_ascii=False) + "\n", encoding="utf-8")
+    return []

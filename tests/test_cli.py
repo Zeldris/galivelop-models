@@ -12,7 +12,7 @@ from unittest import mock
 
 import gmod
 from gmod import fit_runtimes
-from gmod.cli import DEFAULT_CATALOG, main
+from gmod.cli import default_catalog, main
 from gmod.hardware import Cpu, Gpu, Hardware
 from tests.test_fit import gpu, machine, rule, rules_doc, variant
 
@@ -200,8 +200,26 @@ class ListShowTest(unittest.TestCase):
 
 
 class CatalogOptionTest(TempRepo):
-    def test_default_catalog_is_next_to_the_package(self):
-        self.assertEqual(DEFAULT_CATALOG, CATALOG)
+    def test_default_catalog_is_the_source_trees(self):
+        self.assertEqual(default_catalog(), CATALOG)
+
+    def test_default_catalog_outside_a_source_tree_is_cwd_catalog(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        fake = Path(tmp.name) / "site-packages" / "gmod" / "__init__.py"
+        fake.parent.mkdir(parents=True)
+        (fake.parent.parent / "catalog").mkdir()  # a catalog next to the package, but no pyproject.toml of the project
+        with mock.patch.object(gmod, "__file__", str(fake)), mock.patch("pathlib.Path.cwd", return_value=Path("/work")):
+            self.assertEqual(default_catalog(), Path("/work/catalog"))
+            (fake.parent.parent / "pyproject.toml").write_text('[project]\nname = "other"\n', encoding="utf-8")
+            self.assertEqual(default_catalog(), Path("/work/catalog"))
+            (fake.parent.parent / "pyproject.toml").write_text('[project]\nname = "galivelop-models"\n', encoding="utf-8")
+            self.assertEqual(default_catalog(), fake.parent.parent / "catalog")
+
+    def test_no_catalog_says_to_use_the_option(self):
+        missing = str(self.repo / "nowhere")
+        self.assertIn("--catalog", run("list", "--catalog", missing, "--lang", "es")[2])
+        self.assertIn("--catalog", run("list", "--catalog", missing, "--lang", "en")[2])
 
     def test_invalid_catalog_exits_1_with_the_problems(self):
         (self.catalog / "licenses.json").write_text("{", encoding="utf-8")
@@ -226,7 +244,7 @@ class CatalogOptionTest(TempRepo):
 
     def test_missing_catalog_dir(self):
         missing = str(self.repo / "nowhere")
-        self.assertEqual(run("list", "--catalog", missing, "--lang", "en"), (1, "", f"There is no catalog at {missing}.\n"))
+        self.assertEqual(run("list", "--catalog", missing, "--lang", "en"), (1, "", f"There is no catalog at {missing}; use --catalog.\n"))
 
 
 class ManifestTest(TempRepo):
@@ -343,10 +361,180 @@ class ExportTest(TempRepo):
         with mock.patch.object(Path, "write_bytes", side_effect=OSError("disk full")):
             self.assertEqual(self.export(dest, "--lang", "es"),
                              (1, "", f"No se pudo copiar a {dest}: disk full.\n"))
-        with mock.patch("gmod.export.validate_document", return_value=[("/version", "schema.pattern", {})]):
+        with mock.patch("gmod.export.validate_document", return_value=[("/version", "schema.pattern", {"pattern": "^x$"})]):
             self.assertEqual(self.export(dest, "--lang", "es"),
-                             (1, "", 'El VENDOR.json generado no cumple su esquema: [["/version", "schema.pattern", {}]].\n'))
+                             (1, "", "El VENDOR.json generado no cumple su esquema: /version: El texto no cumple el patrón ^x$..\n"))
         self.assertFalse(dest.exists())
+
+
+NODATA = Hardware(None, None, (Gpu("Mystery GPU", "AMD", True, None, True),), ("cpu",), "linux")
+
+
+def fit_of(**kw):
+    from gmod.fit import Fit
+    return Fit(**{"verdict": "unknown", "variant": VARIANT, "runtime": "ollama", "reason": "fit.no_rule",
+                  "params": {"missing": "runtime", "runtime": "ollama"}, **kw})
+
+
+class H11NoDataTest(unittest.TestCase):
+    def test_detect_without_ram_or_vram_has_no_unit_or_none(self):
+        for lang, ram, gpu_text in (("es", "RAM: desconocida", "VRAM desconocida"), ("en", "RAM: unknown", "VRAM unknown")):
+            with mock.patch("gmod.cli.detect_hardware", return_value=NODATA):
+                code, out, err = run("detect", "--lang", lang)
+            self.assertEqual((code, err), (0, ""))
+            self.assertIn(ram, out.splitlines())
+            self.assertIn(gpu_text, out)
+            self.assertNotIn("— MiB", out)
+            self.assertNotIn("None", out)
+
+    def test_unknown_fit_line_has_no_unit_or_none(self):
+        with mock.patch("gmod.cli.fit_runtimes", return_value=[fit_of()]):
+            code, out, err = run("fit", VARIANT, "--machine", "steam-deck", "--lang", "en")
+        self.assertEqual(code, 1)
+        self.assertIn("estimate — · available — ·", out)
+        self.assertNotIn("— MiB", out)
+        self.assertNotIn("None", out)
+
+    def test_no_rule_text_per_missing_in_both_languages(self):
+        cases = (({"missing": "runtime", "runtime": "ollama"}, "Sin regla de memoria para el motor ollama.",
+                  "No memory rule for the engine ollama."),
+                 ({"missing": "format", "value": "gguf", "runtime": "ollama"},
+                  "Sin regla de memoria para ollama con el formato gguf.", "No memory rule for ollama with the format gguf."),
+                 ({"missing": "quantization", "value": "q9", "runtime": "ollama"},
+                  "Sin regla de memoria para ollama con la cuantización q9.",
+                  "No memory rule for ollama with the quantization q9."))
+        for params, es, en in cases:
+            with mock.patch("gmod.cli.fit_runtimes", return_value=[fit_of(params=params)]):
+                self.assertTrue(run("fit", VARIANT, "--machine", "steam-deck", "--lang", "es")[1].strip().endswith(es))
+                self.assertTrue(run("fit", VARIANT, "--machine", "steam-deck", "--lang", "en")[1].strip().endswith(en))
+                self.assertEqual(json.loads(run("fit", VARIANT, "--machine", "steam-deck", "--json")[1])[0]["reason"]["params"], params)
+
+
+class H11RecommendErrorsTest(unittest.TestCase):
+    def test_a_foreign_value_error_propagates(self):
+        with mock.patch("gmod.cli.recommend", side_effect=ValueError("x")):
+            with self.assertRaisesRegex(ValueError, "^x$"):
+                run("recommend", "text", "--machine", "steam-deck")
+        with mock.patch("gmod.cli.recommend", side_effect=ValueError("other.code", {"a": 1})):
+            with self.assertRaisesRegex(ValueError, "other.code"):
+                run("recommend", "text", "--machine", "steam-deck")
+
+    def test_a_recommend_code_is_still_reported(self):
+        self.assertEqual(run("recommend", "poetry", "--machine", "steam-deck", "--lang", "en")[1:], ("", "Unknown task: poetry.\n"))
+
+
+class H11JsonErrorsTest(TempRepo):
+    def assert_json_failure(self, argv, status, code):
+        got_status, out, err = run(*argv, "--json", "--lang", "es")
+        self.assertEqual((got_status, err), (status, ""), argv)
+        problems = json.loads(out)
+        self.assertEqual(problems[0]["code"], code, argv)
+        self.assertEqual(set(problems[0]), {"file", "pointer", "code", "params"})
+
+    def test_every_error_is_json_on_stdout_and_stderr_is_empty(self):
+        cat = ["--catalog", str(self.catalog)]
+        self.assert_json_failure(["list", "--catalog", str(self.repo / "nowhere")], 1, "cli.no_catalog")
+        self.assert_json_failure(["fit", "nope:x", "--machine", "steam-deck", *cat], 1, "cli.fit.unknown_variant")
+        self.assert_json_failure(["fit", VARIANT, "--machine", "nope", *cat], 1, "recommend.unknown_machine")
+        self.assert_json_failure(["recommend", "poetry", "--machine", "steam-deck", *cat], 2, "recommend.unknown_task")
+        self.assert_json_failure(["recommend", "text", "--machine", "steam-deck", "--license-use", "x", *cat], 2,
+                                 "recommend.unknown_use")
+        self.assert_json_failure(["list", "--task", "poetry", *cat], 2, "recommend.unknown_task")
+        self.assert_json_failure(["show", "nope", *cat], 1, "cli.show.not_found")
+        (self.repo / "pyproject.toml").unlink()
+        self.assert_json_failure(["manifest", *cat], 1, "cli.no_pyproject")
+        self.assert_json_failure(["page", str(self.repo.parent / "p"), *cat], 1, "cli.no_pyproject")
+
+    def test_page_dest_not_empty_and_invalid_page(self):
+        dest = self.repo.parent / "full"
+        dest.mkdir()
+        (dest / "x").write_text("x")
+        self.assert_json_failure(["page", str(dest), "--catalog", str(self.catalog)], 2, "cli.dest_not_empty")
+        from gmod import page as page_mod
+        real = page_mod.build_page
+
+        def bad(*a, **k):
+            doc = real(*a, **k)
+            doc["models"][0]["variants"][0]["bytes"] = 0
+            return doc
+        with mock.patch.object(page_mod, "build_page", bad):
+            self.assert_json_failure(["page", str(self.repo.parent / "p"), "--catalog", str(self.catalog)], 1, "page.invalid")
+
+    def test_fit_none_and_recommend_empty_write_only_their_document(self):
+        with mock.patch("gmod.cli.detect_hardware", return_value=TINY):
+            code, out, err = run("fit", VARIANT, "--json")
+            self.assertEqual((code, err), (1, ""))
+            self.assertEqual(json.loads(out)[0]["verdict"], "no")
+            self.assertEqual(run("recommend", "text", "--json"), (1, "[]\n", ""))
+
+
+class H11PyprojectTest(TempRepo):
+    def test_unreadable_pyproject_exits_1_without_a_traceback(self):
+        cat = ["--catalog", str(self.catalog)]
+        path = self.repo / "pyproject.toml"
+        path.write_bytes(b"\xff\xfe[project]\n")  # not UTF-8
+        for argv in (["manifest"], ["page", str(self.repo.parent / "p")]):
+            code, out, err = run(*argv, *cat, "--lang", "en")
+            self.assertEqual((code, out), (1, ""), argv)
+            self.assertTrue(err.startswith(f"Could not read {path}: "), err)
+            code, out, err = run(*argv, *cat, "--json")
+            self.assertEqual((code, err), (1, ""))
+            self.assertEqual(json.loads(out)[0]["code"], "cli.pyproject_unreadable")
+        path.write_text('[project]\nversion = "1.0.0"\n', encoding="utf-8")
+        with mock.patch.object(Path, "read_text", side_effect=OSError("denied")):
+            code, out, err = run("manifest", *cat, "--lang", "es")
+        self.assertEqual((code, out, err), (1, "", f"No se pudo leer {path}: denied.\n"))
+
+
+class H11PublishTest(TempRepo):
+    def publish(self, *extra):
+        return run("manifest", "--publish", "--catalog", str(self.catalog), *extra)
+
+    def published(self):
+        return (self.catalog / "published.json").read_text(encoding="utf-8")
+
+    def digest(self):
+        return json.loads((self.catalog / "manifest.json").read_text(encoding="utf-8"))["digest"]
+
+    def test_records_the_version_with_its_digest_and_is_idempotent(self):
+        from gmod.export import project_version
+        version = project_version(self.repo / "pyproject.toml")
+        code, out, err = self.publish("--lang", "es")
+        self.assertEqual((code, err), (0, ""))
+        self.assertRegex(out, rf"^Versión {version} publicada con la huella sha256:")
+        self.assertEqual(self.published(), json.dumps({"kind": "gmod.published/0", "versions": {version: self.digest()}},
+                                                      indent=2, sort_keys=True) + "\n")
+        before = self.published()
+        self.assertEqual(self.publish()[0], 0)
+        self.assertEqual(self.published(), before)
+
+    def test_creates_the_file_if_missing(self):
+        (self.catalog / "published.json").unlink()
+        self.assertEqual(self.publish()[0], 0)
+        self.assertEqual(json.loads(self.published())["kind"], "gmod.published/0")
+
+    def test_another_digest_fails_and_writes_nothing(self):
+        from gmod.export import project_version
+        version = project_version(self.repo / "pyproject.toml")
+        old = "sha256:" + "1" * 64
+        (self.catalog / "published.json").write_text(json.dumps({"kind": "gmod.published/0", "versions": {version: old}}, indent=2) + "\n", encoding="utf-8")
+        (self.catalog / "licenses.json").write_text((self.catalog / "licenses.json").read_text(encoding="utf-8") + "\n", encoding="utf-8")
+        manifest, published = (self.catalog / "manifest.json").read_text(encoding="utf-8"), self.published()
+        code, out, err = self.publish("--lang", "en")
+        self.assertEqual((code, out), (1, ""))
+        self.assertIn(f"The already published version {version} has changed its digest.", err)
+        self.assertEqual((self.catalog / "manifest.json").read_text(encoding="utf-8"), manifest)
+        self.assertEqual(self.published(), published)
+        self.assertEqual(json.loads(self.publish("--json")[1])[0]["code"], "manifest.published_changed")
+
+    def test_publish_with_check_is_a_usage_error(self):
+        code, out, err = run("manifest", "--publish", "--check", "--catalog", str(self.catalog), "--lang", "en")
+        self.assertEqual((code, out, err), (2, "", "Incorrect usage: --publish and --check cannot be used together\n"))
+        self.assertEqual(self.published(), '{"kind": "gmod.published/0", "versions": {}}\n')
+
+    def test_help_mentions_publish_in_both_languages(self):
+        self.assertIn("published.json", run("manifest", "--help", "--lang", "es")[1])
+        self.assertIn("--publish", run("manifest", "--help", "--lang", "en")[1])
 
 
 class UsageTest(unittest.TestCase):
@@ -361,7 +549,9 @@ class UsageTest(unittest.TestCase):
         self.assertTrue(err.startswith("Uso incorrecto: "), err)
         code, _, err = run("--lang", "fr", "list")
         self.assertEqual(code, 2)
-        self.assertIn("invalid choice: 'fr'", err)
+        self.assertEqual(err, "Unsupported language: fr (available: en, es).\n")
+        self.assertNotIn("invalid choice", err)
+        self.assertEqual(run("--lang", "fr", "list", "--json"), (2, json.dumps([{"file": "", "pointer": "", "code": "cli.unknown_lang", "params": {"available": ["en", "es"], "lang": "fr"}}], indent=2, sort_keys=True) + "\n", ""))
 
     def test_help_is_translated_and_exits_0(self):
         code, out, err = run("--help", "--lang", "es")

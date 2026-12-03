@@ -7,6 +7,8 @@ from __future__ import annotations
 
 import html
 import json
+import os
+import shutil
 from pathlib import Path
 
 from gmod.catalog import Catalog, validate_document
@@ -125,10 +127,24 @@ def render_html(page: dict, es: dict, en: dict) -> str:
 
 
 def write_page(dest: Path, page: dict) -> None:
-    """Write `atlas.json` and `index.html` into `dest` (created if missing); the document is validated first."""
+    """Write `atlas.json` and `index.html` into `dest` (created if missing); all or nothing: the document is validated
+    and both files composed first, written into a sibling temporary and renamed at the end."""
     errors = validate_document(page, PAGE_KIND)
     if errors:
         raise ValueError("page.invalid", {"errors": errors})
-    dest.mkdir(parents=True, exist_ok=True)
-    (dest / "atlas.json").write_text(json.dumps(page, indent=2, sort_keys=True, ensure_ascii=False) + "\n", encoding="utf-8")
-    (dest / "index.html").write_text(render_html(page, page_texts("es"), page_texts("en")), encoding="utf-8")
+    atlas = json.dumps(page, indent=2, sort_keys=True, ensure_ascii=False) + "\n"
+    index = render_html(page, page_texts("es"), page_texts("en"))
+    dest = Path(dest)
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    tmp = dest.parent / f".gmod-page-{os.getpid()}-{dest.name}"  # not `mkdtemp`: the permissions follow the umask
+    shutil.rmtree(tmp, ignore_errors=True)
+    tmp.mkdir()
+    try:
+        (tmp / "atlas.json").write_text(atlas, encoding="utf-8")
+        (tmp / "index.html").write_text(index, encoding="utf-8")
+        if dest.is_dir():
+            dest.rmdir()  # an existing empty directory (the caller checked it); fails if not empty
+        tmp.rename(dest)
+    except BaseException:
+        shutil.rmtree(tmp, ignore_errors=True)
+        raise
