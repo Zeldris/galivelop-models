@@ -20,7 +20,7 @@
 
 ## Hecho (5 últimas)
 
-1. 2026-12-03 — Flujo 0.10.0 → 0.10.1 sobre la misma rama del PR #4 (con permiso de la persona): 115 archivos del flujo, `settings.json` (el gancho vigila también `push_files`/`create_or_update_file`), `AGENTS.md` desde la propuesta conservando `branchCheck` `full` y las reglas del proyecto, marcas a v0.10.1.
+1. 2026-12-03 — Flujo 0.10.0 → 0.10.1 sobre la misma rama del PR #4 (con permiso de la persona): 115 archivos del flujo, `settings.json` (el gancho vigila también `push_files`/`create_or_update_file`), `AGENTS.md` desde la propuesta conservando `branchCheck` `full` y las reglas del proyecto, marcas a v0.10.1. Revisión en sesión sin hallazgos; retro en `records/retro-2026-12-03-gw-update-0.10.1.md`, pendiente de la persona.
 2. 2026-11-29 — Flujo Galivelop-workflow 0.9.1 → 0.10.0 en `claude/gw-update-0.10.0` (desde `main`; la tabla de estado la lleva la rama de H1, `ccr-99b59083-p3cl8m`): 110 archivos del flujo, `AGENTS.md` fusionado a mano (texto de `review-scope` y nota del `Stop` aparte), marcas a v0.10.0.
 3. 2026-11-27 — Commit de versión `0.1.0` (pyproject, CHANGELOG con H2, roadmap cerrado con `f53a9b2`).
 4. 2026-11-27 — PR #2 fusionado: fase 0.1 (S1, H2, H5) en `main`, con retro aprobada (P3 y P4 aplicadas).
