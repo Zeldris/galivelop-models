@@ -26,6 +26,8 @@ las crea una vez; desde entonces son del proyecto.
 
 - Contratos de barrido: de `gart` (copia vendorizada) se mira la firma con `grep -n -A5 'def <nombre>' gart/*.py`; leer
   `gart/canon.py` casi entero costó 242k arrastrados. (Retro 0.3.1, P3.)
+- Una tarea nueva que crea una retro entra en el roadmap con su `docs/tasks/<id>.md` en el mismo commit, o lo
+  escribe un subagente: escribir el de H11 en la sesión principal costó 6 llamadas y ~250k arrastrados. (H11, Q-75.)
 
 ## Ajustes en vigor
 
@@ -42,3 +44,5 @@ las crea una vez; desde entonces son del proyecto.
   61.7k, arranque fijo ~22.8k/llamada (37 %), sin compactaciones ni subagentes.
 - 2026-12-03, H10 y antes de llevar la 0.3.1 a `main` (sesión `06a301ed`, desde el `/clear`): 35 llamadas, contexto
   medio 97k, arranque fijo ~14.3k/llamada (15 %), sin compactaciones; 3 subagentes, 1,1M de entrada.
+- 2026-12-03, H11 entera (sesión `6940d688`): 32 llamadas, contexto medio 77k (techo 100k), arranque fijo
+  ~27.3k/llamada (35 %), sin compactaciones; 4 subagentes, 69 llamadas, 3,3M de entrada.
