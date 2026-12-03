@@ -9,14 +9,14 @@
 | Campo | Valor |
 |---|---|
 | **Rama** | `claude/h11-cli` (sesión local, desde `main` en `a741104`) |
-| **Fase / tarea** | 0.4: H11 hecho (contrato en `docs/tasks/H11.md`), falta su revisión de bloque |
+| **Fase / tarea** | 0.3.2 (H11) lista para `main`; la persona confirmó subirla como 0.3.2 sin esperar a H6 |
 | **Último punto estable** | 0.3.1 fusionada en `main` con la confirmación de la persona y el CI en verde; check en verde (260 tests) |
-| **Siguiente paso** | H11 revisada; fase 2: gw-opt-tokens hecho (Q-74, Q-75: a); retro aprobada (P1-P5; H12 en la 0.4). Fase 3: revisión de lo de la fase 2 (solo docs), `reviewed.sh` y PR a `main` con confirmación de la persona y el CI en verde, con confirmación de la persona. Etiquetas `v0.3.0` y `v0.3.1` creadas y subidas. La persona: `private-check.py --init-local` y `gh auth login` (el CI no se puede leer). H6 bloqueado por Zeldris/galivelop-evaluator#17; gart en Zeldris/galivelop-artifacts#10. Presupuesto de compactaciones: 1 |
+| **Siguiente paso** | PR de `claude/h11-cli` a `main` (0.3.2) con la marca de revisión y el CI en verde (se lee sin token: el repo es público); luego etiqueta `v0.3.2`. Después, H12 (`docs/tasks/H12.md`). La persona: credenciales para crear el PR (`gh` no está instalado) y `private-check.py --init-local`. H6 bloqueado por Zeldris/galivelop-evaluator#17; gart en Zeldris/galivelop-artifacts#10. Presupuesto de compactaciones: 1 |
 | **Check** | `python3 .claude/gw/scripts/md-links.py`, `python3 .claude/gw/scripts/agent-map.py`, `python3 .claude/gw/scripts/ci-local.py --validate`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 -m unittest discover -s tests -t .`: verde |
 
 ## Para la próxima publicación
 
-Desde la 0.3.1: nada todavía.
+0.3.2: H11 (CHANGELOG al día, `published.json` con la 0.3.2 vía `gmod manifest --publish`).
 
 ## Hecho (5 últimas)
 
