@@ -77,8 +77,9 @@ Rompe los esquemas (paso a `/1`), así que sube la menor.
 | Id | Tarea | Estado |
 |---|---|---|
 | H6 | Ingesta de `gmod.measurement`, informe de desviación con umbral (D-5) y paso de todos los tipos a `/1` | esperando la versión de GVE con variante, máquina y motor (D-19) |
-| H9 | Barrido de `gmod/export.py`: problemas por `t()` (`export.dest_not_empty`, `export.vendor_invalid`), copia en un hermano temporal y renombrado, códigos `export.no_*` en vez de traceback, `-dirty` y `--show-toplevel` en `VENDOR.json` (retro H8, P3) | hecho |
-| H10 | Barrido de `gmod/catalog.py`: `_read` sin falsos `catalog.missing_machine`/`catalog.unknown_base`, una sola forma de params en `catalog.variant_id`, esquemas con `gart.canon.loads_strict` y caché, float en bytes/MiB/layers, `catalog.no_rule` por motor sin regla, `load_catalog` sin segunda lectura (retro 0.3.0, P1) | hecho |
+| H9 | Barrido de `gmod/export.py`: problemas por `t()` (`export.dest_not_empty`, `export.vendor_invalid`), copia en un hermano temporal y renombrado, códigos `export.no_*` en vez de traceback, `-dirty` y `--show-toplevel` en `VENDOR.json` (retro H8, P3) | hecho (`0.3.1`) |
+| H10 | Barrido de `gmod/catalog.py`: `_read` sin falsos `catalog.missing_machine`/`catalog.unknown_base`, una sola forma de params en `catalog.variant_id`, esquemas con `gart.canon.loads_strict` y caché, float en bytes/MiB/layers, `catalog.no_rule` por motor sin regla, `load_catalog` sin segunda lectura (retro 0.3.0, P1) | hecho (`0.3.1`) |
+| H11 | Barrido de `gmod/cli.py`: «— MiB» sin dato, `fit.no_rule` con `{value}`, solo los `ValueError` `recommend.*`, `DEFAULT_CATALOG` y raíz del repo, `--json` sin textos en stderr, `page.write_page` sin destino a medias, idioma no admitido con código propio, `_version` ante un `pyproject.toml` ilegible, `errors` de `export.vendor_invalid` traducidos y `gmod manifest --publish` (retro 0.3.1, P1 y P2) | pendiente |
 
 ## Después
 
