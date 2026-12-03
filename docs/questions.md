@@ -633,3 +633,10 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: a) Abro yo un issue en el repo de gart (galivelop-artifacts) con la petición de imports relativos en su __init__.py, como #17 en GVE, y apunto el enlace en la bitácora. b) Se lo pasas tú
 - Answer: a
 - Answered: 2026-12-03
+
+## Q-71
+- Refs: H8
+- Status: open
+- Asked: 2026-12-03
+- Question: ¿El commit de versión 0.3.0 (pyproject y CHANGELOG) va en este PR (a) o en uno aparte tras fusionarlo (b)?
+- Recommendation: a) En este mismo PR: version = "0.3.0" en pyproject.toml y [Unreleased] del CHANGELOG pasa a [0.3.0] - fecha; la etiqueta v0.3.0 la pones tú tras fusionar, como la v0.1.0. b) PR de versión aparte después, como se hizo con la 0.1.0
