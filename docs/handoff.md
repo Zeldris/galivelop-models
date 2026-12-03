@@ -11,7 +11,7 @@
 | **Rama** | `claude/h9-export` (sesión local, desde `main` en `3d2d130`) |
 | **Fase / tarea** | 0.3.0 publicada en `main` (PR #5, `3d2d130`); 0.4: H9 hecha y revisada en la rama; H10 hecha y revisada en la rama (Q-72: a); sin fusionar en `main` |
 | **Último punto estable** | H10 revisada (`7c6e411`, CI en verde, sin hallazgos) sobre H9 revisada (`eb3dcc7`); check en verde (241 tests) |
-| **Siguiente paso** | 0.3.1 a `main` (Q-73: a): fase 2 (`gw-opt-tokens` y retro presentadas), fase 3 y PR. La persona: etiqueta `v0.3.0` sobre `3d2d130` y `private-check.py --init-local`. H6 bloqueado por Zeldris/galivelop-evaluator#17; gart en Zeldris/galivelop-artifacts#10. Presupuesto de compactaciones: 1 |
+| **Siguiente paso** | 0.3.1 a `main` (Q-73: a): la persona decide la [retro](records/retro-2026-12-03-v0.3.1-subida-a-main.md); después, fase 3 y PR. La persona: etiqueta `v0.3.0` sobre `3d2d130` y `private-check.py --init-local`. H6 bloqueado por Zeldris/galivelop-evaluator#17; gart en Zeldris/galivelop-artifacts#10. Presupuesto de compactaciones: 1 |
 | **Check** | `python3 .claude/gw/scripts/md-links.py`, `python3 .claude/gw/scripts/agent-map.py`, `python3 .claude/gw/scripts/ci-local.py --validate`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 -m unittest discover -s tests -t .`: verde |
 
 ## Para la próxima publicación
