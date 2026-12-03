@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 from pathlib import Path
 from typing import Any, Optional
@@ -20,10 +21,21 @@ from gmod.catalog import Catalog, CatalogError, Problem, load_catalog, validate_
 from gmod.fit import fit_runtimes
 from gmod.hardware import detect_hardware
 from gmod.i18n import available, default_lang, normalise, t
-from gmod.manifest import check_published, write_manifest
+from gmod.manifest import check_published, publish_version, write_manifest
 from gmod.recommend import TASKS, recommend
 
-DEFAULT_CATALOG = Path(gmod.__file__).resolve().parent.parent / "catalog"
+def default_catalog() -> Path:
+    """The `catalog/` of the source tree if a `pyproject.toml` of this project sits next to it; else `./catalog`."""
+    tree = Path(gmod.__file__).resolve().parent.parent
+    try:
+        text = (tree / "pyproject.toml").read_text(encoding="utf-8")
+    except (OSError, UnicodeError):
+        text = ""
+    if (tree / "catalog").is_dir() and re.search(r'^name\s*=\s*"galivelop-models"\s*$', text, re.MULTILINE):
+        return tree / "catalog"
+    return Path.cwd() / "catalog"
+
+
 LIST_KINDS = ("models", "machines", "licenses")
 
 
@@ -38,7 +50,7 @@ class _Parser(argparse.ArgumentParser):
 
 def _dump(doc: Any) -> str:
     """Readable JSON as the catalog files are written: sorted keys, indent 2, no ASCII escapes."""
-    return json.dumps(doc, indent=2, sort_keys=True, ensure_ascii=False)
+    return json.dumps(doc, indent=2, sort_keys=True, ensure_ascii=False, default=str)
 
 
 def _text_params(params: dict) -> dict:
@@ -55,8 +67,16 @@ def _text_params(params: dict) -> dict:
 
 
 def _code_text(code: str, params: dict, lang: str) -> str:
-    """Text of a stable code; the `gart` schema codes have no scope and are looked up as `schema.<code>`."""
+    """Text of a stable code; the `gart` schema codes have no scope and are looked up as `schema.<code>`;
+    `fit.no_rule` has one text per `missing`."""
+    if code == "fit.no_rule" and params.get("missing") in ("runtime", "format", "quantization"):
+        code = "fit.no_rule." + params["missing"]
     return t("schema." + code if code in SCHEMA_CODES else code, lang, **_text_params(params))
+
+
+def _errors_text(errors, lang: str) -> str:
+    """Schema errors `[pointer, code, params]` as translated text joined with "; "."""
+    return "; ".join(f"{pointer}: {_code_text(code, params, lang)}" for pointer, code, params in errors)
 
 
 def _problem_dict(p: Problem) -> dict:
@@ -77,6 +97,13 @@ class _Out:
     def err(self, text: str) -> None:
         print(text, file=sys.stderr)
 
+    def fail(self, code: str, **params) -> None:
+        """An error: `--json` writes it as a problem list on stdout (nothing on stderr); text, one translated line."""
+        if self.json:
+            self.doc([_problem_dict(Problem("", "", code, params))])
+        else:
+            self.err(self.t(code, **params))
+
     def doc(self, doc: Any) -> None:
         print(_dump(doc))
 
@@ -96,7 +123,7 @@ def _parser(lang: str) -> _Parser:
 
     common = _Parser(add_help=False)
     # SUPPRESS: an option given after the command must not be overwritten by the main parser's default (or the reverse)
-    common.add_argument("--lang", choices=sorted(available()), default=argparse.SUPPRESS, help=h("cli.help.lang"))
+    common.add_argument("--lang", default=argparse.SUPPRESS, help=h("cli.help.lang"))
     common.add_argument("--json", action="store_true", default=argparse.SUPPRESS, help=h("cli.help.json"))
     common.add_argument("--catalog", default=argparse.SUPPRESS, metavar="DIR", help=h("cli.help.catalog"))
     parser = _Parser(prog="gmod", description=h("cli.help.description"), parents=[common], add_help=False)
@@ -118,6 +145,7 @@ def _parser(lang: str) -> _Parser:
     p.add_argument("--license-use", dest="license_use", help=h("cli.help.license_use"))
     p = add("manifest", "cli.help.manifest")
     p.add_argument("--check", action="store_true", help=h("cli.help.manifest.check"))
+    p.add_argument("--publish", action="store_true", help=h("cli.help.manifest.publish"))
     p = add("list", "cli.help.list")
     p.add_argument("kind", nargs="?", default="models", choices=LIST_KINDS, help=h("cli.help.list.kind"))
     p.add_argument("--task", help=h("cli.help.list.task"))
@@ -145,7 +173,7 @@ def _pre_lang(argv: list[str]) -> str:
 
 def _load(out: _Out, root: Path) -> Optional[Catalog]:
     if not root.is_dir():
-        out.err(out.t("cli.no_catalog", path=str(root)))
+        out.fail("cli.no_catalog", path=str(root))
         return None
     try:
         return load_catalog(root)
@@ -161,7 +189,7 @@ def _machine(out: _Out, cat: Catalog, machine_id: Optional[str]):
     if machine_id is None:
         return detect_hardware()
     if machine_id not in cat.machines:
-        out.err(out.t("recommend.unknown_machine", machine=machine_id))
+        out.fail("recommend.unknown_machine", machine=machine_id)
         return None
     return cat.machines[machine_id]
 
@@ -176,9 +204,10 @@ def _cmd_detect(out: _Out, args, root: Path) -> int:
         out.out(out.t("cli.detect.cpu", model=hw.cpu.model or unknown, cores=hw.cpu.cores, threads=hw.cpu.threads))
     else:
         out.out(out.t("cli.detect.cpu", model=unknown, cores=None, threads=None))
-    out.out(out.t("cli.detect.ram", ram=hw.ram_mib))
+    out.out(out.t("cli.detect.ram", ram=hw.ram_mib) if hw.ram_mib is not None else out.t("cli.detect.ram_unknown"))
     for gpu in hw.gpus:
-        out.out(out.t("cli.detect.gpu", name=gpu.name or unknown, vendor=gpu.vendor or unknown, vram=gpu.vram_mib,
+        out.out(out.t("cli.detect.gpu" if gpu.vram_mib is not None else "cli.detect.gpu_no_vram",
+                      name=gpu.name or unknown, vendor=gpu.vendor or unknown, vram=gpu.vram_mib,
                       kind=out.t("cli.detect.gpu_integrated" if gpu.integrated else "cli.detect.gpu_discrete")))
     if not hw.gpus:
         out.out(out.t("cli.detect.no_gpu"))
@@ -187,12 +216,18 @@ def _cmd_detect(out: _Out, args, root: Path) -> int:
     return 0
 
 
+def _mib(value) -> str:
+    """A memory size with its unit, or a bare dash when there is no data (never "— MiB")."""
+    return "—" if value is None else f"{value} MiB"
+
+
 def _fit_line(out: _Out, f) -> str:
     params = dict(f.params)
+    params.setdefault("runtime", f.runtime)
     if "pool" in params:
         params["pool"] = out.t("pool." + params["pool"])
-    return out.t("cli.fit.line", runtime=f.runtime, verdict=out.t("verdict." + f.verdict), estimate=f.estimate_mib,
-                 available=f.available_mib, pool=out.t("pool." + f.pool) if f.pool else None,
+    return out.t("cli.fit.line", runtime=f.runtime, verdict=out.t("verdict." + f.verdict), estimate=_mib(f.estimate_mib),
+                 available=_mib(f.available_mib), pool=out.t("pool." + f.pool) if f.pool else None,
                  reason=_code_text(f.reason, params, out.lang))
 
 
@@ -202,7 +237,7 @@ def _cmd_fit(out: _Out, args, root: Path) -> int:
         return 1
     variant = next((v for m in cat.models for v in m["variants"] if v["id"] == args.variant), None)
     if variant is None:
-        out.err(out.t("cli.fit.unknown_variant", id=args.variant))
+        out.fail("cli.fit.unknown_variant", id=args.variant)
         return 1
     machine = _machine(out, cat, args.machine)
     if machine is None:
@@ -214,7 +249,8 @@ def _cmd_fit(out: _Out, args, root: Path) -> int:
         for f in fits:
             out.out(_fit_line(out, f))
     if not any(f.verdict in ("fits", "tight") for f in fits):
-        out.err(out.t("cli.fit.none", id=args.variant))
+        if not out.json:
+            out.err(out.t("cli.fit.none", id=args.variant))
         return 1
     return 0
 
@@ -229,18 +265,21 @@ def _cmd_recommend(out: _Out, args, root: Path) -> int:
     try:
         recs = recommend(args.task, machine, cat, license_use=args.license_use)
     except ValueError as exc:
-        code, params = exc.args
-        out.err(out.t(code, **params))
+        if not (len(exc.args) == 2 and isinstance(exc.args[0], str) and exc.args[0].startswith("recommend.")
+                and isinstance(exc.args[1], dict)):
+            raise
+        out.fail(exc.args[0], **exc.args[1])
         return 2
     if out.json:
         out.doc([r.to_dict() for r in recs])
     for n, r in enumerate(recs, 1):
         if not out.json:
             out.out(out.t("cli.recommend.line", n=n, variant=r.variant, license=r.license,
-                          verdict=out.t("verdict." + r.fit.verdict), estimate=r.fit.estimate_mib,
+                          verdict=out.t("verdict." + r.fit.verdict), estimate=_mib(r.fit.estimate_mib),
                           runtime=r.fit.runtime, pool=out.t("pool." + r.fit.pool)))
     if not recs:
-        out.err(out.t("cli.recommend.empty", task=args.task))
+        if not out.json:
+            out.err(out.t("cli.recommend.empty", task=args.task))
         return 1
     return 0
 
@@ -248,23 +287,33 @@ def _cmd_recommend(out: _Out, args, root: Path) -> int:
 def _version(out: _Out, root: Path) -> Optional[str]:
     pyproject = root.parent / "pyproject.toml"
     if not pyproject.is_file():
-        out.err(out.t("cli.no_pyproject", path=str(root.parent)))
+        out.fail("cli.no_pyproject", path=str(root.parent))
         return None
     try:
         return export_mod.project_version(pyproject)
+    except (OSError, UnicodeError) as exc:
+        out.fail("cli.pyproject_unreadable", path=str(pyproject), reason=str(exc))
+        return None
     except ValueError as exc:
-        out.err(out.t(exc.args[0], path=str(pyproject)))
+        out.fail(exc.args[0], path=str(pyproject))
         return None
 
 
 def _cmd_manifest(out: _Out, args, root: Path) -> int:
+    if args.publish and args.check:
+        raise _Usage(out.t("cli.manifest.publish_check"))
     if not root.is_dir():
-        out.err(out.t("cli.no_catalog", path=str(root)))
+        out.fail("cli.no_catalog", path=str(root))
         return 1
     version = _version(out, root)
     if version is None:
         return 1
     written = None
+    if args.publish:
+        problems = publish_version(root, version)
+        if problems:
+            out.problems(problems)
+            return 1
     if not args.check:
         written = write_manifest(root, version)
     problems = check_published(root, version)
@@ -273,6 +322,8 @@ def _cmd_manifest(out: _Out, args, root: Path) -> int:
         return 1
     if out.json:
         out.doc([])
+    elif written is not None and args.publish:
+        out.out(out.t("cli.manifest.published", version=version, digest=written.digest))
     elif written is not None:
         out.out(out.t("cli.manifest.written", count=len(written.files), version=version, digest=written.digest))
     else:
@@ -286,7 +337,7 @@ def _cmd_list(out: _Out, args, root: Path) -> int:
         return 1
     if args.task is not None:
         if args.task not in TASKS:
-            out.err(out.t("recommend.unknown_task", task=args.task))
+            out.fail("recommend.unknown_task", task=args.task)
             return 2
     if args.kind == "models":
         rows = [{"id": m["id"], "name": m.get("name") or m["id"], "tasks": list(m["tasks"]),
@@ -317,7 +368,7 @@ def _cmd_show(out: _Out, args, root: Path) -> int:
     if found is None:
         found = cat.machines.get(args.id) or cat.licenses.get(args.id)
     if found is None:
-        out.err(out.t("cli.show.not_found", id=args.id))
+        out.fail("cli.show.not_found", id=args.id)
         return 1
     out.doc(found)
     return 0
@@ -334,7 +385,7 @@ def _cmd_export(out: _Out, args, root: Path) -> int:
         else:
             params = dict(exc.params)
             if "errors" in params:
-                params["errors"] = json.dumps(params["errors"], ensure_ascii=False, default=str)
+                params["errors"] = _errors_text(params["errors"], out.lang)
             out.err(out.t(exc.code, **params))
         return exc.status
     if out.json:
@@ -344,7 +395,7 @@ def _cmd_export(out: _Out, args, root: Path) -> int:
 
 def _cmd_page(out: _Out, args, root: Path) -> int:
     if not root.is_dir():
-        out.err(out.t("cli.no_catalog", path=str(root)))
+        out.fail("cli.no_catalog", path=str(root))
         return 1
     version = _version(out, root)
     if version is None:
@@ -354,16 +405,22 @@ def _cmd_page(out: _Out, args, root: Path) -> int:
         out.problems(problems)
         return 1
     dest = Path(args.dest)
-    if dest.exists() and (not dest.is_dir() or any(dest.iterdir())):
-        out.err(out.t("cli.dest_not_empty", dest=str(dest)))
+    if dest.is_symlink() or (dest.exists() and (not dest.is_dir() or any(dest.iterdir()))):
+        out.fail("cli.dest_not_empty", dest=str(dest))
         return 2
     manifest_doc = json.loads((root / "manifest.json").read_text(encoding="utf-8"))
     try:
         page_mod.write_page(dest, page_mod.build_page(load_catalog(root), manifest_doc))
+    except OSError as exc:
+        out.fail("cli.page.write_failed", dest=str(dest), reason=str(exc))
+        return 1
     except ValueError as exc:
         if not exc.args or exc.args[0] != "page.invalid":
             raise
-        out.err(out.t("page.invalid", errors=json.dumps(exc.args[1]["errors"], ensure_ascii=False, default=str)))
+        if out.json:
+            out.fail("page.invalid", errors=exc.args[1]["errors"])
+        else:
+            out.err(out.t("page.invalid", errors=_errors_text(exc.args[1]["errors"], out.lang)))
         return 1
     if out.json:
         out.doc([])
@@ -389,10 +446,23 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     except SystemExit as exc:  # --help
         return exc.code if isinstance(exc.code, int) else 0
-    lang = normalise(getattr(args, "lang", None) or lang)
+    given = getattr(args, "lang", None)
+    if given is not None and given.strip().lower() not in available():
+        message = t("cli.unknown_lang", lang).format(lang=given, available=", ".join(sorted(available())))
+        if getattr(args, "json", False):
+            print(_dump([_problem_dict(Problem("", "", "cli.unknown_lang",
+                                               {"lang": given, "available": sorted(available())}))]))
+        else:
+            print(message, file=sys.stderr)
+        return 2
+    lang = normalise(given or lang)
     out = _Out(lang, getattr(args, "json", False))
-    root = Path(getattr(args, "catalog", None) or DEFAULT_CATALOG)
-    return COMMANDS[args.command](out, args, root)
+    root = Path(getattr(args, "catalog", None) or default_catalog())
+    try:
+        return COMMANDS[args.command](out, args, root)
+    except _Usage as exc:
+        print(t("cli.usage_error", lang, error=str(exc)), file=sys.stderr)
+        return 2
 
 
 if __name__ == "__main__":

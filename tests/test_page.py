@@ -126,6 +126,41 @@ class NullRamTest(TempRepo):
         self.assertNotIn("Traceback", err)
 
 
+class WritePageAtomicTest(unittest.TestCase):
+    def doc(self):
+        return page_mod.build_page(load_catalog(CATALOG), json.loads((CATALOG / "manifest.json").read_text(encoding="utf-8")))
+
+    def test_a_failing_render_leaves_no_destination_and_no_temporary(self):
+        import tempfile
+        from unittest import mock
+        with tempfile.TemporaryDirectory() as tmp:
+            dest = Path(tmp) / "site"
+            with mock.patch.object(page_mod, "render_html", side_effect=RuntimeError("boom")):
+                with self.assertRaisesRegex(RuntimeError, "boom"):
+                    page_mod.write_page(dest, self.doc())
+            self.assertEqual(list(Path(tmp).iterdir()), [])
+
+    def test_a_failing_write_removes_the_temporary_and_keeps_an_existing_destination(self):
+        import tempfile
+        from unittest import mock
+        with tempfile.TemporaryDirectory() as tmp:
+            dest = Path(tmp) / "site"
+            dest.mkdir()
+            with mock.patch.object(Path, "write_text", side_effect=OSError("disk full")):
+                with self.assertRaisesRegex(OSError, "disk full"):
+                    page_mod.write_page(dest, self.doc())
+            self.assertEqual([p.name for p in Path(tmp).iterdir()], ["site"])
+
+    def test_writes_both_files_into_an_existing_empty_directory(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            dest = Path(tmp) / "site"
+            dest.mkdir()
+            page_mod.write_page(dest, self.doc())
+            self.assertEqual(sorted(p.name for p in dest.iterdir()), ["atlas.json", "index.html"])
+            self.assertEqual([p.name for p in Path(tmp).iterdir()], ["site"])
+
+
 class TextsTest(unittest.TestCase):
     def test_every_page_key_has_text_in_both_languages(self):
         source = (ROOT / "gmod" / "page.py").read_text(encoding="utf-8")

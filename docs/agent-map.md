@@ -8,7 +8,7 @@ Dónde está cada cosa, para no leer archivos enteros. Cada `ruta#nombre` existe
 | `gmod/fit.py` | Si una variante cabe en una máquina, por motor (reglas de memoria) | `gmod/fit.py#fit`, `gmod/fit.py#fit_runtimes`, `gmod/fit.py#estimate_mib` |
 | `gmod/recommend.py` | Qué variante recomendar para una tarea y una máquina | `gmod/recommend.py#recommend` |
 | `gmod/hardware.py` | Lectura del hardware real (`/proc`, `sysfs`) | `gmod/hardware.py#detect_hardware` |
-| `gmod/manifest.py` | Huella sha256 del catálogo y registro de versiones publicadas | `gmod/manifest.py#build_manifest`, `gmod/manifest.py#write_manifest`, `gmod/manifest.py#check_published` |
+| `gmod/manifest.py` | Huella sha256 del catálogo y registro de versiones publicadas | `gmod/manifest.py#build_manifest`, `gmod/manifest.py#write_manifest`, `gmod/manifest.py#check_published`, `gmod/manifest.py#publish_version` |
 | `gmod/page.py` | Página estática del atlas (`atlas.json` e `index.html`) | `gmod/page.py#build_page`, `gmod/page.py#render_html`, `gmod/page.py#write_page` |
 | `gmod/export.py` | Copia exportable del catálogo con su manifiesto | `gmod/export.py#export_catalog`, `gmod/export.py#main`, `gmod/export.py#project_version` |
 | `gmod/i18n.py` | Textos es/en y elección de idioma | `gmod/i18n.py#t`, `gmod/i18n.py#default_lang` |

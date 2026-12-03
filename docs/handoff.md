@@ -8,25 +8,23 @@
 
 | Campo | Valor |
 |---|---|
-| **Rama** | `claude/h9-export` (sesión local, desde `main` en `3d2d130`) |
-| **Fase / tarea** | 0.3.1 (H9 y H10) en PR hacia `main`; retro aprobada (P1 a P4; H11 en la 0.4) |
-| **Último punto estable** | H10 revisada (`7c6e411`, CI en verde, sin hallazgos) sobre H9 revisada (`eb3dcc7`); check en verde (241 tests) |
-| **Siguiente paso** | PR de la 0.3.1: fusionar con el CI en verde y la confirmación de la persona; después, H11. La persona: etiquetas `v0.3.0` sobre `3d2d130` y `v0.3.1` tras fusionar, y `private-check.py --init-local`. H6 bloqueado por Zeldris/galivelop-evaluator#17; gart en Zeldris/galivelop-artifacts#10. Presupuesto de compactaciones: 1 |
+| **Rama** | `claude/h11-cli` (sesión local, desde `main` en `a741104`) |
+| **Fase / tarea** | 0.3.2 (H11) en el PR #7, con el CI en verde y sin fusionar; la persona confirmó subirla como 0.3.2 |
+| **Último punto estable** | 0.3.1 fusionada en `main` con la confirmación de la persona y el CI en verde; check en verde (260 tests) |
+| **Siguiente paso** | Fusionar el PR #7 con squash (`gh pr merge 7 --squash`, título «Versión 0.3.2: barrido de la CLI y gmod manifest --publish (H11) (#7)»), etiqueta `v0.3.2` sobre el commit de la fusión y bitácora al día; después, H12 (`docs/tasks/H12.md`). El gancho de `main` no encontraba `gh` (está en `~/.local/bin`, fuera del PATH de Claude Code): la persona aprobó poner el PATH en `.claude/settings.local.json`, que se aplica al reabrir la sesión. La persona: `private-check.py --init-local`. H6 bloqueado por Zeldris/galivelop-evaluator#17; gart en Zeldris/galivelop-artifacts#10. Presupuesto de compactaciones: 1 |
 | **Check** | `python3 .claude/gw/scripts/md-links.py`, `python3 .claude/gw/scripts/agent-map.py`, `python3 .claude/gw/scripts/ci-local.py --validate`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 -m unittest discover -s tests -t .`: verde |
 
 ## Para la próxima publicación
 
-Desde la 0.3.0: H9 (exportación sin copias a medias, códigos `export.*` traducidos, `-dirty` en `VENDOR.json`) y H10
-(validación del catálogo: sin problemas derivados, `catalog.float`, `catalog.no_rule`, params nuevos de
-`catalog.variant_id`, esquemas con lectura estricta y caché, `load_catalog` con una sola lectura).
+0.3.2: H11 (CHANGELOG al día, `published.json` con la 0.3.2 vía `gmod manifest --publish`).
 
 ## Hecho (5 últimas)
 
-1. 2026-12-03 — H10: barrido de `gmod/catalog.py` (sin falsos problemas derivados, enteros sin `1.0`, `catalog.no_rule`, caché de esquemas, `load_catalog` sin segunda lectura).
-2. 2026-12-03 — H9: barrido de `gmod/export.py` (`export_catalog`/`ExportError`, copia todo o nada, `source.commit` con `-dirty`).
-3. 2026-12-03 — 0.3.0 en `main` (PR #5, `3d2d130`): H1, H3, H4, H7, H8 y `stt`; `published.json` con la huella de la 0.3.0; retro aprobada (H10 a la 0.4).
-4. 2026-12-03 — Flujo 0.10.0 → 0.10.1 sobre la misma rama del PR #4 (con permiso de la persona): 115 archivos del flujo, `settings.json` (el gancho vigila también `push_files`/`create_or_update_file`), `AGENTS.md` desde la propuesta conservando `branchCheck` `full` y las reglas del proyecto, marcas a v0.10.1. Revisión en sesión sin hallazgos; retro en `records/retro-2026-12-03-gw-update-0.10.1.md`, aprobada (P1 y P2 para el flujo, P3 aplicada: `AGENTS.md` a 150 líneas, sin aviso).
-5. 2026-11-28 — H7: manifiesto sha256, registro de versiones publicadas (invariante 4) y `python3 -m gmod.export` con consumidor de ejemplo.
+1. 2026-12-03 — H11: barrido de `gmod/cli.py` (sin «— MiB» sin dato, `fit.no_rule` por `missing`, solo `recommend.*`, `--json` sin textos en stderr, `default_catalog()`, `write_page` todo o nada, `cli.unknown_lang`, `cli.pyproject_unreadable`, `errors` traducidos, `manifest --publish`).
+2. 2026-12-03 — 0.3.1 en `main` (PR #6, `a741104`): H9 y H10; retro aprobada (H11 a la 0.4).
+3. 2026-12-03 — H10: barrido de `gmod/catalog.py` (sin falsos problemas derivados, enteros sin `1.0`, `catalog.no_rule`, caché de esquemas, `load_catalog` sin segunda lectura).
+4. 2026-12-03 — H9: barrido de `gmod/export.py` (`export_catalog`/`ExportError`, copia todo o nada, `source.commit` con `-dirty`).
+5. 2026-12-03 — 0.3.0 en `main` (PR #5, `3d2d130`): H1, H3, H4, H7, H8 y `stt`; `published.json` con la huella de la 0.3.0; retro aprobada (H10 a la 0.4).
 
 ## Pendiente
 
