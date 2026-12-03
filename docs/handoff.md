@@ -8,24 +8,24 @@
 
 | Campo | Valor |
 |---|---|
-| **Rama** | `ccr-c9ef964f-38192u` (sigue a `ccr-62bb64e8-2njnfm`) |
-| **Fase / tarea** | Publicar `v0.1.0`: commit de versión hecho en la rama (`pyproject.toml` 0.1.0, `[0.1.0]` del CHANGELOG con H2, roadmap `hecho (0.1.0, f53a9b2)`) |
-| **Último punto estable** | Commit de versión subido a `ccr-c9ef964f-38192u`, check en verde |
-| **Siguiente paso** | PR de versión a `main` confirmado por la persona (2026-11-27; retro omitida con su confirmación, la de 0.1 ya está aprobada; diff revisado en sesión, sin hallazgos): fusionar con el CI en verde. El tag `v0.1.0` lo sube un agente desde local (en `records/pending.md`). Luego 0.2 espera al validador de `gart` (H1) |
+| **Rama** | `claude/release-v0.1.0` (sesión local; reúne `ccr-c9ef964f-38192u` y `ccr-99b59083-p3cl8m`) |
+| **Fase / tarea** | 0.2 hecha (H1, H3, H4); de la 0.3, H7 y H8 hechos (revisión del bloque H8 cerrada); retro de H8 escrita |
+| **Último punto estable** | Retro de H8 aplicada; check en verde en local con LANG=C y es (199 tests); los tests de mensajes fijan `--lang` |
+| **Siguiente paso** | 0.3.0 lista para main (Q-69 a, Q-71 a): commit de versión hecho (pyproject, CHANGELOG, manifiesto y `published.json`), retro aprobada (H10 al roadmap). Falta reviewed.sh, push y PR; tras fusionar, la persona pone la etiqueta `v0.3.0` y crea la lista de nombres privados (`private-check.py --init-local`). Luego H9. H6 bloqueado por Zeldris/galivelop-evaluator#17; gart en Zeldris/galivelop-artifacts#10. Presupuesto de compactaciones: 1 |
 | **Check** | `python3 .claude/gw/scripts/md-links.py`, `python3 .claude/gw/scripts/agent-map.py`, `python3 .claude/gw/scripts/ci-local.py --validate`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 -m unittest discover -s tests -t .`: verde |
 
 ## Para la próxima publicación
 
-0.1: S1, H2 y H5 (hechos)
+Desde la 0.3.0: nada aún.
+
 
 ## Hecho (5 últimas)
 
 1. 2026-12-03 — Flujo 0.10.0 → 0.10.1 sobre la misma rama del PR #4 (con permiso de la persona): 115 archivos del flujo, `settings.json` (el gancho vigila también `push_files`/`create_or_update_file`), `AGENTS.md` desde la propuesta conservando `branchCheck` `full` y las reglas del proyecto, marcas a v0.10.1. Revisión en sesión sin hallazgos; retro en `records/retro-2026-12-03-gw-update-0.10.1.md`, aprobada (P1 y P2 para el flujo, P3 aplicada: `AGENTS.md` a 150 líneas, sin aviso).
-2. 2026-11-29 — Flujo Galivelop-workflow 0.9.1 → 0.10.0 en `claude/gw-update-0.10.0` (desde `main`; la tabla de estado la lleva la rama de H1, `ccr-99b59083-p3cl8m`): 110 archivos del flujo, `AGENTS.md` fusionado a mano (texto de `review-scope` y nota del `Stop` aparte), marcas a v0.10.0.
-3. 2026-11-27 — Commit de versión `0.1.0` (pyproject, CHANGELOG con H2, roadmap cerrado con `f53a9b2`).
-4. 2026-11-27 — PR #2 fusionado: fase 0.1 (S1, H2, H5) en `main`, con retro aprobada (P3 y P4 aplicadas).
-5. 2026-11-27 — H5: `detect_hardware` en Linux (`/proc`, `sysfs`, `nvidia-smi`) y Windows (registro,
-   `System32`), con todas las fuentes simuladas en los tests; prueba real pendiente de la persona.
+2. 2026-11-28 — H7: manifiesto sha256, registro de versiones publicadas (invariante 4) y `python3 -m gmod.export` con consumidor de ejemplo.
+3. 2026-11-28 — H4: `recommend` (filtro por tarea y licencia, orden por veredicto, estimación e id) y `load_catalog`.
+4. 2026-11-28 — H3: `fit` con reglas de memoria, `sharedMemory` en `gmod.machine/0` y `Gpu`.
+5. 2026-11-28 — H5 probado en la Steam Deck LCD: 4 núcleos, 8 hilos, GPU AMD `163f` integrada sin VRAM, `vulkan` y `cpu`.
 
 ## Pendiente
 

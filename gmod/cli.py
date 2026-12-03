@@ -1,0 +1,384 @@
+"""The `gmod` command (H8): detect, fit, recommend, manifest, list, show, export and page (stdlib, no network).
+
+Texts come from `gmod.i18n`; `--json` writes codes and parameters only, never translated texts. Exit codes: 0 fine,
+1 a negative result or a problem (does not fit, unknown id, stale manifest, invalid catalog), 2 incorrect usage
+(argparse, unknown task or license use). Docs: docs/tasks/H8.md.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from pathlib import Path
+from typing import Any, Optional
+
+import gmod
+from gart.schema import CODES as SCHEMA_CODES
+from gmod import export as export_mod
+from gmod import page as page_mod
+from gmod.catalog import Catalog, CatalogError, Problem, load_catalog, validate_catalog
+from gmod.fit import fit_runtimes
+from gmod.hardware import detect_hardware
+from gmod.i18n import available, default_lang, normalise, t
+from gmod.manifest import check_published, write_manifest
+from gmod.recommend import TASKS, recommend
+
+DEFAULT_CATALOG = Path(gmod.__file__).resolve().parent.parent / "catalog"
+LIST_KINDS = ("models", "machines", "licenses")
+
+
+class _Usage(Exception):
+    """argparse found incorrect usage; the message is argparse's own."""
+
+
+class _Parser(argparse.ArgumentParser):
+    def error(self, message: str):  # argparse would print its English usage and exit; main() translates it instead
+        raise _Usage(message)
+
+
+def _dump(doc: Any) -> str:
+    """Readable JSON as the catalog files are written: sorted keys, indent 2, no ASCII escapes."""
+    return json.dumps(doc, indent=2, sort_keys=True, ensure_ascii=False)
+
+
+def _text_params(params: dict) -> dict:
+    """Parameters for `t()`: a list is joined with ", " (or "—" when empty), a dict becomes JSON, None becomes "—"."""
+    out = {}
+    for key, value in params.items():
+        if isinstance(value, (list, tuple)):
+            out[key] = ", ".join(str(v) for v in value) or "—"
+        elif isinstance(value, dict):
+            out[key] = json.dumps(value, sort_keys=True, ensure_ascii=False)
+        else:
+            out[key] = "—" if value is None else value
+    return out
+
+
+def _code_text(code: str, params: dict, lang: str) -> str:
+    """Text of a stable code; the `gart` schema codes have no scope and are looked up as `schema.<code>`."""
+    return t("schema." + code if code in SCHEMA_CODES else code, lang, **_text_params(params))
+
+
+def _problem_dict(p: Problem) -> dict:
+    return {"file": p.file, "pointer": p.pointer, "code": p.code, "params": p.params}
+
+
+class _Out:
+    def __init__(self, lang: str, as_json: bool):
+        self.lang = lang
+        self.json = as_json
+
+    def t(self, key: str, **params) -> str:
+        return t(key, self.lang, **_text_params(params))
+
+    def out(self, text: str) -> None:
+        print(text)
+
+    def err(self, text: str) -> None:
+        print(text, file=sys.stderr)
+
+    def doc(self, doc: Any) -> None:
+        print(_dump(doc))
+
+    def problems(self, problems: list) -> None:
+        """`--json`: the list on stdout; text: one translated line per problem on stderr."""
+        if self.json:
+            self.doc([_problem_dict(p) for p in problems])
+            return
+        for p in problems:
+            self.err(self.t("cli.problem", file=p.file, pointer=(":" + p.pointer) if p.pointer else "",
+                            text=_code_text(p.code, p.params, self.lang)))
+
+
+def _parser(lang: str) -> _Parser:
+    def h(key: str) -> str:
+        return t(key, lang)
+
+    common = _Parser(add_help=False)
+    # SUPPRESS: an option given after the command must not be overwritten by the main parser's default (or the reverse)
+    common.add_argument("--lang", choices=sorted(available()), default=argparse.SUPPRESS, help=h("cli.help.lang"))
+    common.add_argument("--json", action="store_true", default=argparse.SUPPRESS, help=h("cli.help.json"))
+    common.add_argument("--catalog", default=argparse.SUPPRESS, metavar="DIR", help=h("cli.help.catalog"))
+    parser = _Parser(prog="gmod", description=h("cli.help.description"), parents=[common], add_help=False)
+    parser.add_argument("-h", "--help", action="help", help=h("cli.help.help"))
+    sub = parser.add_subparsers(dest="command", metavar="<" + h("cli.help.command").lower() + ">", parser_class=_Parser)
+
+    def add(name: str, help_key: str) -> _Parser:
+        p = sub.add_parser(name, parents=[common], help=h(help_key), description=h(help_key), add_help=False)
+        p.add_argument("-h", "--help", action="help", help=parser._option_string_actions["-h"].help)
+        return p
+
+    add("detect", "cli.help.detect")
+    p = add("fit", "cli.help.fit")
+    p.add_argument("variant", help=h("cli.help.fit.variant"))
+    p.add_argument("--machine", help=h("cli.help.machine"))
+    p = add("recommend", "cli.help.recommend")
+    p.add_argument("task", help=h("cli.help.recommend.task"))
+    p.add_argument("--machine", help=h("cli.help.machine"))
+    p.add_argument("--license-use", dest="license_use", help=h("cli.help.license_use"))
+    p = add("manifest", "cli.help.manifest")
+    p.add_argument("--check", action="store_true", help=h("cli.help.manifest.check"))
+    p = add("list", "cli.help.list")
+    p.add_argument("kind", nargs="?", default="models", choices=LIST_KINDS, help=h("cli.help.list.kind"))
+    p.add_argument("--task", help=h("cli.help.list.task"))
+    p = add("show", "cli.help.show")
+    p.add_argument("id", help=h("cli.help.show.id"))
+    p = add("export", "cli.help.export")
+    p.add_argument("dest", help=h("cli.help.export.dest"))
+    p.add_argument("--with-code", dest="with_code", action="store_true", help=h("cli.help.export.with_code"))
+    p = add("page", "cli.help.page")
+    p.add_argument("dest", help=h("cli.help.page.dest"))
+    return parser
+
+
+def _pre_lang(argv: list[str]) -> str:
+    """The `--lang` value, read before the real parse so the help and the usage errors come out translated."""
+    pre = _Parser(add_help=False)
+    pre.add_argument("--lang")
+    try:
+        found, _ = pre.parse_known_args(argv)
+    except _Usage:  # the real parse reports it
+        found = None
+    value = getattr(found, "lang", None)
+    return normalise(value) if value else default_lang()
+
+
+def _load(out: _Out, root: Path) -> Optional[Catalog]:
+    if not root.is_dir():
+        out.err(out.t("cli.no_catalog", path=str(root)))
+        return None
+    try:
+        return load_catalog(root)
+    except CatalogError as exc:
+        out.problems(exc.problems)
+        if not out.json:
+            out.err(out.t("catalog.invalid", count=len(exc.problems)))
+        return None
+
+
+def _machine(out: _Out, cat: Catalog, machine_id: Optional[str]):
+    """A machine document of the catalog, or the detected hardware; None (after a message) if the id is unknown."""
+    if machine_id is None:
+        return detect_hardware()
+    if machine_id not in cat.machines:
+        out.err(out.t("recommend.unknown_machine", machine=machine_id))
+        return None
+    return cat.machines[machine_id]
+
+
+def _cmd_detect(out: _Out, args, root: Path) -> int:
+    hw = detect_hardware()
+    if out.json:
+        out.doc(hw.to_dict())
+        return 0
+    unknown = out.t("cli.unknown")
+    if hw.cpu:
+        out.out(out.t("cli.detect.cpu", model=hw.cpu.model or unknown, cores=hw.cpu.cores, threads=hw.cpu.threads))
+    else:
+        out.out(out.t("cli.detect.cpu", model=unknown, cores=None, threads=None))
+    out.out(out.t("cli.detect.ram", ram=hw.ram_mib))
+    for gpu in hw.gpus:
+        out.out(out.t("cli.detect.gpu", name=gpu.name or unknown, vendor=gpu.vendor or unknown, vram=gpu.vram_mib,
+                      kind=out.t("cli.detect.gpu_integrated" if gpu.integrated else "cli.detect.gpu_discrete")))
+    if not hw.gpus:
+        out.out(out.t("cli.detect.no_gpu"))
+    out.out(out.t("cli.detect.apis", apis=list(hw.compute_apis)))
+    out.out(out.t("cli.detect.os", os=hw.os or unknown))
+    return 0
+
+
+def _fit_line(out: _Out, f) -> str:
+    params = dict(f.params)
+    if "pool" in params:
+        params["pool"] = out.t("pool." + params["pool"])
+    return out.t("cli.fit.line", runtime=f.runtime, verdict=out.t("verdict." + f.verdict), estimate=f.estimate_mib,
+                 available=f.available_mib, pool=out.t("pool." + f.pool) if f.pool else None,
+                 reason=_code_text(f.reason, params, out.lang))
+
+
+def _cmd_fit(out: _Out, args, root: Path) -> int:
+    cat = _load(out, root)
+    if cat is None:
+        return 1
+    variant = next((v for m in cat.models for v in m["variants"] if v["id"] == args.variant), None)
+    if variant is None:
+        out.err(out.t("cli.fit.unknown_variant", id=args.variant))
+        return 1
+    machine = _machine(out, cat, args.machine)
+    if machine is None:
+        return 1
+    fits = fit_runtimes(variant, machine, cat.rules)
+    if out.json:
+        out.doc([f.to_dict() for f in fits])
+    else:
+        for f in fits:
+            out.out(_fit_line(out, f))
+    if not any(f.verdict in ("fits", "tight") for f in fits):
+        out.err(out.t("cli.fit.none", id=args.variant))
+        return 1
+    return 0
+
+
+def _cmd_recommend(out: _Out, args, root: Path) -> int:
+    cat = _load(out, root)
+    if cat is None:
+        return 1
+    machine = _machine(out, cat, args.machine)
+    if machine is None:
+        return 1
+    try:
+        recs = recommend(args.task, machine, cat, license_use=args.license_use)
+    except ValueError as exc:
+        code, params = exc.args
+        out.err(out.t(code, **params))
+        return 2
+    if out.json:
+        out.doc([r.to_dict() for r in recs])
+    for n, r in enumerate(recs, 1):
+        if not out.json:
+            out.out(out.t("cli.recommend.line", n=n, variant=r.variant, license=r.license,
+                          verdict=out.t("verdict." + r.fit.verdict), estimate=r.fit.estimate_mib,
+                          runtime=r.fit.runtime, pool=out.t("pool." + r.fit.pool)))
+    if not recs:
+        out.err(out.t("cli.recommend.empty", task=args.task))
+        return 1
+    return 0
+
+
+def _version(out: _Out, root: Path) -> Optional[str]:
+    pyproject = root.parent / "pyproject.toml"
+    if not pyproject.is_file():
+        out.err(out.t("cli.no_pyproject", path=str(root.parent)))
+        return None
+    try:
+        return export_mod.project_version(pyproject)
+    except ValueError as exc:
+        out.err(out.t(exc.args[0]))
+        return None
+
+
+def _cmd_manifest(out: _Out, args, root: Path) -> int:
+    if not root.is_dir():
+        out.err(out.t("cli.no_catalog", path=str(root)))
+        return 1
+    version = _version(out, root)
+    if version is None:
+        return 1
+    written = None
+    if not args.check:
+        written = write_manifest(root, version)
+    problems = check_published(root, version)
+    if problems:
+        out.problems(problems)
+        return 1
+    if out.json:
+        out.doc([])
+    elif written is not None:
+        out.out(out.t("cli.manifest.written", count=len(written.files), version=version, digest=written.digest))
+    else:
+        out.out(out.t("cli.manifest.ok"))
+    return 0
+
+
+def _cmd_list(out: _Out, args, root: Path) -> int:
+    cat = _load(out, root)
+    if cat is None:
+        return 1
+    if args.task is not None:
+        if args.task not in TASKS:
+            out.err(out.t("recommend.unknown_task", task=args.task))
+            return 2
+    if args.kind == "models":
+        rows = [{"id": m["id"], "name": m.get("name") or m["id"], "tasks": list(m["tasks"]),
+                 "variants": [v["id"] for v in m["variants"]]}
+                for m in cat.models if args.task is None or args.task in m["tasks"]]
+        key = "cli.list.model"
+    elif args.kind == "machines":
+        rows = [{"id": i, "name": d.get("name") or i} for i, d in sorted(cat.machines.items())]
+        key = "cli.list.machine"
+    else:
+        rows = [{"id": i, "name": d.get("name") or i} for i, d in sorted(cat.licenses.items())]
+        key = "cli.list.license"
+    if out.json:
+        out.doc(rows)
+    else:
+        for r in rows:
+            out.out(out.t(key, **{**r, "variants": len(r.get("variants", []))}))
+    return 0
+
+
+def _cmd_show(out: _Out, args, root: Path) -> int:
+    cat = _load(out, root)
+    if cat is None:
+        return 1
+    found = next((m for m in cat.models if m["id"] == args.id), None)
+    if found is None:
+        found = next((v for m in cat.models for v in m["variants"] if v["id"] == args.id), None)
+    if found is None:
+        found = cat.machines.get(args.id) or cat.licenses.get(args.id)
+    if found is None:
+        out.err(out.t("cli.show.not_found", id=args.id))
+        return 1
+    out.doc(found)
+    return 0
+
+
+def _cmd_export(out: _Out, args, root: Path) -> int:
+    return export_mod.main([args.dest] + (["--with-code"] if args.with_code else []), root.parent, root)
+
+
+def _cmd_page(out: _Out, args, root: Path) -> int:
+    if not root.is_dir():
+        out.err(out.t("cli.no_catalog", path=str(root)))
+        return 1
+    version = _version(out, root)
+    if version is None:
+        return 1
+    problems = validate_catalog(root) + check_published(root, version)
+    if problems:
+        out.problems(problems)
+        return 1
+    dest = Path(args.dest)
+    if dest.exists() and (not dest.is_dir() or any(dest.iterdir())):
+        out.err(out.t("cli.dest_not_empty", dest=str(dest)))
+        return 2
+    manifest_doc = json.loads((root / "manifest.json").read_text(encoding="utf-8"))
+    try:
+        page_mod.write_page(dest, page_mod.build_page(load_catalog(root), manifest_doc))
+    except ValueError as exc:
+        if not exc.args or exc.args[0] != "page.invalid":
+            raise
+        out.err(out.t("page.invalid", errors=json.dumps(exc.args[1]["errors"], ensure_ascii=False, default=str)))
+        return 1
+    if out.json:
+        out.doc([])
+    else:
+        out.out(out.t("cli.page.written", dest=str(dest)))
+    return 0
+
+
+COMMANDS = {"detect": _cmd_detect, "fit": _cmd_fit, "recommend": _cmd_recommend, "manifest": _cmd_manifest,
+            "list": _cmd_list, "show": _cmd_show, "export": _cmd_export, "page": _cmd_page}
+
+
+def main(argv: list[str] | None = None) -> int:
+    args_in = list(sys.argv[1:] if argv is None else argv)
+    lang = _pre_lang(args_in)
+    parser = _parser(lang)
+    try:
+        args = parser.parse_args(args_in)
+        if args.command is None:
+            raise _Usage(t("cli.missing_command", lang))
+    except _Usage as exc:
+        print(t("cli.usage_error", lang, error=str(exc)), file=sys.stderr)
+        return 2
+    except SystemExit as exc:  # --help
+        return exc.code if isinstance(exc.code, int) else 0
+    lang = normalise(getattr(args, "lang", None) or lang)
+    out = _Out(lang, getattr(args, "json", False))
+    root = Path(getattr(args, "catalog", None) or DEFAULT_CATALOG)
+    return COMMANDS[args.command](out, args, root)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -336,3 +336,309 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: vision: qwen3.5-* declaran text y vision (capa projector); stt queda sin candidato y el invariante 9 se aplaza para stt
 - Answer: ok
 - Answered: 2026-11-27
+
+## Q-38
+- Refs:
+- Status: answered
+- Asked: 2026-11-27
+- Question: ¿Cómo se sube el tag v0.1.0? (a) lo subes tú a mano; (b) conectas tu equipo por Remote Control a esta sesión; (c) en una sesión local
+- Recommendation: c: abrir una sesión de Claude Code en tu equipo con el repo y pedir el tag; aquí no hay equipo conectado
+- Answer: ya estaba subido (v0.1.0 sobre b6fe0e8)
+- Answered: 2026-11-27
+
+## Q-39
+- Refs:
+- Status: answered
+- Asked: 2026-11-27
+- Question: 0.2 (H1, H3, H4, H7) depende del validador de gart (D-9). ¿Qué hago mientras? (a) esperar; (b) adelantar H3 (memoria unificada de la Deck, sin validador); (c) otra cosa
+- Recommendation: a: esperar al validador de gart; si ya está publicado, dime dónde y empiezo H1
+- Answer: a (la persona delega; el agente elige esperar): gart sigue en DDD (8d7489c, sin tags ni código del validador) y H3 depende de H1 según el DDD, así que (b) no era viable
+- Answered: 2026-11-27
+
+## Q-40
+- Refs: H1
+- Status: answered
+- Asked: 2026-11-28
+- Question: El validador de gart ya está en su main (gart-H1, H2, H9; commit 7d26869), sin tag y sin el kit de vendorizado (gart-H11, aún lejos). Solo stdlib; no admite anyOf/oneOf/allOf ni $ref fuera del archivo. ¿Empezamos H1 vendorizándolo a mano (a) o esperamos a un tag o a gart-H11 (b)?
+- Recommendation: a) Empezar H1 ya: copiar gart/ fijado a 7d26869 en gmod/_vendor/gart con un VENDOR.json escrito a mano y un test que rehace los sha256 con hashlib (invariante 11 de gart); al salir gart-H11, se cambia por su kit. Es la copia vendorizada de su ADR 0002, no un validador provisional, así que D-9 se cumple
+- Answer: a
+- Answered: 2026-11-28
+
+## Q-41
+- Refs: H1
+- Status: answered
+- Asked: 2026-11-28
+- Question: GVE no registra aún variante, máquina ni versión del motor (D-19), y su repo no menciona nuestra petición. ¿Se la haces llegar tú (a) o la abro yo como issue en galivelop-evaluator (b)?
+- Recommendation: a) Pasarle tú la petición docs/records/peticion-gve-2026-11-27.md a GVE (allí no consta en ningún sitio); H6 sigue esperando
+- Answer: b
+- Answered: 2026-11-28
+
+## Q-42
+- Refs: H1
+- Status: answered
+- Asked: 2026-11-28
+- Question: La copia de gart se instala como paquete de primer nivel `gart`. Si otro consumidor (grun, gforge) o el propio galivelop-artifacts se instalan en el mismo entorno con su `gart`, uno pisa al otro y el commit fijado deja de regir. ¿Lo dejamos en la raíz y pedimos a gart imports relativos (a), o lo metemos ya en gmod/_vendor/gart editando sus 3 imports, con la nota en VENDOR.json y el sha256 del archivo editado (b)?
+- Recommendation: a) Dejarlo en la raíz y pedir a gart que su __init__.py use imports relativos; con eso, la siguiente copia va a gmod/_vendor/gart sin editarla. Hoy gart no es instalable (no tiene pyproject), así que el choque no puede darse aún
+- Answer: a
+- Answered: 2026-11-28
+
+## Q-43
+- Refs: H2
+- Status: answered
+- Asked: 2026-11-27
+- Question: ¿Qué Whisper entra en el catálogo como stt (docs/records/stt-candidatos-2026-11-27.md)? a) large-v3-turbo q5_0 + small q8_0; b) solo large-v3-turbo q5_0; c) solo small q8_0
+- Recommendation: a: whisper-large-v3-turbo q5_0 (574 MB, más calidad) y whisper-small q8_0 (264 MB, la rápida), los dos con whisper.cpp v1.9.6; así la Deck tiene calidad y una salida si turbo va lenta
+- Answer: a
+- Answered: 2026-11-27
+
+## Q-44
+- Refs: H2
+- Status: answered
+- Asked: 2026-11-27
+- Question: ¿Se añade la licencia mit a catalog/licenses.json para los pesos de Whisper?
+- Recommendation: Sí: añadir la licencia mit (SPDX MIT, usos commercial, redistribute, derivatives) a catalog/licenses.json
+- Answer: ok
+- Answered: 2026-11-27
+
+## Q-45
+- Refs: H3
+- Status: answered
+- Asked: 2026-11-27
+- Question: ¿Cómo trata `fit` (H3) una GPU integrada con memoria unificada y `vramMiB: null`, como la steam-deck? a) Regla implícita: GPU `integrated: true` + `vramMiB: null` ⇒ la memoria es `ramMiB`; b) campo explícito de memoria compartida en el esquema de `Machine` (H1) y `fit` usa `ramMiB` solo con él; c) la Deck solo encaja por `cpu` contra `ramMiB` y la GPU queda `unknown`
+- Recommendation: b) Campo explícito en el esquema (H1): la GPU declara memoria compartida (p. ej. `sharedMemory: true`); con él, `fit` usa `ramMiB` como bolsa común de CPU y GPU, y `vramMiB: null` sin ese campo sigue dando `unknown` (invariante 6 intacta). La reserva del sistema y del juego la sigue poniendo el consumidor (D-22). Así la invariante 9 se cumple con datos, no con un caso especial de `steam-deck`
+- Answer: b
+- Answered: 2026-11-28
+
+## Q-46
+- Refs: H3
+- Status: answered
+- Asked: 2026-11-28
+- Question: ¿Dónde vive la tabla de reglas de memoria de H3? a) archivo de datos del catálogo con su propio esquema; b) constante en Python dentro de gmod/fit.py
+- Recommendation: Un archivo de datos catalog/memory-rules.json con su esquema gmod.memory_rules/0 (gart no admite guiones en el nombre del KindId), validado por validate_catalog. El DDD dice que la estimación «sale de la tabla de reglas del catálogo», y así la tabla entra en el manifiesto (H7) y el informe de desviación de H6 la compara con lo medido
+- Answer: a
+- Answered: 2026-11-28
+
+## Q-47
+- Refs: H3
+- Status: answered
+- Asked: 2026-11-28
+- Question: ¿Con qué clave y qué forma tienen las reglas? a) por cuantización solamente; b) por motor, con los formatos y las cuantizaciones que cubre; c) por motor y tarea
+- Recommendation: b) Una regla por motor (ollama, llama.cpp, stable-diffusion.cpp, qwentts.cpp, whisper.cpp), con: los formatos y las cuantizaciones que cubre, las APIs de cómputo con las que corre, overheadMiB fijo (contexto, activaciones, búferes) y weightsFactor (un multiplicador de los bytes de la variante, en milésimas enteras para no usar floats). Estimación = ceil(bytes/MiB × factor) + overheadMiB. Una variante cuyo motor, formato o cuantización no tiene regla da unknown (invariante 6). Sin regla por tarea: hoy cada motor sirve a una sola tarea, salvo ollama (text, embed, vision)
+- Answer: b
+- Answered: 2026-11-28
+
+## Q-48
+- Refs: H3
+- Status: answered
+- Asked: 2026-11-28
+- Question: ¿Qué bytes cuenta la estimación? a) el total de la variante (bytes); b) solo los pesos principales, sin proyector de visión ni draft
+- Recommendation: a) Se cuentan todos los bytes de la variante (pesos, texto, vae, proyector, draft). Es lo más conservador: si un consumidor no carga el proyector le sobra memoria, y nunca al revés. Afinarlo por capa espera a las medidas de GVE (H6)
+- Answer: a
+- Answered: 2026-11-28
+
+## Q-49
+- Refs: H3
+- Status: answered
+- Asked: 2026-11-28
+- Question: ¿Cómo se separan fits, tight y no? a) con un margen absoluto en MiB por motor; b) con un porcentaje fijo global (p. ej., tight si queda menos del 10 %)
+- Recommendation: Con la reserva del margen en la propia regla (marginMiB por motor): fits si estimación + margen ≤ memoria disponible; tight si estimación ≤ memoria < estimación + margen; no si la memoria es menor que la estimación. El margen es el de «pesos + contexto + margen por motor» del DDD; la reserva del sistema y de la app sigue siendo del consumidor (D-22)
+- Answer: a
+- Answered: 2026-11-28
+
+## Q-50
+- Refs: H3
+- Status: answered
+- Asked: 2026-11-28
+- Question: ¿Qué memoria compara fit? a) la mejor bolsa entera (una GPU, o la RAM), sin reparto; b) suma de VRAM de todas las GPUs y descarga parcial a RAM
+- Recommendation: a) Bolsas sin reparto: si la máquina tiene una API de cómputo de GPU que el motor admite y una GPU con vramMiB (o sharedMemory), se prueba la GPU más grande; si no cabe y el motor corre en cpu, se prueba ramMiB; el veredicto es el mejor de los dos y el Fit dice qué bolsa usó (gpu, shared o ram). Con sharedMemory hay una sola bolsa, ramMiB. Ni reparto entre varias GPUs ni descarga parcial a CPU (ollama lo hace, pero estimarlo sin medidas sería optimista). computeApis vacío o sin una API que el motor admita ⇒ unknown (gpu-12gb hoy)
+- Answer: a
+- Answered: 2026-11-28
+
+## Q-51
+- Refs: H3
+- Status: answered
+- Asked: 2026-11-28
+- Question: ¿Cómo entra sharedMemory (Q-45 b)? a) obligatorio en el esquema y detect_hardware lo rellena para GPUs integradas; b) opcional (false por defecto) y la detección no lo toca
+- Recommendation: a) sharedMemory obligatorio (boolean) en cada GPU de gmod.machine/0, para que nadie lo olvide: la steam-deck true, gpu-12gb false. detect_hardware lo pone a true en toda GPU integrada (AMD, Intel), con lo que fit funciona también con el hardware detectado en la Deck; Hardware.to_dict lo saca con la misma clave
+- Answer: a
+- Answered: 2026-11-28
+
+## Q-52
+- Refs: H3
+- Status: answered
+- Asked: 2026-11-28
+- Question: ¿Cómo es el motivo de un Fit? a) un código estable con parámetros, y los textos llegan en H8; b) una frase en español ya ahora
+- Recommendation: Fit como dataclass congelada: verdict, estimateMiB (None si falta la regla o el tamaño), availableMiB, pool (gpu | shared | ram | None) y reason como código estable más parámetros (p. ej. ('missing', {'field': 'vramMiB'}), ('no-rule', {'runtime': 'x'})). Los textos es/en de los motivos llegan con H8; hasta entonces, los tests comprueban el código
+- Answer: a
+- Answered: 2026-11-28
+
+## Q-53
+- Refs: H3
+- Status: answered
+- Asked: 2026-11-28
+- Question: Revisión del bloque H3 (medio): fit da la bolsa shared a una GPU integrada aunque la API común solo corra en la discreta (iGPU Intel + dGPU NVIDIA con computeApis [cuda] y regla [cuda] ⇒ fits en shared, cuando CUDA no corre en la Intel). ¿Cómo se ata cada bolsa a las API de su GPU?
+- Recommendation: a) en fit, un mapa vendor→API (nvidia: cuda, vulkan; amd: rocm, vulkan; intel: vulkan; apple: metal); una GPU solo da su bolsa si la API común está en las de su vendor; vendor null ⇒ se aceptan todas las de la máquina (lo de hoy). Sin cambiar el esquema de máquina. b) computeApis por GPU en gmod.machine/1 (más exacto, cambia esquema y hardware.py). c) dejarlo como está y apuntarlo en la spec.
+- Answer: a
+- Answered: 2026-11-28
+
+## Q-54
+- Refs: H4
+- Status: answered
+- Asked: 2026-11-28
+- Question: ¿Cómo recibe recommend el catálogo? a) un Catalog cargado con load_catalog(root); b) los documentos sueltos (models, licenses, rules) como argumentos
+- Recommendation: a) load_catalog(root) -> Catalog: dataclass congelada con models, licenses (por id), machines (por id) y rules; corre validate_catalog y lanza CatalogError con los problemas si no valida. recommend(task, machine, catalog, *, license_use=None), con machine = id de máquina del catálogo, documento gmod.machine/0 o Hardware (D-21). Es la raíz del agregado del DDD y la usarán la CLI (H8) y la exportación (H7)
+- Answer: a
+- Answered: 2026-11-28
+
+## Q-55
+- Refs: H4
+- Status: answered
+- Asked: 2026-11-28
+- Question: ¿En qué orden van las recomendaciones? a) fits antes que tight y, dentro, la estimación mayor primero; b) la más ligera primero; c) solo por id de variante
+- Recommendation: a) fits antes que tight; dentro de cada veredicto, la estimación de memoria mayor primero (sin medidas, el modelo más grande que cabe es el mejor indicio de calidad; GVE lo afinará en H6); empates por id de variante (invariante 5). b) la más ligera primero. c) solo por id
+- Answer: a
+- Answered: 2026-11-28
+
+## Q-56
+- Refs: H4
+- Status: answered
+- Asked: 2026-11-28
+- Question: ¿Se devuelven todas las variantes que encajan o una por modelo? a) todas; b) la mejor de cada modelo
+- Recommendation: a) todas las variantes que encajan, sin agrupar por modelo: el consumidor elige y aplica su reserva (D-22) sobre estimate_mib. b) solo la mejor variante de cada modelo
+- Answer: a
+- Answered: 2026-11-28
+
+## Q-57
+- Refs: H4
+- Status: answered
+- Asked: 2026-11-28
+- Question: ¿Qué lleva una Recommendation y qué pasa con los LoRA? a) model, variant, license y el Fit entero; LoRA fuera en v1; b) otra forma
+- Recommendation: a) Recommendation dataclass congelada: model, variant, license (id) y fit (el Fit entero, que lleva motor, bolsa, estimación y motivo), con to_dict() camelCase. Los LoRA (modelos con base) quedan fuera de recommend en v1: no corren solos
+- Answer: a
+- Answered: 2026-11-28
+
+## Q-58
+- Refs: H4
+- Status: answered
+- Asked: 2026-11-28
+- Question: ¿Cómo falla recommend ante una llamada mal hecha (tarea, uso de licencia o máquina que no existen)? a) ValueError con código estable; b) lista vacía
+- Recommendation: a) errores de llamada con ValueError y código estable en args: tarea fuera de la lista cerrada (recommend.unknown_task), license_use fuera de commercial/redistribute/derivatives (recommend.unknown_use), id de máquina que no existe (recommend.unknown_machine). license_use es un solo uso, como en el DDD y la CLI; una licencia que no está en licenses.json cuenta como unconfirmed
+- Answer: a
+- Answered: 2026-11-28
+
+## Q-59
+- Refs: H7
+- Status: answered
+- Asked: 2026-11-28
+- Question: ¿Qué versión lleva el catálogo publicado? a) la del paquete (pyproject.toml); b) una catalogVersion propia
+- Recommendation: a) Una sola versión, la de pyproject.toml (la regla del proyecto: la versión vive solo allí). Un cambio de datos sube la parche o la menor del paquete; el manifiesto la copia en catalogVersion y un test comprueba que coinciden. b) duplica la versión y deja que diverjan
+- Answer: a
+- Answered: 2026-11-28
+
+## Q-60
+- Refs: H7
+- Status: answered
+- Asked: 2026-11-28
+- Question: ¿Qué forma tiene el manifiesto y qué archivos cubre? a) catalog/manifest.json (gmod.manifest/0) con sha256 de cada *.json del catálogo y un digest global; b) otra forma
+- Recommendation: a) catalog/manifest.json con esquema gmod.manifest/0: {schema, catalogVersion, files: {ruta posix relativa a catalog/: sha256 de los bytes}, digest}. Entran todos los *.json de catalog/ salvo el propio manifest.json y published.json; README.md no (es documentación). digest = sha256 de gart.canon del objeto files, así no depende del orden ni del espaciado. build_manifest(root) -> Manifest en gmod/manifest.py
+- Answer: a
+- Answered: 2026-11-28
+
+## Q-61
+- Refs: H7
+- Status: answered
+- Asked: 2026-11-28
+- Question: ¿Cómo se comprueba la invariante 4 (un catálogo publicado no cambia sin subir versión)? a) registro catalog/published.json con versión → digest, comprobado por test; b) comparar con el manifiesto del último tag de git
+- Recommendation: a) catalog/published.json, solo de altas: {versión: digest} de cada catálogo publicado. Un test falla si la versión actual está en published.json con otro digest (cambio sin subir versión) o si manifest.json no coincide con los archivos (manifiesto sin regenerar). Al publicar se añade la línea; sin git ni red en el test. b) comparar con el manifiesto del último tag por git: depende del historial y los tests no lo tienen en un contenedor superficial
+- Answer: a
+- Answered: 2026-11-28
+
+## Q-62
+- Refs: H7
+- Status: answered
+- Asked: 2026-11-28
+- Question: ¿Qué exporta la exportación vendorizada y cómo? a) python3 -m gmod.export <destino> [--with-code] con VENDOR.json (gmod.vendor/0) y un consumidor de ejemplo en tests/fixtures; b) otra forma
+- Recommendation: a) python3 -m gmod.export <destino> [--with-code]: copia catalog/ (datos + manifest.json) y escribe <destino>/VENDOR.json (gmod.vendor/0: versión, commit de origen, digest y sha256 por archivo, como gart.vendor/0); con --with-code añade gmod/ y la copia de gart/ al lado (D-2, DDD §3: «y de gmod si lo necesitan»). El consumidor de ejemplo va en tests/fixtures/consumer/ con un test que reexporta y compara huellas, igual que test_vendor_gart.py. La CLI de H8 solo lo envolverá
+- Answer: a
+- Answered: 2026-11-28
+
+## Q-63
+- Refs: H7
+- Status: answered
+- Asked: 2026-11-28
+- Question: El DDD lista gmod.catalog/0 sin uso definido. ¿Qué hacemos con él? a) quitarlo: lo cubren gmod.manifest/0 y gmod.vendor/0; b) mantenerlo como catálogo en un solo JSON
+- Recommendation: a) Dejar gmod.catalog/0 fuera del DDD: lo que iba a describir (versión y huella del catálogo) ya lo lleva gmod.manifest/0, y la exportación usa gmod.vendor/0. b) mantenerlo como envoltorio de todo el catálogo en un solo JSON
+- Answer: a
+- Answered: 2026-11-28
+
+## Q-64
+- Refs: H8
+- Status: answered
+- Asked: 2026-11-29
+- Question: ¿Cómo se montan los textos es/en? a) gmod/i18n.py + gmod/locales/{es,en}.json como en grun, con --lang y GALIVELOP_LANG; b) otra forma
+- Recommendation: a) gmod/i18n.py adaptado del de la familia (grun/gvoice/gimg): gmod/locales/es.json y en.json, t(key, lang, **params), idioma por --lang, luego GALIVELOP_LANG, luego LC_ALL/LC_MESSAGES/LANG, y en si no hay texto. Las claves son los códigos estables que ya existen (fit.*, recommend.*, catalog.*, manifest.*) más cli.*; un test cumple la invariante 11 (mismas claves y mismos marcadores {x} en los dos) y otro que cada código que emite gmod tiene texto. b) textos dentro del código con un dict por idioma
+- Answer: a
+- Answered: 2026-11-29
+
+## Q-65
+- Refs: H8
+- Status: answered
+- Asked: 2026-11-29
+- Question: ¿Qué órdenes trae la CLI de H8 y cómo se lanza? a) gmod.cli:main con detect, fit, recommend, manifest, list, show y export; ingest se deja para H6; b) incluir ya ingest vacía
+- Recommendation: a) Punto de entrada gmod.cli:main(argv) -> int con argparse, python3 -m gmod y [project.scripts] gmod = 'gmod.cli:main' en pyproject.toml. Órdenes del DDD §6 salvo ingest, que llega con H6 (D-19, esperando a GVE): detect, fit, recommend, manifest, list, show, más export (envuelve gmod.export, como dijo Q-62). Salidas: 0 bien, 1 resultado negativo o problema (variante que no cabe, id que no existe, manifiesto desfasado), 2 uso incorrecto. b) incluir ingest ya como orden que dice «llega en H6»
+- Answer: a
+- Answered: 2026-11-29
+
+## Q-66
+- Refs: H8
+- Status: answered
+- Asked: 2026-11-29
+- Question: ¿Qué formato de salida tiene la CLI? a) texto traducido por defecto y --json con los códigos y params, sin traducir; b) solo texto
+- Recommendation: a) Texto para personas en el idioma elegido por defecto, y --json en cada orden para la salida de máquina: el to_dict() que ya existe (Fit, Recommendation, Hardware, problemas) en gart.canon legible, sin textos traducidos (solo códigos y params), para que un consumidor no dependa del idioma. Los errores van a stderr, también traducidos. b) solo texto
+- Answer: a
+- Answered: 2026-11-29
+
+## Q-67
+- Refs: H8
+- Status: answered
+- Asked: 2026-11-29
+- Question: ¿Cómo se comportan fit, manifest, list y show? a) fit sin --machine detecta el hardware; manifest regenera y --check solo comprueba; list con tipo y --task; show con cualquier id; b) otra forma
+- Recommendation: a) gmod fit <variante> [--machine <id>]: sin --machine usa detect_hardware (DDD §6) y muestra veredicto, estimación, memoria disponible, pool y motivo; con varios motores, una línea por motor. gmod manifest regenera catalog/manifest.json y sale con 1 si check_published da problemas; gmod manifest --check solo comprueba (para el CI). gmod list [models|machines|licenses] (models por defecto, --task <tarea> filtra) y gmod show <id> acepta id de modelo, de variante, de máquina o de licencia y lo imprime. b) otra forma
+- Answer: a
+- Answered: 2026-11-29
+
+## Q-68
+- Refs: H8
+- Status: answered
+- Asked: 2026-11-29
+- Question: ¿Qué entrega H8 para el portal? El portal guarda cada proyecto como JSON {es, gl, en} en src/data/proyectos/, no importa datos generados, y ya tiene un borrador de la ficha del atlas. a) gmod page <destino> (atlas.json + index.html estático es/en) y una ficha en docs/projects/Portal-Galivelop.md con lo que hace el portal; b) solo la ficha
+- Recommendation: a) Desde aquí no se escribe en el portal (los otros repos solo se leen). H8 entrega: gmod page <destino>, que genera una página estática del catálogo: atlas.json (gmod.page/0: versión, digest del manifiesto, modelos con tareas, variantes, bytes y licencia, máquinas y licencias, todo con códigos y sin traducir) e index.html autocontenido con la tabla en es y en (selector de idioma, sin JS de fuera), solo stdlib. Además, docs/projects/Portal-Galivelop.md: la tarea del portal (llevar su borrador docs/records/pendiente-models/ficha.json a src/data/proyectos/galivelop-models.json con los textos es/gl/en, copiar la página generada a public/ y enlazarla, y repetir la copia en cada versión publicada). El gallego lo pone el portal. b) Solo la ficha en docs/projects/, sin página generada: el portal escribe a mano lo que quiera mostrar del catálogo
+- Answer: a
+- Answered: 2026-11-29
+
+## Q-69
+- Refs: H1
+- Status: answered
+- Asked: 2026-12-03
+- Question: H6 sigue bloqueado (Zeldris/galivelop-evaluator#17 abierto, sin respuesta). ¿Qué hago ahora? a) publicar 0.3.0 en main; b) H9 primero; c) 0.2.0 y 0.3.0 por separado
+- Recommendation: a) Llevar a main lo hecho (0.2 y 0.3: H1, H3, H4, H7, H8, stt) como 0.3.0: merge-main.py (trae el flujo v0.10.1 de main), revisión del diff contra origin/main desde la última revisión de bloque, gw-opt-tokens y retro presentadas, reviewed.sh y PR; H9 después en otra rama. b) H9 antes y publicar 0.3.0 con él. c) Publicar 0.2.0 y 0.3.0 por separado (más trabajo, sin ganancia: nadie consume la 0.2)
+- Answer: a
+- Answered: 2026-12-03
+
+## Q-70
+- Refs: H1
+- Status: answered
+- Asked: 2026-12-03
+- Question: Q-42 dijo pedir a gart imports relativos. ¿Abro yo el issue en su repo (a) o se lo pasas tú (b)?
+- Recommendation: a) Abro yo un issue en el repo de gart (galivelop-artifacts) con la petición de imports relativos en su __init__.py, como #17 en GVE, y apunto el enlace en la bitácora. b) Se lo pasas tú
+- Answer: a
+- Answered: 2026-12-03
+
+## Q-71
+- Refs: H8
+- Status: answered
+- Asked: 2026-12-03
+- Question: ¿El commit de versión 0.3.0 (pyproject y CHANGELOG) va en este PR (a) o en uno aparte tras fusionarlo (b)?
+- Recommendation: a) En este mismo PR: version = "0.3.0" en pyproject.toml y [Unreleased] del CHANGELOG pasa a [0.3.0] - fecha; la etiqueta v0.3.0 la pones tú tras fusionar, como la v0.1.0. b) PR de versión aparte después, como se hizo con la 0.1.0
+- Answer: a
+- Answered: 2026-12-03

@@ -104,19 +104,22 @@ que compara la huella del manifiesto, igual que con `gart`. No hay servidor ni d
   `Fit`, `Measurement`, `Recommendation`, `Manifest`. Una `Variant` es objeto de valor dentro de su `Model`, pero su id
   es estable y es lo que citan las medidas, la CLI y los consumidores (D-6).
 - **Servicios:**
-  - `fit(variant, machine_or_hardware) -> Fit`: acepta una `Machine` del catálogo o un `Hardware` detectado (D-21);
-  - `recommend(task, machine_or_hardware, *, license_use=None) -> list[Recommendation]`;
+  - `fit(variant, machine_or_hardware, rules) -> Fit`: acepta una `Machine` del catálogo o un `Hardware` detectado (D-21);
+  - `load_catalog(root) -> Catalog`: valida con `validate_catalog` y lee el catálogo; con problemas lanza `CatalogError`;
+  - `recommend(task, machine_or_hardware, catalog, *, license_use=None) -> list[Recommendation]`;
   - `detect_hardware() -> Hardware`;
   - `ingest(gve_report) -> list[Measurement]`;
-  - `build_manifest(catalog) -> Manifest`.
+  - `build_manifest(root, version) -> Manifest` y `check_published(root, version)` (invariante 4, H7).
 - **Eventos:** ninguno en la v1 (biblioteca y datos sin estado).
 
 **Artefactos** (esquemas en este repo, validados con `gart`):
 - `gmod.model/0` (modelo con sus variantes, archivos y orígenes)
 - `gmod.machine/0`
+- `gmod.memory_rules/0` (reglas de memoria por motor para `fit`, `catalog/memory-rules.json`)
 - `gmod.measurement/0`
-- `gmod.catalog/0`
-- `gmod.manifest/0`
+- `gmod.manifest/0` (`catalog/manifest.json`: versión, huella de cada archivo y huella global)
+- `gmod.published/0` (`catalog/published.json`: versión → huella de cada catálogo publicado)
+- `gmod.vendor/0` (`VENDOR.json` de la exportación para consumidores)
 
 Todos son provisionales (`/0`) hasta H6; en H6 pasan a `/1`.
 
@@ -227,3 +230,4 @@ Resueltas en F-1 (`docs/questions.md`, rondas 1 a 3) e integradas en el texto de
 - **D-23 (Q-23):** tamaños en bytes y memoria en MiB enteros en todo gmod.
 - **D-24 (Q-24):** un origen `hf` fija la revisión a un commit, nunca `main`.
 - **D-25 (Q-25):** el tag de Ollama es solo un origen (con su digest); la cuantización real se apunta en la variante.
+- **D-26 (Q-59 a Q-63):** una sola versión, la del paquete; manifiesto `gmod.manifest/0` con sha256 por archivo y huella global; invariante 4 con `catalog/published.json`; exportación `python3 -m gmod.export` con `VENDOR.json` (`gmod.vendor/0`); sin `gmod.catalog/0`.

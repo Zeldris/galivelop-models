@@ -35,3 +35,5 @@ las crea una vez; desde entonces son del proyecto.
   1 compactación; subagentes 9 % de la entrada.
 - 2026-11-29, actualización del flujo a 0.10.0 (sesión `00402383`): 30 llamadas, contexto medio 118k, arranque fijo
   ~89k/llamada (75 %), sin compactaciones ni subagentes.
+- 2026-12-03, antes de llevar la 0.3.0 a `main` (sesión `84a20f52`, desde el `/clear`): 24 llamadas, contexto medio
+  61.7k, arranque fijo ~22.8k/llamada (37 %), sin compactaciones ni subagentes.

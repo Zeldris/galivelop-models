@@ -1,0 +1,168 @@
+"""H7: manifest, published versions and invariant 4 (docs/tasks/H7.md)."""
+import json
+import os
+import re
+import shutil
+import tempfile
+import unittest
+from pathlib import Path
+
+from gart.canon import content_hash, file_hash
+from gmod import build_manifest, check_published, validate_catalog, write_manifest
+from gmod.catalog import validate_document
+
+ROOT = Path(__file__).resolve().parent.parent
+CATALOG = ROOT / "catalog"
+VERSION = re.search(r'^version = "([^"]+)"', (ROOT / "pyproject.toml").read_text(encoding="utf-8"), re.M).group(1)
+
+
+def dump(path, doc):
+    path.write_text(json.dumps(doc, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+
+
+class TempCatalog(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name) / "catalog"
+        shutil.copytree(CATALOG, self.root)
+        # no published versions in the copy: the tests that touch files see manifest.stale alone, not also
+        # manifest.published_changed for the version this repo has already published
+        dump(self.root / "published.json", {"kind": "gmod.published/0", "versions": {}})
+        write_manifest(self.root, VERSION)
+
+    def codes(self, version=VERSION):
+        return [(p.code, p.params) for p in check_published(self.root, version)]
+
+
+class BuildTest(TempCatalog):
+    def test_deterministic_and_covers_the_json_files(self):
+        first = build_manifest(self.root, "1.2.3")
+        self.assertEqual(first, build_manifest(self.root, "1.2.3"))
+        expected = sorted(p.relative_to(self.root).as_posix() for p in self.root.rglob("*.json")
+                          if p.name not in ("manifest.json", "published.json"))
+        self.assertEqual(list(first.files), expected)
+        self.assertIn("licenses.json", first.files)
+        self.assertIn("machines/steam-deck.json", first.files)
+        self.assertNotIn("README.md", first.files)
+        self.assertEqual(first.files["licenses.json"], file_hash(self.root / "licenses.json"))
+        self.assertEqual(first.catalog_version, "1.2.3")
+
+    def test_digest_ignores_order(self):
+        m = build_manifest(self.root, VERSION)
+        self.assertEqual(m.digest, content_hash(dict(reversed(list(m.files.items())))))
+        self.assertEqual(m.digest, content_hash(m.files))
+
+    def test_digest_changes_with_a_file(self):
+        before = build_manifest(self.root, VERSION).digest
+        (self.root / "licenses.json").write_text("{}\n", encoding="utf-8")
+        self.assertNotEqual(before, build_manifest(self.root, VERSION).digest)
+
+    def test_write_manifest_roundtrip(self):
+        m = write_manifest(self.root, "0.9.0")
+        text = (self.root / "manifest.json").read_text(encoding="utf-8")
+        self.assertEqual(json.loads(text), m.to_dict())
+        self.assertEqual(text, json.dumps(m.to_dict(), indent=2, sort_keys=True, ensure_ascii=False) + "\n")
+
+
+class RepoTest(unittest.TestCase):
+    def test_repo_manifest_is_current(self):
+        self.assertEqual(check_published(CATALOG, VERSION), [])
+        doc = json.loads((CATALOG / "manifest.json").read_text(encoding="utf-8"))
+        self.assertEqual(doc, build_manifest(CATALOG, VERSION).to_dict())
+        self.assertEqual(doc["catalogVersion"], VERSION)
+
+    def test_repo_catalog_is_valid_with_the_new_files(self):
+        self.assertEqual(validate_catalog(CATALOG), [])
+
+
+class CheckPublishedTest(TempCatalog):
+    def test_good_case_is_empty(self):
+        self.assertEqual(self.codes(), [])
+
+    def test_missing(self):
+        (self.root / "manifest.json").unlink()
+        self.assertEqual(self.codes(), [("manifest.missing", {})])
+
+    @unittest.skipUnless(hasattr(os, "symlink"), "no symlinks")
+    def test_linked_directory_is_reported(self):
+        outside = self.root.parent / "outside"
+        shutil.copytree(self.root / "machines", outside)
+        shutil.rmtree(self.root / "machines")
+        try:
+            os.symlink(outside, self.root / "machines", target_is_directory=True)
+        except OSError:
+            self.skipTest("cannot create symlinks")
+        self.assertIn(("manifest.symlink", {"path": "machines"}), self.codes())
+        self.assertFalse(any(f.startswith("machines/") for f in build_manifest(self.root, VERSION).files))
+
+    @unittest.skipUnless(hasattr(os, "symlink"), "no symlinks")
+    def test_linked_file_is_reported_and_not_fingerprinted(self):
+        outside = self.root.parent / "outside.json"
+        outside.write_text("{}\n", encoding="utf-8")
+        try:
+            os.symlink(outside, self.root / "linked.json")
+        except OSError:
+            self.skipTest("cannot create symlinks")
+        self.assertEqual(self.codes(), [("manifest.symlink", {"path": "linked.json"})])
+        self.assertNotIn("linked.json", build_manifest(self.root, VERSION).files)
+
+    def test_stale_names_added_removed_changed(self):
+        (self.root / "extra.json").write_text("{}\n", encoding="utf-8")
+        (self.root / "machines" / "gpu-12gb.json").unlink()
+        (self.root / "licenses.json").write_text("{}\n", encoding="utf-8")
+        self.assertEqual(self.codes(), [("manifest.stale", {"added": ["extra.json"], "removed": ["machines/gpu-12gb.json"],
+                                                            "changed": ["licenses.json"]})])
+
+    def test_stale_when_only_the_digest_is_wrong(self):
+        doc = json.loads((self.root / "manifest.json").read_text(encoding="utf-8"))
+        doc["digest"] = "sha256:" + "0" * 64
+        dump(self.root / "manifest.json", doc)
+        self.assertEqual(self.codes(), [("manifest.stale", {"added": [], "removed": [], "changed": []})])
+
+    def test_version(self):
+        self.assertEqual(self.codes("9.9.9"), [("manifest.version", {"manifest": VERSION, "project": "9.9.9"})])
+
+    def test_published_changed(self):
+        digest = build_manifest(self.root, VERSION).digest
+        old = "sha256:" + "1" * 64
+        dump(self.root / "published.json", {"kind": "gmod.published/0", "versions": {VERSION: old}})
+        self.assertEqual(self.codes(), [("manifest.published_changed", {"version": VERSION, "published": old, "digest": digest})])
+
+    def test_published_with_the_same_digest_or_other_version_is_fine(self):
+        digest = build_manifest(self.root, VERSION).digest
+        dump(self.root / "published.json", {"kind": "gmod.published/0", "versions": {VERSION: digest, "0.0.1": "sha256:" + "2" * 64}})
+        self.assertEqual(self.codes(), [])
+
+    def test_published_file_is_not_in_the_manifest(self):
+        dump(self.root / "published.json", {"kind": "gmod.published/0", "versions": {}})
+        self.assertNotIn("published.json", build_manifest(self.root, VERSION).files)
+        self.assertEqual(self.codes(), [])
+
+
+class SchemaTest(TempCatalog):
+    def test_valid_documents(self):
+        manifest = json.loads((self.root / "manifest.json").read_text(encoding="utf-8"))
+        self.assertEqual(validate_document(manifest, "gmod.manifest/0"), [])
+        published = json.loads((CATALOG / "published.json").read_text(encoding="utf-8"))
+        self.assertEqual(validate_document(published, "gmod.published/0"), [])
+        # the version in pyproject.toml is registered with the digest of the repo's manifest (invariant 4)
+        repo_manifest = json.loads((CATALOG / "manifest.json").read_text(encoding="utf-8"))
+        self.assertEqual(published["versions"].get(VERSION), repo_manifest["digest"])
+
+    def test_invalid_hash_is_rejected(self):
+        doc = {"kind": "gmod.published/0", "versions": {"0.1.0": "sha256:xyz"}}
+        errors = validate_document(doc, "gmod.published/0")
+        self.assertEqual([(p, c) for p, c, _ in errors], [("/versions/0.1.0", "pattern")])
+
+    def test_validate_catalog_checks_both_files(self):
+        dump(self.root / "published.json", {"kind": "gmod.published/0", "versions": {"0.1.0": "nope"}})
+        doc = json.loads((self.root / "manifest.json").read_text(encoding="utf-8"))
+        del doc["digest"]
+        dump(self.root / "manifest.json", doc)
+        found = [(p.file, p.pointer, p.code) for p in validate_catalog(self.root)]
+        self.assertEqual(sorted(found), [("manifest.json", "", "required"), ("published.json", "/versions/0.1.0", "pattern")])
+
+
+if __name__ == "__main__":
+    unittest.main()
