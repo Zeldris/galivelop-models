@@ -660,3 +660,17 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: a) Subir a main ya como 0.3.1 en el mismo PR (como Q-71): la validación es más estricta y un consumidor debe poder distinguirla; la 0.4 sigue esperando a H6
 - Answer: a
 - Answered: 2026-12-03
+
+## Q-74
+- Refs: H11
+- Status: open
+- Asked: 2026-12-03
+- Question: gw-opt-tokens P1 (flujo): gw-reviewer lanzó /code-review como fork en segundo plano que no pudo parar, revisó a mano a la vez y su segundo informe se rechazó (otra ida y vuelta de la sesión principal, ~160k). Proponer al flujo que el revisor espere el resultado de /code-review antes de su único informe y una ambos. ¿Lo mandamos al flujo (a) o no (b)?
+- Recommendation: a) Sí: a «## For Galivelop-workflow» de la retro de H11
+
+## Q-75
+- Refs: H11
+- Status: open
+- Asked: 2026-12-03
+- Question: gw-opt-tokens P2 (proyecto): H11 entró en el roadmap sin su docs/tasks/H11.md y la sesión principal lo escribió leyendo código (6 llamadas, ~250k arrastrados). Regla: la tarea nueva que crea una retro lleva su contrato en el mismo commit, o lo escribe un subagente. ¿Nota en gw-opt-tokens.md (a) o no (b)?
+- Recommendation: a) Sí: nota en .claude/gw/gw-opt-tokens.md
