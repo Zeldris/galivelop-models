@@ -80,6 +80,7 @@ Rompe los esquemas (paso a `/1`), así que sube la menor.
 | H9 | Barrido de `gmod/export.py`: problemas por `t()` (`export.dest_not_empty`, `export.vendor_invalid`), copia en un hermano temporal y renombrado, códigos `export.no_*` en vez de traceback, `-dirty` y `--show-toplevel` en `VENDOR.json` (retro H8, P3) | hecho (`0.3.1`) |
 | H10 | Barrido de `gmod/catalog.py`: `_read` sin falsos `catalog.missing_machine`/`catalog.unknown_base`, una sola forma de params en `catalog.variant_id`, esquemas con `gart.canon.loads_strict` y caché, float en bytes/MiB/layers, `catalog.no_rule` por motor sin regla, `load_catalog` sin segunda lectura (retro 0.3.0, P1) | hecho (`0.3.1`) |
 | H11 | Barrido de `gmod/cli.py`: «— MiB» sin dato, `fit.no_rule` con `{value}`, solo los `ValueError` `recommend.*`, `DEFAULT_CATALOG` y raíz del repo, `--json` sin textos en stderr, `page.write_page` sin destino a medias, idioma no admitido con código propio, `_version` ante un `pyproject.toml` ilegible, `errors` de `export.vendor_invalid` traducidos y `gmod manifest --publish` (retro 0.3.1, P1 y P2) | hecho |
+| H12 | Barrido de `gmod/fit.py`: `_pools` sin GPU no calla, `fit.no_rule` siempre con motor, `Fit`/`Manifest` con `hash`, `recommend` convierte una vez, `memoryHints` con `marginMiB` (retro de H11, P4; [spec](tasks/H12.md)) | pendiente |
 
 ## Después
 
