@@ -1,4 +1,4 @@
-<!-- galivelop-workflow v0.9.1 -->
+<!-- galivelop-workflow v0.10.1 -->
 # gw-opt-tokens — notas del proyecto
 
 Las lee la skill `gw-opt-tokens` antes de proponer nada, y se actualizan cuando la persona aprueba un cambio. El flujo
@@ -33,3 +33,5 @@ las crea una vez; desde entonces son del proyecto.
 <!-- Cifras medidas con las que comparar: fecha, sesión, contexto medio, llamadas, total. -->
 - 2026-11-27, fase 0.1 (sesión `c8fcc8e5`): 95 llamadas, contexto medio 131.6k, arranque fijo ~84k/llamada (64 %),
   1 compactación; subagentes 9 % de la entrada.
+- 2026-11-29, actualización del flujo a 0.10.0 (sesión `00402383`): 30 llamadas, contexto medio 118k, arranque fijo
+  ~89k/llamada (75 %), sin compactaciones ni subagentes.

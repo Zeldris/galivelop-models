@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# galivelop-workflow v0.9.1
+# galivelop-workflow v0.10.1
 """Stop hook: do not let Claude finish with commits that are not pushed, or with changes the log does not mention.
 
 "What is not pushed does not exist" (AGENTS.md) is the workflow's most important rule and, until this hook, only the
@@ -51,7 +51,8 @@ B57: with HEAD pushed (a branch with an upstream, nothing a. would block) it ask
 `stopCiTimeout` seconds) and, when the CI of HEAD has no verdict yet (state `pending`: queued or running), blocks once
 per commit (`stopSeverity.ciPending`; <git dir>/gw-ci-warn lists the shas already read) with the order to schedule the
 check (send_later or ScheduleWakeup running ci-status.py) or to wait for it with Monitor, so a turn never ends on a "I
-will look at the CI later" that nothing wakes up. A green or red CI, no ci-status.py, unpushed commits, `off` and
+will look at the CI later" that nothing wakes up. E101: a HEAD whose files all match the push `paths-ignore` of
+check.yml (or are the ledger) starts no run, so it asks nothing. A green or red CI, no ci-status.py, unpushed commits, `off` and
 stop_hook_active do not block; a read that fails (no network, no token, a remote that is not GitHub, a timeout) is a
 `warns` entry, never a block.
 
@@ -91,7 +92,7 @@ GIT_TIMEOUT = None  # main() sets the config values (stopGitTimeout, stopPushMar
 PUSH_MARKER = "gw-push-in-progress"  # written by templates/githooks/pre-push while it runs
 CHECK_LOCK = os.path.join("gw", "check.lock")  # under the git common dir; written by check-green.sh lock-acquire
 PUSH_MARKER_MAX_AGE = None  # seconds: an older marker is a push that died without cleaning up
-WORKTREES_PREFIX = ".claude/worktrees/"
+WORKTREES_PREFIXES = None  # modes.carefulWorktrees (main() sets it); None: the schema default
 
 
 class GitError(Exception):
@@ -413,6 +414,13 @@ def _marker_branch(marker, head):
         return None
 
 
+def worktree_prefixes():
+    """modes.carefulWorktrees as folders (careful.py reads each entry as one: `.claude/worktrees` is `.claude/worktrees/`);
+    an explicit empty list exempts nothing, only an unset one takes the schema default."""
+    given = config.schema_default("modes")["carefulWorktrees"] if WORKTREES_PREFIXES is None else WORKTREES_PREFIXES
+    return tuple(p.rstrip("/") + "/" for p in given if p.rstrip("/"))
+
+
 def changed_paths(root, ignore=()):
     """The set of paths `git status` lists (untracked files included; both sides of a rename). Raises GitError.
     Untracked paths under `.claude/worktrees/` (Claude Code's isolated worktrees live there) do not count, nor
@@ -426,7 +434,7 @@ def changed_paths(root, ignore=()):
         i += 1
         if len(entry) < 4:
             continue
-        if entry.startswith("?? ") and posixpath.normpath(entry[3:]).startswith(WORKTREES_PREFIX):
+        if entry.startswith("?? ") and posixpath.normpath(entry[3:]).startswith(worktree_prefixes()):
             continue
         if posixpath.normpath(entry[3:]) not in ignore:
             paths.add(posixpath.normpath(entry[3:]))
@@ -480,6 +488,57 @@ def _ci_on_push(root, cfg):
         and os.path.isfile(os.path.join(str(root), ".github", "workflows", "check.yml"))
 
 
+def _push_paths_ignore(root):
+    """E101: the `paths-ignore` globs of `on.push` in .github/workflows/check.yml, read line by line (a flow list
+    `paths-ignore: [a, b]` or a block list); [] when there is none or the file cannot be read."""
+    try:
+        with open(os.path.join(str(root), ".github", "workflows", "check.yml"), encoding="utf-8") as fh:
+            lines = fh.read().splitlines()
+    except OSError:
+        return []
+    in_push, block, found = False, False, []
+    for line in lines:
+        body = line.split("#", 1)[0].rstrip()
+        if not body.strip():
+            continue
+        indent = len(body) - len(body.lstrip())
+        text = body.strip()
+        if indent == 0:
+            in_push = block = False
+        if re.match(r"push\s*:", text) and indent > 0:
+            in_push, block = True, False
+        elif in_push and indent <= 2 and text.endswith(":") and not text.startswith("push"):
+            in_push = block = False  # another event of `on:`
+        elif in_push and text.startswith("paths-ignore"):
+            rest = text.split(":", 1)[1].strip()
+            block = not rest
+            if rest.startswith("[") and rest.endswith("]"):
+                found += [g.strip().strip("'\"") for g in rest[1:-1].split(",") if g.strip()]
+        elif in_push and block and text.startswith("- "):
+            found.append(text[2:].strip().strip("'\""))
+        elif in_push and block:
+            block = False
+    return found
+
+
+def _head_runs_no_ci(root, cfg):
+    """E101: True when every file of the last push (the previous tip of the upstream, from its reflog, up to HEAD: GitHub
+    applies `paths-ignore` to the whole push) matches the push `paths-ignore` of check.yml, or is the token ledger when
+    check.yml ignores it: GitHub starts no run for it, so there is no CI to wait for. False on any doubt."""
+    globs = [g for g in _push_paths_ignore(root) if g]
+    if not globs:
+        return False  # no paths-ignore: every push runs (the ledger is only ignored when check.yml says so)
+    code, prev = git(root, "rev-parse", "-q", "--verify", "@{u}@{1}^{commit}", check=False)
+    prev = prev.strip()
+    if code != 0 or not prev or git(root, "merge-base", "--is-ancestor", prev, "HEAD", check=False)[0] != 0:
+        return False  # the previous tip is unknown or not an ancestor (a forced push): wait for the CI
+    code, out = git(root, "diff", "--name-only", prev, "HEAD", check=False)
+    files = [f for f in out.splitlines() if f] if code == 0 else []
+    if not files:
+        return False
+    return all(any(config.glob_regex(g).match(f) or f == g for g in globs) for f in files)
+
+
 def ci_pending(root, cfg, mode):
     """B57: (message, warn) for the pushed HEAD whose CI has no verdict yet. `message` is the reason to give (once per
     commit when `mode` is "block", every time for "warn"), `warn` a read that failed (once per commit); both None when
@@ -492,6 +551,8 @@ def ci_pending(root, cfg, mode):
             or git(root, "rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{u}", check=False)[0] != 0 \
             or git(root, "merge-base", "--is-ancestor", "HEAD", "@{u}", check=False)[0] != 0:
         return None, None  # detached HEAD, no upstream or HEAD not on it (D179): not provably pushed
+    if _head_runs_no_ci(root, cfg):
+        return None, None  # E101: HEAD touches only what check.yml ignores (or the ledger): no run will ever start
     sha = git(root, "rev-parse", "HEAD")[1].strip()
     mark = os.path.join(git(root, "rev-parse", "--absolute-git-dir")[1].strip(), CI_MARK)
     seen = {line.split()[0]: (line.split() + ["pending"])[1] for line in _read_lines(mark)}
@@ -556,7 +617,7 @@ def _write_lines(path, lines):
 
 
 def main():
-    global GIT_TIMEOUT, PUSH_MARKER_MAX_AGE
+    global GIT_TIMEOUT, PUSH_MARKER_MAX_AGE, WORKTREES_PREFIXES
     doctor = f"python3 {os.path.join(HERE, 'doctor.py')}"
     warns, blocks, notes = [], [], []
 
@@ -578,6 +639,7 @@ def main():
         log = posixpath.normpath(cfg["log"])
         GIT_TIMEOUT = cfg["stopGitTimeout"]
         PUSH_MARKER_MAX_AGE = cfg["stopPushMarkerMaxAge"]
+        WORKTREES_PREFIXES = config.modes(cfg)["carefulWorktrees"]
         severity = config.stop_severity(cfg)
         # stopSeverity: "block" stops the session, "warn" only says it in the closing message
         unpushed_to = blocks if severity["unpushed"] == "block" else notes

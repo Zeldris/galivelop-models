@@ -4,7 +4,7 @@ description: Run the main session as an orchestrator that deals work out to clea
 license: MIT
 compatibility: Claude Code or any Agent Skills agent with subagents; git; reads .claude/gw.json
 metadata:
-  version: "0.9.1"
+  version: "0.10.1"
   source: "Galivelop workshop; generalised from the Tarkor, installer and portal gw-orchestrate-dealer"
 ---
 
@@ -29,7 +29,7 @@ Config values used below come from `.claude/gw.json`: `check`, `log` (handover f
 | Review what returns: `git log`, `git diff --stat`; the whole diff only when in doubt | Commit and push its work, log update in the same commit |
 | `/code-review`, `/gw-opt-tokens`, `/retro`, PR and merge | none |
 
-A read of more than ~200 lines, or a long output, in the main session is a chunk that was not dealt out.
+A read of more than ~200 lines, or a long output, in the main session is a chunk that was not dealt out. **Each task id with code is a chunk by default** (`gw-worker` where it exists): the main session plans, reviews the diff and commits; it implements only the one-file fixes of step 1 (`0.10.1`: 773 main calls at 123k against 86 worker calls at 63k).
 
 ## Steps
 
@@ -50,8 +50,7 @@ A read of more than ~200 lines, or a long output, in the main session is a chunk
    session or to global variables. Where `.claude/agents/gw-worker.md` exists, every chunk uses
    `subagent_type: gw-worker` with its rung as `model` and `effort` (the call's win over the definition's
    `sonnet low`), and every reviewer `subagent_type: gw-reviewer` (`.claude/agents/gw-reviewer.md`: `/code-review`
-   without MCP tools); a chunk that needs skills, web or MCP tools stays `general-purpose`. Both start at ~13-20k instead of the ~65-68k of `general-purpose` (retros 2026-11-11 and
-   `0.7.0`, 181 `opus` calls of `general-purpose` in one version). `subagent-cap.py` reminds it. With `sonnet` in `models.disabled`, the call's `model` names the next rung (the definition's `sonnet` is denied). Fixes from a
+   without MCP tools); a chunk that needs skills, web or MCP tools stays `general-purpose`. Both start with far less context than `general-purpose` (see the retros in `docs/records/`). `subagent-cap.py` reminds it. With `sonnet` in `models.disabled`, the call's `model` names the next rung (the definition's `sonnet` is denied). Fixes from a
    review go to `sonnet` too: the reviewer already closed the plan (where and what to change). The brief carries
    **pointers, not copies**: where the material is (the log row, the plan task, a doc, a commit, a file and
    function), never the pasted text. Template:
@@ -135,6 +134,7 @@ A read of more than ~200 lines, or a long output, in the main session is a chunk
   passes a short `/code-review` by a reviewer subagent as soon as the chunk returns, before the next chunk starts
   (commit it first, as `WIP:` if needed). The reviewer compares the diff with the contract (step 3); its fixes land
   before moving on. If the whole-branch review follows right away and is decided, the last block skips its own.
+- **`/code-review` is not wrapped in a reviewer subagent:** the command already runs its own agents; run it as is.
 - **Before the PR, only what matters:** fix what is serious or medium, and what the fix itself breaks; log the minor
   findings in the pending file (`pendingFile`, else `log`), not reviewed again in this PR (`/code-review --max-findings
   all` lists them), or every fix brings new findings and the PR never ends. Its fixes are dealt too (next rule); only a
