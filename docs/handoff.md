@@ -11,12 +11,13 @@
 | **Rama** | `claude/release-v0.1.0` (sesión local; reúne `ccr-c9ef964f-38192u` y `ccr-99b59083-p3cl8m`) |
 | **Fase / tarea** | 0.2 hecha (H1, H3, H4); de la 0.3, H7 y H8 hechos (revisión del bloque H8 cerrada); retro de H8 escrita |
 | **Último punto estable** | Retro de H8 aplicada; check en verde en local con LANG=C y es (199 tests); los tests de mensajes fijan `--lang` |
-| **Siguiente paso** | Publicar 0.3.0 en main (Q-69: a): `main` (flujo v0.10.1) ya fusionado; revisión hecha (3 leves a pending.md); retro escrita en `records/retro-2026-12-03-v0.3-subida-a-main.md` y presentada, esperando la decisión (P1 H10, P2 flujo) y Q-71 (commit de versión en este PR); falta reviewed.sh y PR. Antes de subir a main, la persona crea la lista local de nombres privados (`private-check.py --init-local`, aviso de doctor). H9 después en otra rama. Gart: Zeldris/galivelop-artifacts#10. H6 bloqueado por Zeldris/galivelop-evaluator#17. Presupuesto de compactaciones: 1 |
+| **Siguiente paso** | 0.3.0 lista para main (Q-69 a, Q-71 a): commit de versión hecho (pyproject, CHANGELOG, manifiesto y `published.json`), retro aprobada (H10 al roadmap). Falta reviewed.sh, push y PR; tras fusionar, la persona pone la etiqueta `v0.3.0` y crea la lista de nombres privados (`private-check.py --init-local`). Luego H9. H6 bloqueado por Zeldris/galivelop-evaluator#17; gart en Zeldris/galivelop-artifacts#10. Presupuesto de compactaciones: 1 |
 | **Check** | `python3 .claude/gw/scripts/md-links.py`, `python3 .claude/gw/scripts/agent-map.py`, `python3 .claude/gw/scripts/ci-local.py --validate`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 -m unittest discover -s tests -t .`: verde |
 
 ## Para la próxima publicación
 
-Desde la 0.1.0: esquemas y `validate_catalog` (H1), `fit` (H3), `recommend` (H4), manifiesto y exportación (H7) y `stt` con Whisper, todo en `[Unreleased]` del CHANGELOG
+Desde la 0.3.0: nada aún.
+
 
 ## Hecho (5 últimas)
 

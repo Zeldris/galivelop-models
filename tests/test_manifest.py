@@ -26,6 +26,9 @@ class TempCatalog(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name) / "catalog"
         shutil.copytree(CATALOG, self.root)
+        # no published versions in the copy: the tests that touch files see manifest.stale alone, not also
+        # manifest.published_changed for the version this repo has already published
+        dump(self.root / "published.json", {"kind": "gmod.published/0", "versions": {}})
         write_manifest(self.root, VERSION)
 
     def codes(self, version=VERSION):
@@ -142,8 +145,10 @@ class SchemaTest(TempCatalog):
         manifest = json.loads((self.root / "manifest.json").read_text(encoding="utf-8"))
         self.assertEqual(validate_document(manifest, "gmod.manifest/0"), [])
         published = json.loads((CATALOG / "published.json").read_text(encoding="utf-8"))
-        self.assertEqual(published, {"kind": "gmod.published/0", "versions": {}})
         self.assertEqual(validate_document(published, "gmod.published/0"), [])
+        # the version in pyproject.toml is registered with the digest of the repo's manifest (invariant 4)
+        repo_manifest = json.loads((CATALOG / "manifest.json").read_text(encoding="utf-8"))
+        self.assertEqual(published["versions"].get(VERSION), repo_manifest["digest"])
 
     def test_invalid_hash_is_rejected(self):
         doc = {"kind": "gmod.published/0", "versions": {"0.1.0": "sha256:xyz"}}

@@ -42,6 +42,8 @@ class TempRepo(unittest.TestCase):
         shutil.copytree(CATALOG, self.repo / "catalog")
         shutil.copy(ROOT / "pyproject.toml", self.repo / "pyproject.toml")
         self.catalog = self.repo / "catalog"
+        # no published versions in the copy: a test that edits a file sees manifest.stale alone
+        (self.catalog / "published.json").write_text('{"kind": "gmod.published/0", "versions": {}}\n', encoding="utf-8")
 
 
 class FitRuntimesTest(unittest.TestCase):
@@ -241,7 +243,7 @@ class ManifestTest(TempRepo):
         self.assertIn("licenses.json", err)
         code, out, err = run("manifest", *cat, "--lang", "es")
         self.assertEqual((code, err), (0, ""))
-        self.assertRegex(out, r"^Manifiesto escrito: \d+ archivos, versión 0\.1\.0, huella sha256:")
+        self.assertRegex(out, r"^Manifiesto escrito: \d+ archivos, versión \d+\.\d+\.\d+, huella sha256:")
         self.assertEqual(run("manifest", "--check", *cat)[0], 0)
 
     def test_json_problems_have_codes_and_params(self):
