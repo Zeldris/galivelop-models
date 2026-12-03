@@ -618,14 +618,18 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-69
 - Refs: H1
-- Status: open
+- Status: answered
 - Asked: 2026-12-03
 - Question: H6 sigue bloqueado (Zeldris/galivelop-evaluator#17 abierto, sin respuesta). ¿Qué hago ahora? a) publicar 0.3.0 en main; b) H9 primero; c) 0.2.0 y 0.3.0 por separado
 - Recommendation: a) Llevar a main lo hecho (0.2 y 0.3: H1, H3, H4, H7, H8, stt) como 0.3.0: merge-main.py (trae el flujo v0.10.1 de main), revisión del diff contra origin/main desde la última revisión de bloque, gw-opt-tokens y retro presentadas, reviewed.sh y PR; H9 después en otra rama. b) H9 antes y publicar 0.3.0 con él. c) Publicar 0.2.0 y 0.3.0 por separado (más trabajo, sin ganancia: nadie consume la 0.2)
+- Answer: a
+- Answered: 2026-12-03
 
 ## Q-70
 - Refs: H1
-- Status: open
+- Status: answered
 - Asked: 2026-12-03
 - Question: Q-42 dijo pedir a gart imports relativos. ¿Abro yo el issue en su repo (a) o se lo pasas tú (b)?
 - Recommendation: a) Abro yo un issue en el repo de gart (galivelop-artifacts) con la petición de imports relativos en su __init__.py, como #17 en GVE, y apunto el enlace en la bitácora. b) Se lo pasas tú
+- Answer: a
+- Answered: 2026-12-03
