@@ -9,9 +9,9 @@
 | Campo | Valor |
 |---|---|
 | **Rama** | `claude/h9-export` (sesión local, desde `main` en `3d2d130`) |
-| **Fase / tarea** | 0.3.0 publicada en `main` (PR #5, `3d2d130`); 0.4: H9 hecha y revisada en la rama; H10 hecha, sin revisión de bloque (Q-72: a); sin fusionar en `main` |
-| **Último punto estable** | H10 (barrido de `gmod/catalog.py`) sobre H9 revisada (`eb3dcc7`; 4 leves: 1 arreglado y 3 en pendientes); check en verde (241 tests) |
-| **Siguiente paso** | Revisión de bloque de H10; luego H9 y H10 a `main`. La persona: etiqueta `v0.3.0` sobre `3d2d130` y `private-check.py --init-local`. H6 bloqueado por Zeldris/galivelop-evaluator#17; gart en Zeldris/galivelop-artifacts#10. Presupuesto de compactaciones: 1 |
+| **Fase / tarea** | 0.3.0 publicada en `main` (PR #5, `3d2d130`); 0.4: H9 hecha y revisada en la rama; H10 hecha y revisada en la rama (Q-72: a); sin fusionar en `main` |
+| **Último punto estable** | H10 revisada (`7c6e411`, CI en verde, sin hallazgos) sobre H9 revisada (`eb3dcc7`); check en verde (241 tests) |
+| **Siguiente paso** | Decide la persona (Q-73): llevar H9 y H10 a `main` (tres fases) y con qué versión. La persona: etiqueta `v0.3.0` sobre `3d2d130` y `private-check.py --init-local`. H6 bloqueado por Zeldris/galivelop-evaluator#17; gart en Zeldris/galivelop-artifacts#10. Presupuesto de compactaciones: 1 |
 | **Check** | `python3 .claude/gw/scripts/md-links.py`, `python3 .claude/gw/scripts/agent-map.py`, `python3 .claude/gw/scripts/ci-local.py --validate`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 -m unittest discover -s tests -t .`: verde |
 
 ## Para la próxima publicación
