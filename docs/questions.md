@@ -615,3 +615,17 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: a) Desde aquí no se escribe en el portal (los otros repos solo se leen). H8 entrega: gmod page <destino>, que genera una página estática del catálogo: atlas.json (gmod.page/0: versión, digest del manifiesto, modelos con tareas, variantes, bytes y licencia, máquinas y licencias, todo con códigos y sin traducir) e index.html autocontenido con la tabla en es y en (selector de idioma, sin JS de fuera), solo stdlib. Además, docs/projects/Portal-Galivelop.md: la tarea del portal (llevar su borrador docs/records/pendiente-models/ficha.json a src/data/proyectos/galivelop-models.json con los textos es/gl/en, copiar la página generada a public/ y enlazarla, y repetir la copia en cada versión publicada). El gallego lo pone el portal. b) Solo la ficha en docs/projects/, sin página generada: el portal escribe a mano lo que quiera mostrar del catálogo
 - Answer: a
 - Answered: 2026-11-29
+
+## Q-69
+- Refs: H1
+- Status: open
+- Asked: 2026-12-03
+- Question: H6 sigue bloqueado (Zeldris/galivelop-evaluator#17 abierto, sin respuesta). ¿Qué hago ahora? a) publicar 0.3.0 en main; b) H9 primero; c) 0.2.0 y 0.3.0 por separado
+- Recommendation: a) Llevar a main lo hecho (0.2 y 0.3: H1, H3, H4, H7, H8, stt) como 0.3.0: merge-main.py (trae el flujo v0.10.1 de main), revisión del diff contra origin/main desde la última revisión de bloque, gw-opt-tokens y retro presentadas, reviewed.sh y PR; H9 después en otra rama. b) H9 antes y publicar 0.3.0 con él. c) Publicar 0.2.0 y 0.3.0 por separado (más trabajo, sin ganancia: nadie consume la 0.2)
+
+## Q-70
+- Refs: H1
+- Status: open
+- Asked: 2026-12-03
+- Question: Q-42 dijo pedir a gart imports relativos. ¿Abro yo el issue en su repo (a) o se lo pasas tú (b)?
+- Recommendation: a) Abro yo un issue en el repo de gart (galivelop-artifacts) con la petición de imports relativos en su __init__.py, como #17 en GVE, y apunto el enlace en la bitácora. b) Se lo pasas tú
