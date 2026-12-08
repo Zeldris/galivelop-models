@@ -1,4 +1,4 @@
-<!-- galivelop-workflow v0.10.1 -->
+<!-- galivelop-workflow v0.10.2 -->
 # gw-opt-tokens — notas del proyecto
 
 Las lee la skill `gw-opt-tokens` antes de proponer nada, y se actualizan cuando la persona aprueba un cambio. El flujo
@@ -27,6 +27,12 @@ las crea una vez; desde entonces son del proyecto.
 - Contratos de barrido: de `gart` (copia vendorizada) se mira la firma con `grep -n -A5 'def <nombre>' gart/*.py`; leer
   `gart/canon.py` casi entero costó 242k arrastrados. (Retro 0.3.1, P3.)
 
+- Sesión en la nube abierta en `/home/user` con otro repo adjunto (`galivelop-evaluator`): arranque fijo ~89k por
+  llamada frente a 14-23k desde el repo, dos `AGENTS.md`/`CLAUDE.md`, skills duplicadas y sin `.claude/settings.json`
+  (ni ganchos ni tope de compactación). Las sesiones de este proyecto se crean solo con `galivelop-models`, y los
+  conectores que no usa (Claude Docs) se desconectan en el cliente; `/context` dice cuánto pesa cada uno.
+  (gw-opt-tokens 2026-12-08, P1 y P2.)
+
 ## Ajustes en vigor
 
 - Ventana de compactación automática: `CLAUDE_CODE_AUTO_COMPACT_WINDOW` en `.claude/settings.json`.
@@ -42,3 +48,5 @@ las crea una vez; desde entonces son del proyecto.
   61.7k, arranque fijo ~22.8k/llamada (37 %), sin compactaciones ni subagentes.
 - 2026-12-03, H10 y antes de llevar la 0.3.1 a `main` (sesión `06a301ed`, desde el `/clear`): 35 llamadas, contexto
   medio 97k, arranque fijo ~14.3k/llamada (15 %), sin compactaciones; 3 subagentes, 1,1M de entrada.
+- 2026-12-08, actualización del flujo a 0.10.2 (sesión `00402383`, en la nube desde `/home/user`): 30 llamadas,
+  contexto medio 116k, arranque fijo ~89k/llamada (77 %), sin compactaciones ni subagentes.
