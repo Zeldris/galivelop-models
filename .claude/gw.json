@@ -600,5 +600,9 @@
     "snapshotStamp": "front/snapshots.version",
     "lfsThresholdKb": 200,
     "nodeCacheDays": 30
+  },
+  "gvsd": {
+    "enabled": true,
+    "installRef": "v0.1.0-a1"
   }
 }

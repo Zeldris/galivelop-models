@@ -22,11 +22,11 @@ Desde la 0.3.0: H9 (exportación sin copias a medias, códigos `export.*` traduc
 
 ## Hecho (5 últimas)
 
-1. 2026-12-08 — D-27 (persona): rama de trabajo → PR → rama de versión → PR → `main`; en `docs/ddd.md` y `AGENTS.md`.
-2. 2026-12-08 — Flujo 0.10.2 en `main` (PR #8, `24e4bc8`, con la confirmación de la persona y el CI en verde). `ccr-99b59083-p3cl8m` puesta al día con `main`: sus 12 commits de H1 eran versiones anteriores de lo que ya llevó la 0.3.0, así que el merge toma el árbol de `main`.
-3. 2026-12-08 — Flujo 0.10.1 → 0.10.2 en `claude/gw-update-0.10.2`: 111 archivos del flujo, `changelog.py` y `gvsd.py` nuevos (`gvsd` apagado), matcher del gancho `review-before-main` a `^mcp__.*github.*__|^Bash$` sin el antiguo duplicado, `AGENTS.md`/`CLAUDE.md` del proyecto conservados (la plantilla solo trae `branchCheck`, que ya estaba), marcas a v0.10.2.
-4. 2026-12-03 — H10: barrido de `gmod/catalog.py` (sin falsos problemas derivados, enteros sin `1.0`, `catalog.no_rule`, caché de esquemas, `load_catalog` sin segunda lectura).
-5. 2026-12-03 — H9: barrido de `gmod/export.py` (`export_catalog`/`ExportError`, copia todo o nada, `source.commit` con `-dirty`).
+1. 2026-12-08 — GVSDealer encendido (`gvsd.enabled: true`, `installRef` `v0.1.0-a1`): skills `gvsd-inbox` y `gvsd-send` instaladas, `models` ya registrado en `Zeldris/gvsd-data`, bandeja vacía. Cada contenedor necesita `gvsd` instalado y acceso de escritura a `Zeldris/gvsd-data`.
+2. 2026-12-08 — D-27 (persona): rama de trabajo → PR → rama de versión → PR → `main`; en `docs/ddd.md` y `AGENTS.md`.
+3. 2026-12-08 — Flujo 0.10.2 en `main` (PR #8, `24e4bc8`, con la confirmación de la persona y el CI en verde). `ccr-99b59083-p3cl8m` puesta al día con `main`: sus 12 commits de H1 eran versiones anteriores de lo que ya llevó la 0.3.0, así que el merge toma el árbol de `main`.
+4. 2026-12-08 — Flujo 0.10.1 → 0.10.2 en `claude/gw-update-0.10.2`: 111 archivos del flujo, `changelog.py` y `gvsd.py` nuevos (`gvsd` apagado), matcher del gancho `review-before-main` a `^mcp__.*github.*__|^Bash$` sin el antiguo duplicado, `AGENTS.md`/`CLAUDE.md` del proyecto conservados (la plantilla solo trae `branchCheck`, que ya estaba), marcas a v0.10.2.
+5. 2026-12-03 — H10: barrido de `gmod/catalog.py` (sin falsos problemas derivados, enteros sin `1.0`, `catalog.no_rule`, caché de esquemas, `load_catalog` sin segunda lectura).
 
 ## Pendiente
 
