@@ -1,0 +1,79 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "gmod.page/0",
+  "description": "Datos de la página del atlas (H8): solo códigos y números, sin textos traducidos.",
+  "type": "object",
+  "required": ["kind", "catalogVersion", "digest", "models", "machines", "licenses"],
+  "additionalProperties": false,
+  "properties": {
+    "kind": {"const": "gmod.page/0"},
+    "catalogVersion": {"type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+"},
+    "digest": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"},
+    "models": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "tasks", "variants"],
+        "additionalProperties": false,
+        "properties": {
+          "id": {"type": "string", "minLength": 1},
+          "tasks": {"type": "array", "items": {"type": "string", "minLength": 1}},
+          "base": {"type": "string", "minLength": 1},
+          "variants": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["id", "format", "quantization", "bytes", "license"],
+              "additionalProperties": false,
+              "properties": {
+                "id": {"type": "string", "minLength": 1},
+                "format": {"type": "string", "minLength": 1},
+                "quantization": {"type": "string", "minLength": 1},
+                "bytes": {"type": "integer", "minimum": 1},
+                "license": {"type": "string", "minLength": 1}
+              }
+            }
+          }
+        }
+      }
+    },
+    "machines": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "ramMiB", "gpus", "computeApis"],
+        "additionalProperties": false,
+        "properties": {
+          "id": {"type": "string", "minLength": 1},
+          "ramMiB": {"type": ["integer", "null"], "minimum": 0},
+          "gpus": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["integrated", "vramMiB", "sharedMemory"],
+              "additionalProperties": false,
+              "properties": {
+                "integrated": {"type": "boolean"},
+                "vramMiB": {"type": ["integer", "null"], "minimum": 0},
+                "sharedMemory": {"type": "boolean"}
+              }
+            }
+          },
+          "computeApis": {"type": "array", "items": {"type": "string", "minLength": 1}}
+        }
+      }
+    },
+    "licenses": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "uses"],
+        "additionalProperties": false,
+        "properties": {
+          "id": {"type": "string", "minLength": 1},
+          "uses": {"type": "array", "items": {"type": "string", "minLength": 1}}
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,480 @@
+"""H7: `python3 -m gmod.export` and the consumer's vendor check (docs/tasks/H7.md)."""
+import contextlib
+import importlib.util
+import io
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+from gmod import export as export_mod
+from gmod import write_manifest
+from gmod.catalog import validate_document
+from gmod.export import main, project_version
+
+ROOT = Path(__file__).resolve().parent.parent
+_spec = importlib.util.spec_from_file_location("check_vendor", ROOT / "tests" / "fixtures" / "consumer" / "check_vendor.py")
+check_vendor = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(check_vendor)
+VERSION = project_version(ROOT / "pyproject.toml")
+
+
+def run(argv, repo=ROOT):
+    err = io.StringIO()
+    with contextlib.redirect_stderr(err):
+        code = main(argv, repo)
+    return code, err.getvalue()
+
+
+class ExportTest(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.tmp = Path(tmp.name)
+        self.dest = self.tmp / "out"
+
+    def test_catalog_only(self):
+        self.assertEqual(run([str(self.dest)]), (0, ""))
+        self.assertEqual(check_vendor.check(self.dest), [])
+        vendor = json.loads((self.dest / "VENDOR.json").read_text(encoding="utf-8"))
+        self.assertEqual(validate_document(vendor, "gmod.vendor/0"), [])
+        self.assertEqual(vendor["version"], VERSION)
+        self.assertEqual(vendor["source"]["repo"], "galivelop-models")
+        self.assertIn("catalog/manifest.json", vendor["files"])
+        self.assertIn("catalog/licenses.json", vendor["files"])
+        self.assertFalse(any(k.startswith(("gmod/", "gart/")) for k in vendor["files"]))
+        self.assertFalse((self.dest / "catalog" / "published.json").exists())
+
+    def test_with_code(self):
+        self.assertEqual(run([str(self.dest), "--with-code"])[0], 0)
+        self.assertEqual(check_vendor.check(self.dest), [])
+        files = json.loads((self.dest / "VENDOR.json").read_text(encoding="utf-8"))["files"]
+        for rel in ("gmod/__init__.py", "gmod/manifest.py", "gmod/schemas/gmod.manifest.0.json", "gart/canon.py", "gart/VENDOR.json"):
+            self.assertIn(rel, files)
+        self.assertFalse(any("__pycache__" in k for k in files))
+        for rel in ("gmod/cli.py", "gmod/locales/es.json", "gmod/locales/en.json"):
+            self.assertIn(rel, files)
+            self.assertTrue((self.dest / rel).is_file())
+        self.assertEqual((self.dest / "gmod/locales/es.json").read_bytes(), (ROOT / "gmod/locales/es.json").read_bytes())
+
+    def test_catalog_parameter_is_the_one_exported(self):
+        repo = self.tmp / "r"
+        shutil.copytree(ROOT / "catalog", repo / "mycat")
+        shutil.copy(ROOT / "pyproject.toml", repo / "pyproject.toml")
+        write_manifest(repo / "mycat", VERSION)
+        (repo / "mycat" / "licenses.json").write_text("{}\n", encoding="utf-8")  # stale: invalid
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err):
+            code = main([str(self.dest)], ROOT, repo / "mycat")
+        self.assertEqual(code, 1)
+        self.assertIn("manifest.stale", err.getvalue())
+        self.assertFalse(self.dest.exists())
+
+    def test_check_names_edited_added_and_deleted_files(self):
+        run([str(self.dest)])
+        (self.dest / "catalog" / "licenses.json").write_text("{}\n", encoding="utf-8")
+        (self.dest / "catalog" / "extra.json").write_text("{}\n", encoding="utf-8")
+        (self.dest / "catalog" / "machines" / "gpu-12gb.json").unlink()
+        found = check_vendor.check(self.dest)
+        self.assertIn("catalog/licenses.json: changed", found)
+        self.assertIn("catalog/extra.json: not in VENDOR.json", found)
+        self.assertIn("catalog/machines/gpu-12gb.json: missing", found)
+
+    def test_check_detects_a_wrong_digest(self):
+        run([str(self.dest)])
+        path = self.dest / "VENDOR.json"
+        vendor = json.loads(path.read_text(encoding="utf-8"))
+        vendor["digest"] = "sha256:" + "0" * 64
+        path.write_text(json.dumps(vendor), encoding="utf-8")
+        self.assertEqual(check_vendor.check(self.dest), ["VENDOR.json: digest does not match catalog/manifest.json"])
+
+    def test_check_compares_the_files_with_the_manifest(self):
+        """An edited file with VENDOR.json rewritten to match still disagrees with catalog/manifest.json."""
+        run([str(self.dest)])
+        edited = self.dest / "catalog" / "licenses.json"
+        edited.write_text("{}\n", encoding="utf-8")
+        path = self.dest / "VENDOR.json"
+        vendor = json.loads(path.read_text(encoding="utf-8"))
+        vendor["files"]["catalog/licenses.json"] = check_vendor.file_hash(edited)
+        path.write_text(json.dumps(vendor), encoding="utf-8")
+        self.assertEqual(check_vendor.check(self.dest), ["catalog/licenses.json: does not match catalog/manifest.json"])
+
+    def test_check_reports_a_deleted_file_even_if_vendor_is_rewritten(self):
+        run([str(self.dest)])
+        (self.dest / "catalog" / "licenses.json").unlink()
+        path = self.dest / "VENDOR.json"
+        vendor = json.loads(path.read_text(encoding="utf-8"))
+        del vendor["files"]["catalog/licenses.json"]
+        path.write_text(json.dumps(vendor), encoding="utf-8")
+        self.assertEqual(check_vendor.check(self.dest), ["catalog/licenses.json: listed in catalog/manifest.json but missing"])
+
+    def test_check_reports_an_added_file_even_if_vendor_is_rewritten(self):
+        run([str(self.dest)])
+        extra = self.dest / "catalog" / "extra.json"
+        extra.write_text("{}\n", encoding="utf-8")
+        path = self.dest / "VENDOR.json"
+        vendor = json.loads(path.read_text(encoding="utf-8"))
+        vendor["files"]["catalog/extra.json"] = check_vendor.file_hash(extra)
+        path.write_text(json.dumps(vendor), encoding="utf-8")
+        self.assertEqual(check_vendor.check(self.dest), ["catalog/extra.json: not in catalog/manifest.json"])
+
+    def test_dest_not_empty(self):
+        self.dest.mkdir()
+        (self.dest / "keep.txt").write_text("x", encoding="utf-8")
+        code, err = run([str(self.dest)])
+        self.assertEqual(code, 2)
+        self.assertIn("export.dest_not_empty", err)
+        self.assertEqual([p.name for p in self.dest.iterdir()], ["keep.txt"])
+
+    def test_empty_dest_is_fine(self):
+        self.dest.mkdir()
+        self.assertEqual(run([str(self.dest)])[0], 0)
+
+    def test_stale_manifest_exports_nothing(self):
+        repo = self.tmp / "repo"
+        shutil.copytree(ROOT / "catalog", repo / "catalog")
+        shutil.copy(ROOT / "pyproject.toml", repo / "pyproject.toml")
+        write_manifest(repo / "catalog", VERSION)
+        (repo / "catalog" / "licenses.json").write_text("{}\n", encoding="utf-8")
+        code, err = run([str(self.dest)], repo)
+        self.assertEqual(code, 1)
+        self.assertIn("manifest.stale", err)
+        self.assertIn('"changed": ["licenses.json"]', err)
+        self.assertFalse(self.dest.exists())
+
+    @unittest.skipUnless(hasattr(os, "symlink"), "no symlinks")
+    def test_symlink_in_the_catalog_exports_nothing(self):
+        repo = self.tmp / "repo"
+        shutil.copytree(ROOT / "catalog", repo / "catalog")
+        shutil.copy(ROOT / "pyproject.toml", repo / "pyproject.toml")
+        write_manifest(repo / "catalog", VERSION)
+        outside = self.tmp / "outside.json"
+        outside.write_text("{}\n", encoding="utf-8")
+        try:
+            os.symlink(outside, repo / "catalog" / "linked.json")
+        except OSError:
+            self.skipTest("cannot create symlinks")
+        code, err = run([str(self.dest)], repo)
+        self.assertEqual(code, 1)
+        self.assertIn("manifest.symlink", err)
+        self.assertIn('{"path": "linked.json"}', err)
+        self.assertFalse(self.dest.exists())
+
+    def test_import_from_the_export_loads_the_exported_catalog(self):
+        self.assertEqual(run([str(self.dest), "--with-code"])[0], 0)
+        code = ("import gmod, sys; from pathlib import Path\n"
+                "assert Path(gmod.__file__).resolve().is_relative_to(Path(sys.argv[1]).resolve()), gmod.__file__\n"
+                "print(len(gmod.load_catalog(Path(sys.argv[1]) / 'catalog').models))")
+        out = subprocess.run([sys.executable, "-I", "-c", f"import sys; sys.path.insert(0, {str(self.dest)!r})\n" + code, str(self.dest)],
+                             capture_output=True, text=True, cwd=self.tmp)
+        self.assertEqual(out.returncode, 0, out.stderr)
+        self.assertEqual(out.stdout.strip(), "15")
+
+    def test_project_version_reads_the_project_table(self):
+        path = self.tmp / "pyproject.toml"
+        path.write_text('[tool.x]\nversion = "9.9.9"\n[project]\nname = "a"\nversion = "1.2.3"\n', encoding="utf-8")
+        self.assertEqual(project_version(path), "1.2.3")
+
+
+GIT_ENV = {**{k: v for k, v in os.environ.items() if not k.startswith("GIT_")},
+           "GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1"}
+
+
+def git(cwd, *args):
+    cmd = ["git", "-c", "user.name=t", "-c", "user.email=t", "-c", "commit.gpgsign=false", *args]
+    return subprocess.run(cmd, cwd=cwd, env=GIT_ENV, capture_output=True, text=True, check=True).stdout.strip()
+
+
+def make_repo(path):
+    """A minimal exportable repo (catalog with a fresh manifest and a pyproject.toml), without git."""
+    shutil.copytree(ROOT / "catalog", path / "catalog")
+    shutil.copy(ROOT / "pyproject.toml", path / "pyproject.toml")
+    write_manifest(path / "catalog", VERSION)
+    return path
+
+
+def failing_after(real, count, exc):
+    """`real` for the first `count` calls, then `exc`."""
+    calls = []
+
+    def side_effect(*args, **kwargs):
+        calls.append(args)
+        if len(calls) > count:
+            raise exc
+        return real(*args, **kwargs)
+    return side_effect
+
+
+class Base(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.tmp = Path(tmp.name).resolve()
+        self.dest = self.tmp / "out"
+
+    def failure(self, dest, repo=ROOT, **kwargs):
+        with self.assertRaises(export_mod.ExportError) as caught:
+            export_mod.export_catalog(dest, repo, **kwargs)
+        return caught.exception
+
+    def tree(self):
+        return sorted(p.relative_to(self.tmp).as_posix() for p in self.tmp.rglob("*"))
+
+    def assert_exports(self, dest):
+        self.assertEqual(run([str(dest)]), (0, ""))
+        self.assertEqual(check_vendor.check(Path(dest)), [])
+
+
+class CodesTest(Base):
+    def test_success_returns_none_and_prints_nothing(self):
+        out, err = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            self.assertIsNone(export_mod.export_catalog(self.dest, ROOT))
+        self.assertEqual((out.getvalue(), err.getvalue()), ("", ""))
+        self.assertEqual(check_vendor.check(self.dest), [])
+
+    def test_missing_pyproject_is_no_repo(self):
+        repo = self.tmp / "bare"
+        repo.mkdir()
+        error = self.failure(self.dest, repo)
+        self.assertEqual((error.code, error.params, error.status), ("export.no_repo", {"path": str(repo)}, 1))
+        self.assertEqual(run([str(self.dest)], repo), (1, f'export.no_repo {{"path": "{repo}"}}\n'))
+        self.assertFalse(self.dest.exists())
+
+    def test_unreadable_pyproject_is_no_repo(self):
+        repo = self.tmp / "bare"
+        (repo / "pyproject.toml").mkdir(parents=True)  # reading a directory raises OSError
+        self.assertEqual(self.failure(self.dest, repo).code, "export.no_repo")
+        (repo / "pyproject.toml").rmdir()
+        (repo / "pyproject.toml").write_bytes(b"[project]\n\xff\n")
+        error = self.failure(self.dest, repo)
+        self.assertEqual((error.code, error.params), ("export.no_repo", {"path": str(repo)}))
+
+    def test_pyproject_without_version_is_no_version(self):
+        repo = self.tmp / "bare"
+        repo.mkdir()
+        path = repo / "pyproject.toml"
+        path.write_text('[project]\nname = "a"\n', encoding="utf-8")
+        error = self.failure(self.dest, repo)
+        self.assertEqual((error.code, error.params, error.status), ("export.no_version", {"path": str(path)}, 1))
+        self.assertEqual(run([str(self.dest)], repo), (1, f'export.no_version {{"path": "{path}"}}\n'))
+
+    def test_project_version_accepts_a_trailing_comment(self):
+        path = self.tmp / "pyproject.toml"
+        path.write_text('[project]\nversion = "1.2.3"  # note "x"\n', encoding="utf-8")
+        self.assertEqual(export_mod.project_version(path), "1.2.3")
+        path.write_text('[project]\nversion = "1.2.3" junk\n', encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "export.no_version"):
+            export_mod.project_version(path)
+
+    def test_full_dest_and_file_dest_are_dest_not_empty(self):
+        self.dest.mkdir()
+        (self.dest / "keep.txt").write_text("x", encoding="utf-8")
+        for dest in (self.dest, self.dest / "keep.txt"):
+            error = self.failure(dest)
+            self.assertEqual((error.code, error.params, error.status), ("export.dest_not_empty", {"dest": str(dest)}, 2))
+        self.assertEqual(self.tree(), ["out", "out/keep.txt"])
+
+    @unittest.skipUnless(hasattr(os, "symlink"), "no symlinks")
+    def test_broken_symlink_dest_is_dest_not_empty(self):
+        os.symlink(self.tmp / "nowhere", self.dest)
+        self.assertEqual(self.failure(self.dest).code, "export.dest_not_empty")
+        self.assertEqual(self.tree(), ["out"])
+
+    def test_catalog_problems_are_carried_with_status_1(self):
+        repo = make_repo(self.tmp / "repo")
+        (repo / "catalog" / "licenses.json").write_text("{}\n", encoding="utf-8")
+        error = self.failure(self.dest, repo)
+        self.assertIn("manifest.stale", [p.code for p in error.problems])
+        self.assertEqual((error.code, error.status), (None, 1))
+
+    def test_vendor_invalid_leaves_nothing(self):
+        found = [("/version", "schema.pattern", {"pattern": "x"})]
+        with mock.patch("gmod.export.validate_document", return_value=found):
+            error = self.failure(self.dest)
+            code, err = run([str(self.dest)])
+        self.assertEqual((error.code, error.status), ("export.vendor_invalid", 1))
+        self.assertEqual(error.params, {"errors": [["/version", "schema.pattern", {"pattern": "x"}]]})
+        self.assertEqual(code, 1)
+        self.assertTrue(err.startswith('export.vendor_invalid {"errors": [["/version"'), err)
+        self.assertEqual(self.tree(), [])
+        self.assert_exports(self.dest)
+
+
+class NoHalfCopyTest(Base):
+    def break_copy(self, dest, exc=OSError("disk full")):
+        return mock.patch.object(Path, "write_bytes", autospec=True,
+                                 side_effect=failing_after(Path.write_bytes, 3, exc))
+
+    def test_oserror_with_missing_dest_leaves_nothing_and_retry_works(self):
+        dest = self.tmp / "a" / "b" / "out"
+        with self.break_copy(dest):
+            error = self.failure(dest)
+        self.assertEqual((error.code, error.params, error.status),
+                         ("export.copy_failed", {"dest": str(dest), "error": "disk full"}, 1))
+        self.assertEqual(self.tree(), [])
+        self.assert_exports(dest)
+        self.assertEqual(sorted(p.name for p in dest.parent.iterdir()), ["out"])
+
+    def test_oserror_with_empty_dest_leaves_it_empty_and_retry_works(self):
+        self.dest.mkdir()
+        with self.break_copy(self.dest):
+            code, err = run([str(self.dest)])
+        self.assertEqual(code, 1)
+        self.assertEqual(err, f'export.copy_failed {{"dest": "{self.dest}", "error": "disk full"}}\n')
+        self.assertEqual(self.tree(), ["out"])
+        self.assert_exports(self.dest)
+        self.assertEqual(sorted(p.name for p in self.dest.iterdir()), ["VENDOR.json", "catalog"])
+
+    def test_oserror_reading_a_source_is_copy_failed(self):
+        with mock.patch.object(Path, "read_bytes", side_effect=PermissionError("denied")):
+            error = self.failure(self.dest)
+        self.assertEqual((error.code, error.params["error"]), ("export.copy_failed", "denied"))
+        self.assertEqual(self.tree(), [])
+
+    def test_interrupted_copy_leaves_nothing(self):
+        for existing in (False, True):
+            with self.subTest(existing=existing):
+                if existing:
+                    self.dest.mkdir()
+                with self.break_copy(self.dest, KeyboardInterrupt()), self.assertRaises(KeyboardInterrupt):
+                    export_mod.export_catalog(self.dest, ROOT)
+                self.assertEqual(self.tree(), ["out"] if existing else [])
+
+    def test_failed_or_interrupted_move_into_an_empty_dest_takes_back_what_moved(self):
+        self.dest.mkdir()
+        moved = []
+
+        def rename(src, dst):
+            moved.append(Path(dst).name)
+            if len(moved) == 3:  # VENDOR.json, the last of catalog, gart, gmod and itself, is still to come
+                raise KeyboardInterrupt
+            os.replace(src, dst)
+
+        with mock.patch("os.rename", side_effect=rename), self.assertRaises(KeyboardInterrupt):
+            export_mod.export_catalog(self.dest, ROOT, with_code=True)
+        self.assertEqual(self.tree(), ["out"])
+        with mock.patch("os.rename", side_effect=failing_after(os.rename, 3, OSError("no move"))):
+            error = self.failure(self.dest, with_code=True)
+        self.assertEqual((error.code, error.params["error"]), ("export.copy_failed", "no move"))
+        self.assertEqual(self.tree(), ["out"])
+
+    def test_vendor_json_is_moved_last(self):
+        self.dest.mkdir()
+        moved = []
+
+        def rename(src, dst):
+            moved.append(Path(dst).name)
+            os.replace(src, dst)
+
+        with mock.patch("os.rename", side_effect=rename):
+            export_mod.export_catalog(self.dest, ROOT, with_code=True)
+        self.assertEqual(moved, ["catalog", "gart", "gmod", "VENDOR.json"])
+        self.assertEqual(check_vendor.check(self.dest), [])
+
+    def test_interrupted_rename_of_a_new_dest_leaves_nothing(self):
+        def rename(src, dst):
+            os.replace(src, dst)
+            raise KeyboardInterrupt
+
+        with mock.patch("os.rename", side_effect=rename), self.assertRaises(KeyboardInterrupt):
+            export_mod.export_catalog(self.dest, ROOT)
+        self.assertEqual(self.tree(), [])
+
+    def check_inside(self, arg, real):
+        """`arg` names the empty directory `real`: it is filled, not replaced, and a failure leaves it empty."""
+        before = real.stat().st_ino
+        with self.break_copy(real):
+            self.assertEqual(self.failure(arg).code, "export.copy_failed")
+        self.assertEqual(list(real.iterdir()), [])
+        export_mod.export_catalog(arg, ROOT)
+        self.assertEqual(real.stat().st_ino, before)
+        self.assertEqual(sorted(p.name for p in real.iterdir()), ["VENDOR.json", "catalog"])
+        self.assertEqual(check_vendor.check(real), [])
+
+    def test_dot_dest(self):
+        self.dest.mkdir()
+        self.addCleanup(os.chdir, os.getcwd())
+        os.chdir(self.dest)
+        self.check_inside(".", self.dest)
+
+    @unittest.skipUnless(hasattr(os, "symlink"), "no symlinks")
+    def test_symlink_to_an_empty_dir(self):
+        self.dest.mkdir()
+        link = self.tmp / "link"
+        os.symlink(self.dest, link)
+        self.check_inside(link, self.dest)
+        self.assertTrue(link.is_symlink())
+
+    @unittest.skipUnless(os.name == "posix", "POSIX permissions")
+    def test_new_dest_follows_the_umask(self):
+        old = os.umask(0o027)
+        self.addCleanup(os.umask, old)
+        export_mod.export_catalog(self.dest, ROOT)
+        self.assertEqual(self.dest.stat().st_mode & 0o777, 0o750)
+
+
+@unittest.skipUnless(shutil.which("git"), "no git")
+class SourceCommitTest(Base):
+    def setUp(self):
+        super().setUp()
+        self.repo = make_repo(self.tmp / "repo")
+
+    def init(self, root):
+        git(root, "init", "-q")
+        git(root, "add", "-A")
+        git(root, "commit", "-q", "-m", "x")
+        return git(root, "rev-parse", "--short", "HEAD")
+
+    def commit_of(self, dest, repo=None):
+        export_mod.export_catalog(dest, repo or self.repo)
+        return json.loads((dest / "VENDOR.json").read_text(encoding="utf-8"))["source"]["commit"]
+
+    def test_clean_tree_and_dest_inside_the_repo(self):
+        head = self.init(self.repo)
+        self.assertEqual(self.commit_of(self.dest), head)
+        self.assertEqual(self.commit_of(self.repo / "vendored"), head)
+
+    def test_untracked_file_marks_dirty(self):
+        head = self.init(self.repo)
+        git(self.repo, "config", "status.showUntrackedFiles", "no")
+        (self.repo / "new.txt").write_text("x", encoding="utf-8")
+        self.assertEqual(self.commit_of(self.dest), head + "-dirty")
+
+    def test_modified_file_marks_dirty(self):
+        head = self.init(self.repo)
+        with open(self.repo / "pyproject.toml", "a", encoding="utf-8") as fh:
+            fh.write("# edited\n")
+        self.assertEqual(self.commit_of(self.dest), head + "-dirty")
+
+    def test_without_git_is_unknown(self):
+        with mock.patch.dict("os.environ", {"GIT_CEILING_DIRECTORIES": str(self.tmp)}):
+            self.assertEqual(self.commit_of(self.dest), "unknown")
+        with mock.patch("gmod.export.subprocess.run", side_effect=FileNotFoundError("git")):
+            self.assertEqual(self.commit_of(self.tmp / "out2"), "unknown")
+
+    def test_repo_inside_another_repo_is_unknown(self):
+        self.init(self.tmp)
+        self.assertEqual(self.commit_of(self.dest), "unknown")
+
+    def test_failing_status_is_unknown(self):
+        self.init(self.repo)
+        (self.repo / ".git" / "index").write_bytes(b"broken")
+        self.assertEqual(self.commit_of(self.dest), "unknown")
+
+    def test_git_variables_of_a_hook_do_not_pick_another_repo(self):
+        head = self.init(self.repo)
+        other = make_repo(self.tmp / "other")
+        (other / "more.txt").write_text("x", encoding="utf-8")
+        self.init(other)
+        with mock.patch.dict("os.environ", {"GIT_DIR": str(other / ".git"), "GIT_WORK_TREE": str(other)}):
+            self.assertEqual(self.commit_of(self.dest), head)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -4,9 +4,11 @@ Datos del catálogo, migrados en H2 desde los cuatro consumidores. Solo JSON; lo
 
 ## Qué hay
 
-- `licenses.json`: licencias (`apache-2.0`, `llama-3.1-community`, `unconfirmed`).
-- `models/<model-id>.json`: 13 modelos, una variante cada uno (formato, cuantización, origen, archivos, licencia, runtimes).
+- `licenses.json`: licencias (`apache-2.0`, `llama-3.1-community`, `mit`, `unconfirmed`).
+- `models/<model-id>.json`: 15 modelos, una variante cada uno (formato, cuantización, origen, archivos, licencia, runtimes).
 - `machines/<id>.json`: 2 máquinas, `steam-deck` y `gpu-12gb`.
+- `memory-rules.json`: reglas de memoria por motor para `fit` (H3, a mano, D-5).
+- `manifest.json` y `published.json` (H7): la huella sha256 de cada archivo y la global (`gmod.manifest/0`, se regenera con `write_manifest`) y el registro de versiones publicadas con su huella (`gmod.published/0`, solo altas).
 
 ## Forma
 
@@ -15,6 +17,8 @@ La forma (claves en inglés, camelCase, bytes enteros, memoria en MiB, listas or
 ## De dónde sale cada dato
 
 Todo sale de `docs/records/diferencias-catalogos-2026-11-27.md`: la tabla de modelos y máquinas (secciones 1 y 2) y lo resuelto con red (sección 5, que manda sobre la 1). La sección 6 de ese archivo resume la migración. Cada modelo y máquina cita en `provenance` el consumidor, la ruta y el commit leídos.
+
+Los dos Whisper (`stt`, Q-43) no vienen de un consumidor: salen de la búsqueda de `docs/records/stt-candidatos-2026-11-27.md`, que citan en `provenance`.
 
 ## Qué no está aquí
 

@@ -1,4 +1,4 @@
-<!-- galivelop-workflow v0.9.1 -->
+<!-- galivelop-workflow v0.10.2 -->
 # Bitácora (traspaso)
 
 > Léela entera al empezar cualquier sesión. Lo que no está subido no existe: commit + push en cada punto estable,
@@ -8,23 +8,25 @@
 
 | Campo | Valor |
 |---|---|
-| **Rama** | `ccr-99b59083-p3cl8m` (desde `main` tras el PR #3) |
-| **Fase / tarea** | 0.2, H1 hecho (Q-40: a): `gart/` vendorizado en `7d26869`, esquemas `gmod.*/0` y `validate_catalog` |
-| **Último punto estable** | H1 segundo trozo: `gmod/schemas/`, `gmod/catalog.py` y `tests/test_catalog_schema.py`; `catalog/` valida sin tocar datos. Antes, primer trozo: `gart/` (copia sin editar de `7d26869`, `gart/VENDOR.json` escrito a mano: sin tag ni kit gart-H11) con test de sha256 y smoke test; el invariante 12 cubre también `gart/` |
-| **Siguiente paso** | H3: `fit` con la tabla de reglas de memoria a mano (D-5, D-21, D-22). H1 cerrado (Q-42: a, petición de imports relativos a gart en `docs/records/peticion-gart-2026-11-29.md`) |
+| **Rama** | `ccr-99b59083-p3cl8m` (al día con `main` en `24e4bc8`; sus 12 commits de H1 ya estaban en `main` desde la 0.3.0) |
+| **Fase / tarea** | Flujo 0.10.2 en `main` (PR #8); siguiente, H11 |
+| **Último punto estable** | PR #8 fusionado en `main` (`24e4bc8`, squash, CI en verde); `ccr-99b59083-p3cl8m` trae `main` por merge con el árbol de `main` (más `records/peticion-gart-2026-11-29.md`); check en verde |
+| **Siguiente paso** | H11 (barrido de `gmod/cli.py`, roadmap) en `ccr-99b59083-p3cl8m`. La persona: etiquetas `v0.3.0` sobre `3d2d130` y `v0.3.1` sobre `a741104`, y `private-check.py --init-local`. H6 bloqueado por Zeldris/galivelop-evaluator#17; gart en Zeldris/galivelop-artifacts#10 |
 | **Check** | `python3 .claude/gw/scripts/md-links.py`, `python3 .claude/gw/scripts/agent-map.py`, `python3 .claude/gw/scripts/ci-local.py --validate`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 -m unittest discover -s tests -t .`: verde |
 
 ## Para la próxima publicación
 
-0.1.0 publicada en `main`; desde entonces, solo un test (sin entrada en el CHANGELOG)
+Desde la 0.3.0: H9 (exportación sin copias a medias, códigos `export.*` traducidos, `-dirty` en `VENDOR.json`) y H10
+(validación del catálogo: sin problemas derivados, `catalog.float`, `catalog.no_rule`, params nuevos de
+`catalog.variant_id`, esquemas con lectura estricta y caché, `load_catalog` con una sola lectura).
 
 ## Hecho (5 últimas)
 
-1. 2026-11-28 — H1, revisión del bloque: esquemas como datos del paquete (`gmod/schemas/`), params de gart en los códigos reutilizados y base de LoRA sin ciclos.
-2. 2026-11-28 — H1: esquemas, `validate_catalog` y tests; el catálogo de H2 valida.
-3. 2026-11-28 — H1: `gart/` vendorizado en la raíz (sibling de `gmod/`, imports absolutos intactos), `VENDOR.json` y tests.
-4. 2026-11-27 — Tag `v0.1.0` comprobado en el remoto, sobre `b6fe0e8`.
-5. 2026-11-27 — Invariante 12: el test del esqueleto rechaza importaciones dinámicas en `gmod`.
+1. 2026-12-08 — Flujo 0.10.2 en `main` (PR #8, `24e4bc8`, con la confirmación de la persona y el CI en verde). `ccr-99b59083-p3cl8m` puesta al día con `main`: sus 12 commits de H1 eran versiones anteriores de lo que ya llevó la 0.3.0, así que el merge toma el árbol de `main`.
+2. 2026-12-08 — Flujo 0.10.1 → 0.10.2 en `claude/gw-update-0.10.2`: 111 archivos del flujo, `changelog.py` y `gvsd.py` nuevos (`gvsd` apagado), matcher del gancho `review-before-main` a `^mcp__.*github.*__|^Bash$` sin el antiguo duplicado, `AGENTS.md`/`CLAUDE.md` del proyecto conservados (la plantilla solo trae `branchCheck`, que ya estaba), marcas a v0.10.2.
+3. 2026-12-03 — H10: barrido de `gmod/catalog.py` (sin falsos problemas derivados, enteros sin `1.0`, `catalog.no_rule`, caché de esquemas, `load_catalog` sin segunda lectura).
+4. 2026-12-03 — H9: barrido de `gmod/export.py` (`export_catalog`/`ExportError`, copia todo o nada, `source.commit` con `-dirty`).
+5. 2026-12-03 — 0.3.0 en `main` (PR #5, `3d2d130`): H1, H3, H4, H7, H8 y `stt`; `published.json` con la huella de la 0.3.0; retro aprobada (H10 a la 0.4).
 
 ## Pendiente
 

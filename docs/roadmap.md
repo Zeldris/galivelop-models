@@ -57,9 +57,9 @@ Lo que no depende del validador de `gart`: el esqueleto, los datos del catálogo
 
 | Id | Tarea | Estado |
 |---|---|---|
-| H1 | Esquemas `gmod.model/0` y `gmod.machine/0`, con ejemplos válidos e inválidos; valida el catálogo de H2 | hecho (Q-40: a, `gart` vendorizado a mano en `7d26869`; esquemas en `gmod/schemas/`, `gmod.validate_catalog`) |
-| H3 | `fit` con la tabla de reglas de memoria a mano (D-5, D-21, D-22) | pendiente (tras H1) |
-| H4 | `recommend` con filtro por tarea y por licencia (D-13) | pendiente (tras H3) |
+| H1 | Esquemas `gmod.model/0` y `gmod.machine/0`, con ejemplos válidos e inválidos; valida el catálogo de H2 | hecho (`0.3.0`, `3d2d130`; Q-40: a, `gart` vendorizado a mano en `7d26869`; esquemas en `gmod/schemas/`, `gmod.validate_catalog`) |
+| H3 | `fit` con la tabla de reglas de memoria a mano (D-5, D-21, D-22) | hecho (`0.3.0`, `3d2d130`) |
+| H4 | `recommend` con filtro por tarea y por licencia (D-13) | hecho (`0.3.0`, `3d2d130`; `gmod.recommend`, `gmod.load_catalog`) |
 
 ## `0.3` «Exportación, CLI y portal»
 
@@ -67,8 +67,8 @@ La primera versión que puede vendorizar un consumidor.
 
 | Id | Tarea | Estado |
 |---|---|---|
-| H7 | Manifiesto sha256 y exportación vendorizada (D-2) | pendiente (tras H1) |
-| H8 | Textos es/en, CLI `gmod` y página para el portal (D-15) | pendiente (tras H4 y H7) |
+| H7 | Manifiesto sha256 y exportación vendorizada (D-2, D-26) | hecho (`0.3.0`, `3d2d130`; `gmod.manifest`, `python3 -m gmod.export`) |
+| H8 | Textos es/en, CLI `gmod` y página para el portal (D-15) | hecho (`0.3.0`, `3d2d130`; [spec](tasks/H8.md), `gmod` y `gmod page`) |
 
 ## `0.4` «Medidas de GVE»
 
@@ -77,6 +77,9 @@ Rompe los esquemas (paso a `/1`), así que sube la menor.
 | Id | Tarea | Estado |
 |---|---|---|
 | H6 | Ingesta de `gmod.measurement`, informe de desviación con umbral (D-5) y paso de todos los tipos a `/1` | esperando la versión de GVE con variante, máquina y motor (D-19) |
+| H9 | Barrido de `gmod/export.py`: problemas por `t()` (`export.dest_not_empty`, `export.vendor_invalid`), copia en un hermano temporal y renombrado, códigos `export.no_*` en vez de traceback, `-dirty` y `--show-toplevel` en `VENDOR.json` (retro H8, P3) | hecho (`0.3.1`) |
+| H10 | Barrido de `gmod/catalog.py`: `_read` sin falsos `catalog.missing_machine`/`catalog.unknown_base`, una sola forma de params en `catalog.variant_id`, esquemas con `gart.canon.loads_strict` y caché, float en bytes/MiB/layers, `catalog.no_rule` por motor sin regla, `load_catalog` sin segunda lectura (retro 0.3.0, P1) | hecho (`0.3.1`) |
+| H11 | Barrido de `gmod/cli.py`: «— MiB» sin dato, `fit.no_rule` con `{value}`, solo los `ValueError` `recommend.*`, `DEFAULT_CATALOG` y raíz del repo, `--json` sin textos en stderr, `page.write_page` sin destino a medias, idioma no admitido con código propio, `_version` ante un `pyproject.toml` ilegible, `errors` de `export.vendor_invalid` traducidos y `gmod manifest --publish` (retro 0.3.1, P1 y P2) | pendiente |
 
 ## Después
 

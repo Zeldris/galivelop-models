@@ -7,9 +7,13 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
+from gart.canon import CanonError
 from gart.schema import check_schema
-from gmod.catalog import SCHEMA_FILES, SCHEMAS_DIR, validate_catalog, validate_file
+from gmod import i18n
+from gmod.catalog import (SCHEMA_FILES, SCHEMAS_DIR, load_schema, validate_catalog, validate_document,
+                          validate_file)
 
 ROOT = Path(__file__).resolve().parent.parent
 FIXTURES = ROOT / "tests" / "fixtures" / "schemas"
@@ -42,6 +46,11 @@ INVALID = {
     "machine-vram-float": [("/gpus/0/vramMiB", "type")],
     "machine-ram-in-gb": [("", "required"), ("/ramGB", "additionalProperties")],
     "machine-api-unknown": [("/computeApis/2", "enum")],
+    # H3: memory rules and sharedMemory
+    "memory-rules-no-field": [("/rules/0", "required")],
+    "memory-rules-factor-low": [("/rules/0/weightsFactorPermille", "minimum")],
+    "memory-rules-float": [("/rules/0/overheadMiB", "type")],
+    "machine-no-shared-memory": [("/gpus/0", "required")],
     "model-wrong-kind": [("/kind", "catalog.kind")],
 }
 
@@ -89,17 +98,32 @@ class ExamplesTest(unittest.TestCase):
         self.assertEqual(validate_file(FIXTURES / "valid" / "machine-steam-deck.json"), [])
 
 
-class CatalogTest(unittest.TestCase):
+class CatalogCase(unittest.TestCase):
+    """A small valid catalog in a temporary directory."""
+
     def setUp(self):
         self.tmp = Path(tempfile.mkdtemp())
         self.addCleanup(shutil.rmtree, self.tmp, True)
         for sub in ("models", "machines"):
             (self.tmp / sub).mkdir()
         shutil.copy(ROOT / "catalog" / "licenses.json", self.tmp / "licenses.json")
+        shutil.copy(ROOT / "catalog" / "memory-rules.json", self.tmp / "memory-rules.json")
         shutil.copy(ROOT / "catalog" / "machines" / "steam-deck.json", self.tmp / "machines")
         shutil.copy(FIXTURES / "valid" / "model-ollama.json", self.tmp / "models" / "llama3.1-8b-instruct.json")
         shutil.copy(FIXTURES / "valid" / "model-lora.json", self.tmp / "models" / "llama3.1-8b-lora.json")
 
+    def edit(self, rel, change):
+        path = self.tmp / rel
+        doc = json.loads(path.read_text(encoding="utf-8"))
+        change(doc)
+        path.write_text(json.dumps(doc), encoding="utf-8")
+        return doc
+
+    def problems(self):
+        return [(p.file, p.pointer, p.code, p.params) for p in validate_catalog(self.tmp)]
+
+
+class CatalogTest(CatalogCase):
     def test_lora_base_cannot_be_itself(self):
         path = self.tmp / "models" / "llama3.1-8b-lora.json"
         shutil.copy(FIXTURES / "invalid" / "model-lora-base-self.json", path)
@@ -146,7 +170,7 @@ class CatalogTest(unittest.TestCase):
     def test_unknown_license(self):
         path = self.tmp / "models" / "llama3.1-8b-instruct.json"
         doc = json.loads(path.read_text(encoding="utf-8"))
-        doc["variants"][0]["license"] = "mit"
+        doc["variants"][0]["license"] = "no-such-license"
         path.write_text(json.dumps(doc), encoding="utf-8")
         got = [(p.file, p.pointer, p.code) for p in validate_catalog(self.tmp)]
         self.assertIn(("models/llama3.1-8b-instruct.json", "/variants/0/license", "catalog.unknown_license"), got)
@@ -155,6 +179,26 @@ class CatalogTest(unittest.TestCase):
         shutil.copy(FIXTURES / "valid" / "model-ollama.json", self.tmp / "models" / "llama3.1-8b-lora.json")
         codes = [(p.file, p.code) for p in validate_catalog(self.tmp)]
         self.assertIn(("models/llama3.1-8b-lora.json", "catalog.duplicate"), codes)
+
+    def test_memory_rules_must_exist(self):
+        (self.tmp / "memory-rules.json").unlink()
+        self.assertEqual([(p.file, p.code) for p in validate_catalog(self.tmp)], [("memory-rules.json", "catalog.missing")])
+
+    def test_duplicate_memory_rule_runtime(self):
+        path = self.tmp / "memory-rules.json"
+        doc = json.loads(path.read_text(encoding="utf-8"))
+        doc["rules"].append(doc["rules"][0])
+        path.write_text(json.dumps(doc), encoding="utf-8")
+        got = [(p.file, p.pointer, p.code, p.params) for p in validate_catalog(self.tmp)]
+        self.assertEqual(got, [("memory-rules.json", f"/rules/{len(doc['rules']) - 1}/runtime", "catalog.duplicate", {"id": "ollama"})])
+
+    def test_repeated_item_in_a_rule_list(self):
+        path = self.tmp / "memory-rules.json"
+        doc = json.loads(path.read_text(encoding="utf-8"))
+        doc["rules"][0]["formats"] = ["gguf", "gguf"]
+        path.write_text(json.dumps(doc), encoding="utf-8")
+        got = [(p.pointer, p.code) for p in validate_catalog(self.tmp)]
+        self.assertEqual(got, [("/rules/0/formats/1", "catalog.duplicate")])
 
     def test_steam_deck_must_exist(self):
         (self.tmp / "machines" / "steam-deck.json").unlink()
@@ -165,6 +209,120 @@ class CatalogTest(unittest.TestCase):
         got = validate_catalog(self.tmp)
         self.assertEqual(got[0].file, "machines/steam-deck.json")
         self.assertTrue(got[0].code.startswith("canon."), got[0])
+
+
+class DerivedProblemsTest(CatalogCase):
+    """H10: a document that does not validate gives its own problems and none derived elsewhere."""
+
+    def test_invalid_machine_is_present(self):
+        self.edit("machines/steam-deck.json", lambda d: d.pop("ramMiB"))
+        own = ("", "required", {"name": "ramMiB"})
+        self.assertEqual(self.problems(), [("machines/steam-deck.json", *own)])
+        (self.tmp / "machines" / "steam-deck.json").rename(self.tmp / "machines" / "other.json")  # present by id
+        self.assertEqual(self.problems(), [("machines/other.json", *own)])
+
+    def test_unreadable_machine_is_present_by_file_name(self):
+        (self.tmp / "machines" / "steam-deck.json").write_text("{", encoding="utf-8")
+        got = self.problems()
+        self.assertEqual([g[:3] for g in got], [("machines/steam-deck.json", "", "canon.syntax")])
+        self.assertEqual(list(got[0][3]), ["reason"])
+
+    def test_invalid_base_is_present_by_id(self):
+        # the invalid base has a `base` of its own: neither unknown_base nor base_chain for it
+        self.edit("models/llama3.1-8b-instruct.json", lambda d: (d.pop("name"), d.update(base="x")))
+        (self.tmp / "models" / "llama3.1-8b-instruct.json").rename(self.tmp / "models" / "renamed.json")
+        self.assertEqual(self.problems(), [("models/renamed.json", "", "required", {"name": "name"})])
+
+    def test_unreadable_base_is_present_by_file_name(self):
+        (self.tmp / "models" / "llama3.1-8b-instruct.json").write_text("{", encoding="utf-8")
+        self.assertEqual([g[:3] for g in self.problems()], [("models/llama3.1-8b-instruct.json", "", "canon.syntax")])
+
+
+class VariantIdTest(CatalogCase):
+    def test_one_params_shape_for_both_branches(self):
+        rel = "models/llama3.1-8b-instruct.json"
+        want = "llama3.1-8b-instruct:gguf-q4_k_m"
+        for found in ("other:gguf-q4_k_m", "llama3.1-8b-instruct:gguf-q8_0"):
+            with self.subTest(found=found):
+                self.edit(rel, lambda d: d["variants"][0].update(id=found))
+                params = {"expected": want, "found": found}
+                self.assertEqual(self.problems(), [(rel, "/variants/0/id", "catalog.variant_id", params)])
+                (problem,) = validate_file(self.tmp / rel)
+                self.assertEqual(tuple(problem), ("llama3.1-8b-instruct.json", "/variants/0/id", "catalog.variant_id", params))
+
+    def test_texts_use_both_params(self):
+        for lang in ("es", "en"):
+            text = i18n.t("catalog.variant_id", lang, expected="EXPECTED", found="FOUND")
+            self.assertIn("EXPECTED", text, lang)
+            self.assertIn("FOUND", text, lang)
+
+
+class FloatTest(CatalogCase):
+    """H10, invariant 10: `gart` takes 1.0 for an integer; gmod does not."""
+
+    def test_floats_are_rejected_with_their_pointer(self):
+        rel = "models/llama3.1-8b-instruct.json"
+
+        def change(d):
+            v = d["variants"][0]
+            v["bytes"] = float(v["bytes"])
+            v["layers"]["other"] = float(v["layers"]["other"])
+
+        doc = self.edit(rel, change)
+        v = doc["variants"][0]
+        want = [("/variants/0/bytes", "catalog.float", {"found": v["bytes"]}),
+                ("/variants/0/layers/other", "catalog.float", {"found": 13897.0})]
+        self.assertEqual(validate_document(doc, "gmod.model/0"), want)
+        self.assertEqual([tuple(p) for p in validate_file(self.tmp / rel)],
+                         [("llama3.1-8b-instruct.json", *w) for w in want])
+        # the LoRA still finds its base, which does not validate
+        self.assertEqual(self.problems(), [(rel, *w) for w in want])
+
+    def test_float_in_a_machine_and_texts(self):
+        rel = "machines/steam-deck.json"
+        doc = self.edit(rel, lambda d: d.update(ramMiB=1024.0))
+        self.assertIsInstance(doc["ramMiB"], float)
+        self.assertEqual(self.problems(), [(rel, "/ramMiB", "catalog.float", {"found": 1024.0})])
+        for lang in ("es", "en"):
+            self.assertIn("1024.0", i18n.t("catalog.float", lang, found=1024.0), lang)
+
+
+class NoRuleTest(CatalogCase):
+    def test_runtime_without_memory_rule(self):
+        rel = "models/llama3.1-8b-instruct.json"
+        self.edit(rel, lambda d: d["variants"][0]["runtimes"].append({"id": "no-engine", "minVersion": "1.0.0"}))
+        want = (rel, "/variants/0/runtimes/1/id", "catalog.no_rule", {"runtime": "no-engine"})
+        self.assertEqual(self.problems(), [want])
+        self.assertEqual(validate_file(self.tmp / rel), [])  # no cross-file checks
+        for lang in ("es", "en"):
+            self.assertIn("no-engine", i18n.t("catalog.no_rule", lang, runtime="no-engine"), lang)
+        self.edit("memory-rules.json", lambda d: d.pop("rules"))
+        self.assertEqual(self.problems(), [("memory-rules.json", "", "required", {"name": "rules"})])
+        (self.tmp / "memory-rules.json").unlink()
+        self.assertEqual(self.problems(), [("memory-rules.json", "", "catalog.missing", {})])
+
+
+class SchemaLoadTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.tmp, True)
+        self.path = self.tmp / SCHEMA_FILES["gmod.licenses/0"]
+
+    def test_duplicate_key_in_a_schema_fails(self):
+        self.path.write_text('{"type": "object", "type": "array"}', encoding="utf-8")
+        with self.assertRaises(CanonError) as cm:
+            load_schema("gmod.licenses/0", self.tmp)
+        self.assertEqual(cm.exception.code, "canon.duplicate_key")
+
+    def test_cached_by_path(self):
+        self.path.write_text('{"type": "object", "properties": {}}', encoding="utf-8")
+        with mock.patch("gmod.catalog.check_schema", wraps=check_schema) as checked:
+            first = load_schema("gmod.licenses/0", self.tmp)
+            self.path.unlink()  # a second read would fail
+            first["properties"]["added"] = False  # the caller's copy, not the cache
+            first["type"] = "array"
+            self.assertEqual(load_schema("gmod.licenses/0", str(self.tmp)), {"type": "object", "properties": {}})
+        self.assertEqual(checked.call_count, 1)
 
 
 if __name__ == "__main__":
