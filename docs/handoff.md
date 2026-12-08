@@ -22,7 +22,7 @@ Desde la 0.3.0: H9 (exportación sin copias a medias, códigos `export.*` traduc
 
 ## Hecho (5 últimas)
 
-1. 2026-12-08 — GVSDealer encendido (`gvsd.enabled: true`, `installRef` `v0.1.0-a1`): skills `gvsd-inbox` y `gvsd-send` instaladas, `models` ya registrado en `Zeldris/gvsd-data`, bandeja vacía. Cada contenedor necesita `gvsd` instalado y acceso de escritura a `Zeldris/gvsd-data`.
+1. 2026-12-08 — GVSDealer encendido (`gvsd.enabled: true`, `installRef` `v0.1.0-a1`): skills `gvsd-inbox` y `gvsd-send` instaladas, `models` ya registrado en `Zeldris/gvsd-data`, bandeja vacía. Sin script de preparación en el entorno (la persona lo rechazó el 2026-12-08), cada sesión que use gvsd: `python3 -m pip install "git+https://github.com/Zeldris/galivelop-shared-dealer@v0.1.0-a1"` (el gancho de inicio da la orden si falta) y `Zeldris/gvsd-data` con escritura (`add_repo` con `push`).
 2. 2026-12-08 — D-27 (persona): rama de trabajo → PR → rama de versión → PR → `main`; en `docs/ddd.md` y `AGENTS.md`.
 3. 2026-12-08 — Flujo 0.10.2 en `main` (PR #8, `24e4bc8`, con la confirmación de la persona y el CI en verde). `ccr-99b59083-p3cl8m` puesta al día con `main`: sus 12 commits de H1 eran versiones anteriores de lo que ya llevó la 0.3.0, así que el merge toma el árbol de `main`.
 4. 2026-12-08 — Flujo 0.10.1 → 0.10.2 en `claude/gw-update-0.10.2`: 111 archivos del flujo, `changelog.py` y `gvsd.py` nuevos (`gvsd` apagado), matcher del gancho `review-before-main` a `^mcp__.*github.*__|^Bash$` sin el antiguo duplicado, `AGENTS.md`/`CLAUDE.md` del proyecto conservados (la plantilla solo trae `branchCheck`, que ya estaba), marcas a v0.10.2.
