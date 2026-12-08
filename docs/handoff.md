@@ -10,8 +10,8 @@
 |---|---|
 | **Rama** | `claude/gw-update-0.10.2` (desde `main` en `a741104`, con 0.3.1 ya fusionada) |
 | **Fase / tarea** | Flujo Galivelop-workflow 0.10.1 → 0.10.2: aplicado, falta revisión, retro y PR |
-| **Último punto estable** | Actualización del flujo aplicada; doctor sin FAIL, `apply.py --check` en 0; check en verde |
-| **Siguiente paso** | Tres fases de `AGENTS.md` para el PR del flujo 0.10.2 (revisión de lo fusionado a mano, gw-opt-tokens y retro presentadas, `reviewed.sh`) y PR a `main`; después, H11 (en la rama de H1, `ccr-99b59083-p3cl8m`, quedan 12 commits sin fusionar). La persona: etiquetas `v0.3.0` sobre `3d2d130` y `v0.3.1` sobre `a741104`, y `private-check.py --init-local`. H6 bloqueado por Zeldris/galivelop-evaluator#17; gart en Zeldris/galivelop-artifacts#10 |
+| **Último punto estable** | `5198ef3` con CI en verde; gw-opt-tokens aprobado (P1, P2 en notas); retro `records/retro-2026-12-08-gw-update-0.10.2.md` presentada, pendiente de la persona |
+| **Siguiente paso** | Decisión de la persona sobre la retro del flujo 0.10.2 → `**Estado:**`, `reviewed.sh` (sesión fuera del repo: marca y CI se comprueban a mano) y PR a `main`; después, H11 (en la rama de H1, `ccr-99b59083-p3cl8m`, quedan 12 commits sin fusionar). La persona: etiquetas `v0.3.0` sobre `3d2d130` y `v0.3.1` sobre `a741104`, y `private-check.py --init-local`. H6 bloqueado por Zeldris/galivelop-evaluator#17; gart en Zeldris/galivelop-artifacts#10 |
 | **Check** | `python3 .claude/gw/scripts/md-links.py`, `python3 .claude/gw/scripts/agent-map.py`, `python3 .claude/gw/scripts/ci-local.py --validate`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 -m unittest discover -s tests -t .`: verde |
 
 ## Para la próxima publicación
