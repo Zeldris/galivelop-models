@@ -233,3 +233,4 @@ Resueltas en F-1 (`docs/questions.md`, rondas 1 a 3) e integradas en el texto de
 - **D-24 (Q-24):** un origen `hf` fija la revisión a un commit, nunca `main`.
 - **D-25 (Q-25):** el tag de Ollama es solo un origen (con su digest); la cuantización real se apunta en la variante.
 - **D-26 (Q-59 a Q-63):** una sola versión, la del paquete; manifiesto `gmod.manifest/0` con sha256 por archivo y huella global; invariante 4 con `catalog/published.json`; exportación `python3 -m gmod.export` con `VENDOR.json` (`gmod.vendor/0`); sin `gmod.catalog/0`.
+- **D-27 (persona, 2026-12-08):** flujo de ramas: rama de trabajo → PR → rama de versión → PR → `main`. Cada tarea va en su rama y entra por PR en la rama de la versión; la versión entra en `main` por PR, tras las tres fases.
