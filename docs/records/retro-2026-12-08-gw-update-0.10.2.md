@@ -1,6 +1,6 @@
 # Retro — actualización del flujo 0.10.1 → 0.10.2 (2026-12-08)
 
-**Estado:** pendiente de la persona
+**Estado:** aprobada (2026-12-08): P1 aplicada en `.claude/gw/gw-opt-tokens.md`; P2 a P5 aprobadas para Galivelop-workflow.
 
 Rama `claude/gw-update-0.10.2`, commit `5198ef3` (CI en verde). Sesión en la nube, 30 llamadas, contexto medio 116k,
 arranque fijo ~89k por llamada (77 %). Sin desviaciones de alcance (`task.py deviations` vacío). No cierra bloque ni
