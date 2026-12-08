@@ -11,7 +11,7 @@
 | **Rama** | `ccr-99b59083-p3cl8m` (al día con `main` en `24e4bc8`; sus 12 commits de H1 ya estaban en `main` desde la 0.3.0) |
 | **Fase / tarea** | Flujo 0.10.2 en `main` (PR #8); siguiente, H11 |
 | **Último punto estable** | PR #8 fusionado en `main` (`24e4bc8`, squash, CI en verde); `ccr-99b59083-p3cl8m` trae `main` por merge con el árbol de `main` (más `records/peticion-gart-2026-11-29.md`); check en verde |
-| **Siguiente paso** | H11 (barrido de `gmod/cli.py`, versión `0.4`) con el flujo de D-27: rama de trabajo → PR → rama de la `0.4` → PR → `main`; falta crear la rama de la `0.4` (nombre propuesto `claude/release-v0.4.0`, como `claude/release-v0.1.0`, pendiente de la persona). La persona: etiquetas `v0.3.0` sobre `3d2d130` y `v0.3.1` sobre `a741104`, y `private-check.py --init-local`. H6 bloqueado por Zeldris/galivelop-evaluator#17; gart en Zeldris/galivelop-artifacts#10 |
+| **Siguiente paso** | H11 (barrido de `gmod/cli.py`, versión `0.4`) con el flujo de D-27: rama de trabajo → PR → rama de la `0.4` → PR → `main`; rama de la versión `claude/release-v0.4.0` creada desde `main` (`24e4bc8`); la rama de trabajo es `ccr-99b59083-p3cl8m` y su PR va a `claude/release-v0.4.0`. La persona: etiquetas `v0.3.0` sobre `3d2d130` y `v0.3.1` sobre `a741104`, y `private-check.py --init-local`. H6 bloqueado por Zeldris/galivelop-evaluator#17; gart en Zeldris/galivelop-artifacts#10 |
 | **Check** | `python3 .claude/gw/scripts/md-links.py`, `python3 .claude/gw/scripts/agent-map.py`, `python3 .claude/gw/scripts/ci-local.py --validate`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 -m unittest discover -s tests -t .`: verde |
 
 ## Para la próxima publicación
