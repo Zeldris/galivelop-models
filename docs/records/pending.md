@@ -3,6 +3,7 @@
 Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en este archivo.
 
 ## Pendiente
+- Agente en local (con `gh` autenticado; el proxy de la nube no deja escribir ajustes del repo): temas del repo en GitHub, `gh repo edit Zeldris/galivelop-models --add-topic local-ai,llm,model-catalog,python`; comprobar con `gh repo view Zeldris/galivelop-models --json repositoryTopics` y quitar esta línea
 - H5, prueba real (la persona): `python3 -c "import gmod, json; print(json.dumps(gmod.detect_hardware().to_dict()))"` en un Windows con GPU NVIDIA o AMD (la Steam Deck LCD ya pasó el 2026-11-28)
 - H5: las APU de AMD se reconocen por id (Deck LCD 163f, OLED 1435) o por VRAM de 2 GiB o menos; una APU con más reserva en la BIOS saldría como discreta (leve, revisar con la prueba real)
 - Q-42: a: pedido a galivelop-artifacts (Zeldris/galivelop-artifacts#10) que el `__init__.py` de `gart` use imports relativos; cuando llegue, la siguiente copia va a `gmod/_vendor/gart` sin editarla
