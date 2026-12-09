@@ -9,9 +9,9 @@
       "others": []
     },
     "public": {
-      "primary": "es",
+      "primary": "en",
       "others": [
-        "en"
+        "es"
       ]
     },
     "ui": [

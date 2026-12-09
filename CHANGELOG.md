@@ -1,7 +1,8 @@
 # Changelog
 
-Formato de [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y versiones [semver](https://semver.org/lang/es/);
-la regla y las tareas de cada versión, en el [roadmap](docs/roadmap.md).
+Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions: [semver](https://semver.org/). The rule
+and the tasks of each version are in the [roadmap](docs/roadmap.md) (in Spanish). Entries up to 0.3.1 are in Spanish;
+new entries are written in English.
 
 ## [Unreleased]
 
