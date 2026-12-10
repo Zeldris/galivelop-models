@@ -1,7 +1,8 @@
 # Changelog
 
-Formato de [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y versiones [semver](https://semver.org/lang/es/);
-la regla y las tareas de cada versión, en el [roadmap](docs/roadmap.md).
+Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions: [semver](https://semver.org/). The rule
+and the tasks of each version are in the [roadmap](docs/roadmap.md) (in Spanish). Entries up to 0.3.1 are in Spanish;
+new entries are written in English.
 
 ## [Unreleased]
 
@@ -9,19 +10,19 @@ la regla y las tareas de cada versión, en el [roadmap](docs/roadmap.md).
 
 ### Added
 
-- `gmod manifest --publish` (H11): escribe el manifiesto y apunta la versión con su huella en `catalog/published.json`; no escribe nada si el catálogo no valida, hay enlaces simbólicos o la versión ya está con otra huella.
+- `gmod manifest --publish` (H11): writes the manifest and records the version with its digest in `catalog/published.json`; writes nothing if the catalog does not validate, there are symbolic links or the version already has another digest.
 
 ### Changed
 
-- Con `--json`, los errores de la CLI salen como lista de problemas en stdout, sin texto en stderr (H11).
-- El catálogo por defecto es el del árbol de fuentes o, tras instalar el paquete, `./catalog`; `cli.no_catalog` pide `--catalog` (H11).
-- `--lang` con un idioma no admitido sale con `cli.unknown_lang` (H11).
-- `gmod page` escribe todo o nada y conserva la carpeta de destino (H11).
+- With `--json`, CLI errors come out as a list of problems on stdout, with no text on stderr (H11).
+- The default catalog is the one in the source tree or, once the package is installed, `./catalog`; `cli.no_catalog` asks for `--catalog` (H11).
+- `--lang` with an unsupported language fails with `cli.unknown_lang` (H11).
+- `gmod page` writes everything or nothing and keeps the destination folder (H11).
 
 ### Fixed
 
-- Un dato que falta ya no sale como «— MiB»; `fit.no_rule` dice qué formato o cuantización falta (H11).
-- Un `pyproject.toml` ilegible, un destino de `gmod page` que es `.` o un enlace simbólico y un error de esquema con `--json` ya no acaban en traza (H11).
+- Missing data no longer shows as "— MiB"; `fit.no_rule` says which format or quantization is missing (H11).
+- An unreadable `pyproject.toml`, a `gmod page` destination that is `.` or a symbolic link, and a schema error with `--json` no longer end in a traceback (H11).
 
 ## [0.3.1] - 2026-12-03
 
