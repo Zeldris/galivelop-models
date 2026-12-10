@@ -7,6 +7,8 @@ from __future__ import annotations
 
 import html
 import json
+import os
+import shutil
 from pathlib import Path
 
 from gmod.catalog import Catalog, validate_document
@@ -125,10 +127,43 @@ def render_html(page: dict, es: dict, en: dict) -> str:
 
 
 def write_page(dest: Path, page: dict) -> None:
-    """Write `atlas.json` and `index.html` into `dest` (created if missing); the document is validated first."""
+    """Write `atlas.json` and `index.html` into `dest` (created if missing); all or nothing: the document is validated
+    and both files composed first, written into a sibling temporary and renamed at the end."""
     errors = validate_document(page, PAGE_KIND)
     if errors:
         raise ValueError("page.invalid", {"errors": errors})
-    dest.mkdir(parents=True, exist_ok=True)
-    (dest / "atlas.json").write_text(json.dumps(page, indent=2, sort_keys=True, ensure_ascii=False) + "\n", encoding="utf-8")
-    (dest / "index.html").write_text(render_html(page, page_texts("es"), page_texts("en")), encoding="utf-8")
+    atlas = json.dumps(page, indent=2, sort_keys=True, ensure_ascii=False) + "\n"
+    index = render_html(page, page_texts("es"), page_texts("en"))
+    dest = Path(dest)
+    inside = dest.is_dir()
+    parents = [] if inside else [p for p in dest.parents if not p.exists()]  # to be created, the deepest first
+    tmp = (dest if inside else dest.parent) / f".gmod-page-{os.urandom(8).hex()}"
+    names = ["atlas.json", "index.html"]
+    renaming = done = False
+    try:
+        if not inside:
+            dest.parent.mkdir(parents=True, exist_ok=True)
+        tmp.mkdir()  # not `tempfile.mkdtemp`: the permissions follow the umask
+        (tmp / "atlas.json").write_text(atlas, encoding="utf-8")
+        (tmp / "index.html").write_text(index, encoding="utf-8")
+        if inside:  # an existing empty directory stays (mode and owner); the files move into it
+            for name in names:
+                os.rename(tmp / name, dest / name)
+            tmp.rmdir()
+        else:
+            renaming = True
+            os.rename(tmp, dest)
+        done = True
+    finally:
+        if not done:
+            if renaming and not os.path.lexists(tmp):
+                shutil.rmtree(dest, ignore_errors=True)
+            for name in names:
+                if inside and not os.path.lexists(tmp / name):
+                    (dest / name).unlink(missing_ok=True)
+            shutil.rmtree(tmp, ignore_errors=True)
+            for parent in parents:
+                try:
+                    parent.rmdir()
+                except OSError:
+                    pass
