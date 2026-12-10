@@ -66,7 +66,8 @@ Cada sesión puede correr en un contenedor temporal: **lo que no está subido no
 
 ## Mensajes de commit
 
-- Primera línea: qué cambia, en el idioma del proyecto, con los ids de las tareas tocadas. Con `commitFormat: "conventional"`
+- Primera línea: qué cambia, **en inglés** (lo público de GitHub va en inglés: README, CHANGELOG, commits, títulos y
+  descripciones de PR y notas de release; lo interno, en español), con los ids de las tareas tocadas. Con `commitFormat: "conventional"`
   (`.claude/gw.json`), `tipo(id): …`; con `commitRefs: true`, un trailer `Refs: <id>` en el último párrafo, antes de
   `Siguiente:`; lo comprueba `commit-msg`.
 - Cuerpo: qué se hizo, qué queda de esa tarea si no está cerrada, y estado del check.
@@ -83,6 +84,7 @@ Cada sesión puede correr en un contenedor temporal: **lo que no está subido no
 ## Ramas y `main`
 
 - Se trabaja en la rama que indique la bitácora (o la que asigne la sesión, que se apunta en la bitácora nada más empezar).
+- **Ramas (D-27):** rama de trabajo → PR → rama de versión → PR → `main`. Las tres fases de abajo van en el PR de la versión.
 - **Cada sesión, su propia rama**: dos sesiones a la vez nunca suben a la misma rama. Si la rama de la bitácora ya la usa otra
   sesión, crea `claude/<tema>` desde ella y escribe solo en tu parte de la bitácora. Lo tuyo vuelve por `git merge` antes de ir
   a `main`.
