@@ -6,6 +6,24 @@ new entries are written in English.
 
 ## [Unreleased]
 
+## [0.3.2] - 2026-12-03
+
+### Added
+
+- `gmod manifest --publish` (H11): writes the manifest and records the version with its digest in `catalog/published.json`; writes nothing if the catalog does not validate, there are symbolic links or the version already has another digest.
+
+### Changed
+
+- With `--json`, CLI errors come out as a list of problems on stdout, with no text on stderr (H11).
+- The default catalog is the one in the source tree or, once the package is installed, `./catalog`; `cli.no_catalog` asks for `--catalog` (H11).
+- `--lang` with an unsupported language fails with `cli.unknown_lang` (H11).
+- `gmod page` writes everything or nothing and keeps the destination folder (H11).
+
+### Fixed
+
+- Missing data no longer shows as "— MiB"; `fit.no_rule` says which format or quantization is missing (H11).
+- An unreadable `pyproject.toml`, a `gmod page` destination that is `.` or a symbolic link, and a schema error with `--json` no longer end in a traceback (H11).
+
 ## [0.3.1] - 2026-12-03
 
 ### Changed

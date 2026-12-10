@@ -165,9 +165,10 @@ Todos son provisionales (`/0`) hasta H6; en H6 pasan a `/1`.
   - `gmod fit <variant> [--machine <id>]` (sin `--machine`, con el hardware detectado)
   - `gmod recommend <task> [--machine <id>] [--license-use <uso>]`
   - `gmod ingest <informe-gve>`
-  - `gmod manifest`
+  - `gmod manifest [--check | --publish]` (`--publish` escribe el manifiesto y apunta la versión con su huella en `catalog/published.json`)
   - `gmod list`
   - `gmod show <id>`
+  - el catálogo por defecto es el `catalog/` del árbol de fuentes (con su `pyproject.toml` al lado) y, si no, `./catalog`; `--catalog <dir>` manda sobre los dos
 
 **Fuera:**
 - descargar modelos: lo sigue haciendo cada consumidor, y el atlas solo da el origen y las huellas;
