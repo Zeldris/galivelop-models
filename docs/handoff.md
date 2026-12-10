@@ -11,7 +11,7 @@
 | **Rama** | `claude/release-v0.4.0` (versión `0.4`; cada tarea en su rama, con PR a esta) |
 | **Fase / tarea** | Lo público en inglés y D-27 hacia `main`; H12 (`docs/tasks/H12.md`) sin empezar |
 | **Último punto estable** | PR #9 fusionado en `claude/release-v0.4.0` (`4864ee9`) con el CI en verde |
-| **Siguiente paso** | La persona decide la retro `records/retro-2026-12-10-english-first.md`; luego marca de revisión y PR de `claude/release-v0.4.0` a `main` (sin fusionar sin su confirmación); después, H12. La persona: `private-check.py --init-local`. H6 bloqueado por Zeldris/galivelop-evaluator#17; gart en Zeldris/galivelop-artifacts#10. Presupuesto de compactaciones: 1 |
+| **Siguiente paso** | PR de `claude/release-v0.4.0` a `main`: fusionar solo con la confirmación de la persona y el CI en verde; después, H12 en su rama con PR a la rama de la `0.4`. La persona: `private-check.py --init-local`. H6 bloqueado por Zeldris/galivelop-evaluator#17; gart en Zeldris/galivelop-artifacts#10. Presupuesto de compactaciones: 1 |
 | **Check** | `python3 .claude/gw/scripts/md-links.py`, `python3 .claude/gw/scripts/agent-map.py`, `python3 .claude/gw/scripts/ci-local.py --validate`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 -m unittest discover -s tests -t .`: verde |
 
 ## Para la próxima publicación

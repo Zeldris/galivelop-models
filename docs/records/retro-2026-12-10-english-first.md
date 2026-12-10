@@ -1,6 +1,6 @@
 # Retro: 0.3.2 en `main` y lo público en inglés (2026-12-10, sesión `e684899f`)
 
-**Estado:** pendiente
+**Estado:** aprobada y aplicada (P1: las cuatro ramas borradas el 2026-12-10); W1 a W3 aplazadas al flujo
 
 Gasto (`measure.py`, hasta el PR #9): 29 llamadas, contexto medio 81k (techo 110k), arranque fijo ~24.7k/llamada
 (30 %), sin compactaciones ni subagentes. Sin propuesta de ahorro: ningún resultado pasó de 2,6k tokens.
