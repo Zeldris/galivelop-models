@@ -1,4 +1,4 @@
-<!-- galivelop-workflow v0.10.1 -->
+<!-- galivelop-workflow v0.10.2 -->
 # gw-opt-tokens — notas del proyecto
 
 Las lee la skill `gw-opt-tokens` antes de proponer nada, y se actualizan cuando la persona aprueba un cambio. El flujo
@@ -29,6 +29,12 @@ las crea una vez; desde entonces son del proyecto.
 - Una tarea nueva que crea una retro entra en el roadmap con su `docs/tasks/<id>.md` en el mismo commit, o lo
   escribe un subagente: escribir el de H11 en la sesión principal costó 6 llamadas y ~250k arrastrados. (H11, Q-75.)
 
+- Sesión en la nube abierta en `/home/user` con otro repo adjunto (`galivelop-evaluator`): arranque fijo ~89k por
+  llamada frente a 14-23k desde el repo, dos `AGENTS.md`/`CLAUDE.md`, skills duplicadas y sin `.claude/settings.json`
+  (ni ganchos ni tope de compactación). Las sesiones de este proyecto se crean solo con `galivelop-models`, y los
+  conectores que no usa (Claude Docs) se desconectan en el cliente; `/context` dice cuánto pesa cada uno.
+  (gw-opt-tokens 2026-12-08, P1 y P2.)
+
 ## Ajustes en vigor
 
 - Ventana de compactación automática: `CLAUDE_CODE_AUTO_COMPACT_WINDOW` en `.claude/settings.json`.
@@ -46,3 +52,5 @@ las crea una vez; desde entonces son del proyecto.
   medio 97k, arranque fijo ~14.3k/llamada (15 %), sin compactaciones; 3 subagentes, 1,1M de entrada.
 - 2026-12-03, H11 entera (sesión `6940d688`): 32 llamadas, contexto medio 77k (techo 100k), arranque fijo
   ~27.3k/llamada (35 %), sin compactaciones; 4 subagentes, 69 llamadas, 3,3M de entrada.
+- 2026-12-08, actualización del flujo a 0.10.2 (sesión `00402383`, en la nube desde `/home/user`): 30 llamadas,
+  contexto medio 116k, arranque fijo ~89k/llamada (77 %), sin compactaciones ni subagentes.
