@@ -8,23 +8,23 @@
 
 | Campo | Valor |
 |---|---|
-| **Rama** | `claude/h11-cli` (sesión local, desde `main` en `a741104`) |
-| **Fase / tarea** | 0.3.2 (H11) en el PR #7, con main (flujo 0.10.2, #8) ya fusionado en la rama; la persona confirmó subirla como 0.3.2 |
-| **Último punto estable** | 0.3.1 fusionada en `main` con la confirmación de la persona y el CI en verde; check en verde (260 tests) |
-| **Siguiente paso** | Fusionar el PR #7 con squash (`gh pr merge 7 --squash`, título «Versión 0.3.2: barrido de la CLI y gmod manifest --publish (H11) (#7)»), etiqueta `v0.3.2` sobre el commit de la fusión y bitácora al día; después, H12 (`docs/tasks/H12.md`). El gancho de `main` no encontraba `gh` (está en `~/.local/bin`, fuera del PATH de Claude Code): la persona aprobó poner el PATH en `.claude/settings.local.json`, que se aplica al reabrir la sesión. La persona: `private-check.py --init-local`. H6 bloqueado por Zeldris/galivelop-evaluator#17; gart en Zeldris/galivelop-artifacts#10. Presupuesto de compactaciones: 1 |
+| **Rama** | `claude/release-v0.4.0` (versión `0.4`; cada tarea en su rama, con PR a esta) |
+| **Fase / tarea** | Lo público en inglés y D-27 hacia `main`; H12 (`docs/tasks/H12.md`) sin empezar |
+| **Último punto estable** | PR #9 fusionado en `claude/release-v0.4.0` (`4864ee9`) con el CI en verde |
+| **Siguiente paso** | PR de `claude/release-v0.4.0` a `main`: fusionar solo con la confirmación de la persona y el CI en verde; después, H12 en su rama con PR a la rama de la `0.4`. La persona: `private-check.py --init-local`. H6 bloqueado por Zeldris/galivelop-evaluator#17; gart en Zeldris/galivelop-artifacts#10. Presupuesto de compactaciones: 1 |
 | **Check** | `python3 .claude/gw/scripts/md-links.py`, `python3 .claude/gw/scripts/agent-map.py`, `python3 .claude/gw/scripts/ci-local.py --validate`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 -m unittest discover -s tests -t .`: verde |
 
 ## Para la próxima publicación
 
-0.3.2: H11 (CHANGELOG al día, `published.json` con la 0.3.2 vía `gmod manifest --publish`).
+Nada desde la 0.3.2.
 
 ## Hecho (5 últimas)
 
-1. 2026-12-03 — H11: barrido de `gmod/cli.py` (sin «— MiB» sin dato, `fit.no_rule` por `missing`, solo `recommend.*`, `--json` sin textos en stderr, `default_catalog()`, `write_page` todo o nada, `cli.unknown_lang`, `cli.pyproject_unreadable`, `errors` traducidos, `manifest --publish`).
-2. 2026-12-08 — Flujo 0.10.1 → 0.10.2 en `claude/gw-update-0.10.2`: 111 archivos del flujo, `changelog.py` y `gvsd.py` nuevos (`gvsd` apagado), matcher del gancho `review-before-main` a `^mcp__.*github.*__|^Bash$` sin el antiguo duplicado, `AGENTS.md`/`CLAUDE.md` del proyecto conservados (la plantilla solo trae `branchCheck`, que ya estaba), marcas a v0.10.2.
-3. 2026-12-03 — 0.3.1 en `main` (PR #6, `a741104`): H9 y H10; retro aprobada (H11 a la 0.4).
-4. 2026-12-03 — H10: barrido de `gmod/catalog.py` (sin falsos problemas derivados, enteros sin `1.0`, `catalog.no_rule`, caché de esquemas, `load_catalog` sin segunda lectura).
-5. 2026-12-03 — H9: barrido de `gmod/export.py` (`export_catalog`/`ExportError`, copia todo o nada, `source.commit` con `-dirty`).
+1. 2026-12-10 — 0.3.2 en `main` (PR #7, `eb18da0`), etiqueta `v0.3.2`; temas del repo en GitHub; entrada 0.3.2 del `CHANGELOG` en inglés.
+2. 2026-12-09 — Lo público de GitHub, en inglés (persona): `README.md` en inglés con `README.es.md` enlazado, cabecera del `CHANGELOG` en inglés (entradas hasta la 0.3.1 se quedan en español; las nuevas, en inglés), `languages.public.primary: "en"`, regla de `AGENTS.md`: commits, PR y notas de release en inglés (el trailer sigue siendo `Siguiente:`); Lo interno (`docs/`, bitácora, `GLOSSARY.md`, `catalog/README.md`) sigue en español.
+3. 2026-12-08 — GVSDealer encendido (`gvsd.enabled: true`, `installRef` `v0.1.0-a1`): skills `gvsd-inbox` y `gvsd-send` instaladas, `models` ya registrado en `Zeldris/gvsd-data`, bandeja vacía. Sin script de preparación en el entorno (la persona lo rechazó el 2026-12-08), cada sesión que use gvsd: `python3 -m pip install "git+https://github.com/Zeldris/galivelop-shared-dealer@v0.1.0-a1"` (el gancho de inicio da la orden si falta) y `Zeldris/gvsd-data` con escritura (`add_repo` con `push`).
+4. 2026-12-08 — D-27 (persona): rama de trabajo → PR → rama de versión → PR → `main`; en `docs/ddd.md` y `AGENTS.md`.
+5. 2026-12-03 — H11: barrido de `gmod/cli.py` (sin «— MiB» sin dato, `fit.no_rule` por `missing`, solo `recommend.*`, `--json` sin textos en stderr, `default_catalog()`, `write_page` todo o nada, `cli.unknown_lang`, `cli.pyproject_unreadable`, `errors` traducidos, `manifest --publish`).
 
 ## Pendiente
 
