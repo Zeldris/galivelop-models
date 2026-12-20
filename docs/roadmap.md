@@ -94,6 +94,7 @@ Rompe los esquemas (paso a `/1`), así que sube la menor.
 | Id | Tarea | Estado |
 |---|---|---|
 | H15 | Barrido de `gmod/export.py`: temporal tras un SIGTERM, limpieza de `_publish` que no se corta ni calla, `except OSError` de `export_catalog` solo sobre la copia (retro del bloque H13+H14, P2; [spec](tasks/H15.md)) | pendiente |
+| H16 | Barrido de `gmod/manifest.py`: `publish_version` ante un `published.json` ajeno, docstrings de `manifest.py` y `validate_catalog`, y la decisión del manifiesto en `docs/questions.md` (retro de la subida de 0.4.0, P3; [spec](tasks/H16.md)) | pendiente |
 
 ## Después
 
