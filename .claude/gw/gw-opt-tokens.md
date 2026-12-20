@@ -38,6 +38,9 @@ las crea una vez; desde entonces son del proyecto.
   entero arrastró 13,7k tokens). (gw-opt-tokens 2026-12-20, P1.)
 - Juntar las consultas de gvsd en una llamada (`gvsd show <id>` directo, `accept` en el mismo comando) en vez de
   ayuda, `show` y `accept` por separado. (gw-opt-tokens 2026-12-20, P2.)
+- Las revisiones de bloque y de fase 1 se lanzan con `Agent` `subagent_type: gw-reviewer` (que corre `/code-review`), no con
+  la skill `/code-review` directa: esta se ejecuta como `general-purpose`, con un arranque de 40k frente a ~13k, unos
+  300k de entrada de más por revisión. (Retro del bloque H13+H14, P1.)
 
 ## Ajustes en vigor
 

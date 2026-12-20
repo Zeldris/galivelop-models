@@ -1,6 +1,6 @@
 # Retro: cierre del bloque H13+H14 en `claude/h13-schema` (2026-12-20, sesiones `d3738617` y `7f47f0eb`)
 
-**Estado:** pendiente de la decisión de la persona.
+**Estado:** aprobada y aplicada (P1: nota en `.claude/gw/gw-opt-tokens.md`; P2 con la opción `gmod/export.py`: H15 en `0.6`, `docs/tasks/H15.md`); P3, lo del flujo, aplazado a su gw-update
 
 Gasto (`gw-opt-tokens`), sin compactaciones:
 

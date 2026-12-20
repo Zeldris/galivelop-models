@@ -89,6 +89,12 @@ Rompe los esquemas (paso a `/1`), así que sube la menor.
 |---|---|---|
 | H14 | Barrido de `gmod/manifest.py`: `published.json` solo de altas, `check_published` sin salida temprana, `check_vendor` sin caídas, versión con `project_version`, manifiesto solo de lo validado (retro de la subida de 0.4.0, P3; [spec](tasks/H14.md)) | hecho |
 
+## `0.6`
+
+| Id | Tarea | Estado |
+|---|---|---|
+| H15 | Barrido de `gmod/export.py`: temporal tras un SIGTERM, limpieza de `_publish` que no se corta ni calla, `except OSError` de `export_catalog` solo sobre la copia (retro del bloque H13+H14, P2; [spec](tasks/H15.md)) | pendiente |
+
 ## Después
 
 `1.0` se decide al cerrar `0.4`, con al menos un consumidor usando la copia vendorizada. La migración de cada
