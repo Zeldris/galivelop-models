@@ -159,6 +159,17 @@ class CheckPublishedTest(TempCatalog):
     def test_version(self):
         self.assertEqual(self.codes("9.9.9"), [("manifest.version", {"manifest": VERSION, "project": "9.9.9"})])
 
+    def test_malformed_files_still_reports_version_and_published_changed(self):
+        built = build_manifest(self.root, VERSION)
+        old = "sha256:" + "1" * 64
+        dump(self.root / "published.json", {"kind": "gmod.published/0", "versions": {"9.9.9": old}})
+        for files in ([], {"licenses.json": 5}):
+            dump(self.root / "manifest.json", {"kind": "gmod.manifest/0", "catalogVersion": VERSION, "files": files, "digest": built.digest})
+            self.assertEqual(self.codes("9.9.9"), [
+                ("manifest.stale", {"added": sorted(built.files), "removed": [], "changed": []}),
+                ("manifest.version", {"manifest": VERSION, "project": "9.9.9"}),
+                ("manifest.published_changed", {"version": "9.9.9", "published": old, "digest": build_manifest(self.root, "9.9.9").digest})])
+
     def test_published_changed(self):
         digest = build_manifest(self.root, VERSION).digest
         old = "sha256:" + "1" * 64

@@ -84,14 +84,16 @@ def check_published(root: str | Path, version: str) -> list[Problem]:
     built = build_manifest(root, version)
     stored = doc.get("files") if isinstance(doc, dict) else None
     if not isinstance(stored, dict) or not all(isinstance(v, str) for v in stored.values()):
-        return [Problem(MANIFEST_FILE, "/files", "manifest.stale", {"added": sorted(built.files), "removed": [], "changed": []})]
-    added = sorted(set(built.files) - set(stored))
-    removed = sorted(set(stored) - set(built.files))
-    changed = sorted(k for k in built.files if k in stored and stored[k] != built.files[k])
-    if added or removed or changed or doc.get("digest") != built.digest:
-        problems.append(Problem(MANIFEST_FILE, "", "manifest.stale", {"added": added, "removed": removed, "changed": changed}))
-    if doc.get("catalogVersion") != version:
-        problems.append(Problem(MANIFEST_FILE, "/catalogVersion", "manifest.version", {"manifest": doc.get("catalogVersion"), "project": version}))
+        problems.append(Problem(MANIFEST_FILE, "/files", "manifest.stale", {"added": sorted(built.files), "removed": [], "changed": []}))
+    else:
+        added = sorted(set(built.files) - set(stored))
+        removed = sorted(set(stored) - set(built.files))
+        changed = sorted(k for k in built.files if k in stored and stored[k] != built.files[k])
+        if added or removed or changed or doc.get("digest") != built.digest:
+            problems.append(Problem(MANIFEST_FILE, "", "manifest.stale", {"added": added, "removed": removed, "changed": changed}))
+    if not isinstance(doc, dict) or doc.get("catalogVersion") != version:
+        problems.append(Problem(MANIFEST_FILE, "/catalogVersion", "manifest.version",
+                                {"manifest": doc.get("catalogVersion") if isinstance(doc, dict) else None, "project": version}))
     pub_path = root / PUBLISHED_FILE
     if pub_path.exists():
         pub = _read(pub_path, PUBLISHED_FILE, problems)
