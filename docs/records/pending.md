@@ -23,3 +23,4 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 - H11, revisión (leve): los errores de uso de argparse salen como texto a stderr también con `--json`
 - H11, revisión (leve): `cli.unknown_lang` sale en el idioma de reserva de `_pre_lang` y no en el de `default_lang()`: con `LANG=es_ES` y `--lang fr` contesta en inglés
 - H11, revisión (leve): `publish_version` acepta y reescribe un `published.json` con un `kind` ajeno o sin `kind`, y si `versions` no es un objeto da `catalog.read` con el motivo `"versions"`, que no dice nada
+- H12, revisión (leve): `fit.py` da `fit.no_compute_api` también cuando la máquina lista GPU pero ninguna sirve (`_usable`) y sí comparte API con la regla; el texto se contradice («Ninguna API … (cuda) sirve a la regla (cuda, vulkan, cpu)»). Dar un motivo propio (`fit.no_usable_gpu`, es y en) o acotar el criterio de `docs/tasks/H12.md`

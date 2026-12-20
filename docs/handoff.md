@@ -9,9 +9,9 @@
 | Campo | Valor |
 |---|---|
 | **Rama** | `claude/h12-fit` (rama de trabajo; su PR va a `claude/release-v0.4.0`, D-27) |
-| **Fase / tarea** | H12 (barrido de `gmod/fit.py`, `docs/tasks/H12.md`), hecho; falta revisión de código y su PR |
+| **Fase / tarea** | H12 (barrido de `gmod/fit.py`, `docs/tasks/H12.md`), hecho y revisado (0 graves o medios; 1 leve en `pending.md`); falta su PR |
 | **Último punto estable** | Lo público en inglés y D-27 en `main` (PR #10, `d3ecf03`); check en verde (267 tests) |
-| **Siguiente paso** | Revisar el diff de H12 (`/code-review`) y abrir su PR a `claude/release-v0.4.0`, en inglés. Buzón gvsd: A-789j3r (aviso, acento #b455c8) y P-gx3rbe (petición: `gmod.machine/0` y `gmod detect --json` como contrato de grun), pendientes de decidir. La persona: `private-check.py --init-local`. H6 bloqueado por Zeldris/galivelop-evaluator#17; gart en Zeldris/galivelop-artifacts#10. Presupuesto de compactaciones: 1 |
+| **Siguiente paso** | Abrir el PR de H12 a `claude/release-v0.4.0`, en inglés (skill `pr`), y mirar su CI. Buzón gvsd: A-789j3r (aviso, acento #b455c8) y P-gx3rbe (petición: `gmod.machine/0` y `gmod detect --json` como contrato de grun), pendientes de decidir. La persona: `private-check.py --init-local`. H6 bloqueado por Zeldris/galivelop-evaluator#17; gart en Zeldris/galivelop-artifacts#10. Presupuesto de compactaciones: 1 |
 | **Check** | `python3 .claude/gw/scripts/md-links.py`, `python3 .claude/gw/scripts/agent-map.py`, `python3 .claude/gw/scripts/ci-local.py --validate`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 -m unittest discover -s tests -t .`: verde |
 
 ## Para la próxima publicación
