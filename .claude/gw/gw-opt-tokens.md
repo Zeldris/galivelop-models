@@ -42,6 +42,9 @@ las crea una vez; desde entonces son del proyecto.
   la skill `/code-review` directa: esta se ejecuta como `general-purpose`, con un arranque de 40k frente a ~13k, unos
   300k de entrada de más por revisión. (Retro del bloque H13+H14, P1.)
 
+- `roadmap.py show|list|done` no funcionaba porque `roadmapFiles` estaba vacío, y la sesión leía el roadmap con `sed`
+  (25.8k arrastrados): rellenado. Desde entonces, el roadmap se lee solo con `roadmap.py`. (Retro de la subida de 0.4.0, P2.)
+
 ## Ajustes en vigor
 
 - Ventana de compactación automática: `CLAUDE_CODE_AUTO_COMPACT_WINDOW` en `.claude/settings.json`.
@@ -61,3 +64,5 @@ las crea una vez; desde entonces son del proyecto.
   ~27.3k/llamada (35 %), sin compactaciones; 4 subagentes, 69 llamadas, 3,3M de entrada.
 - 2026-12-08, actualización del flujo a 0.10.2 (sesión `00402383`, en la nube desde `/home/user`): 30 llamadas,
   contexto medio 116k, arranque fijo ~89k/llamada (77 %), sin compactaciones ni subagentes.
+- 2026-12-20, cierre de la 0.4.0 (sesión `6ad77f5e`): 34 llamadas, contexto medio 63k (techo 75k), arranque fijo
+  ~25.6k/llamada (40 %), sin compactaciones ni subagentes.
