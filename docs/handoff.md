@@ -11,12 +11,12 @@
 | **Rama** | `claude/h13-schema` (desde `main`, línea 0.4 sin subir versión) |
 | **Fase / tarea** | Bloque H13+H14 revisado (`5c8bba3..1ce6332`): 1 hallazgo importante arreglado (`check_additions_only` falla cerrado con una base mal formada), 3 leves a pendientes. H13 entregado a grun (`P-gx3rbe`) |
 | **Último punto estable** | Lo público en inglés y D-27 en `main` (PR #10, `d3ecf03`); check en verde (267 tests) |
-| **Siguiente paso** | Persona (2026-12-20): la rama va a la rama de versión `claude/release-v0.5.0` (desde `main`) y H13 entra en `0.5` (movido en el roadmap). Siguiente: PR de esta rama a `claude/release-v0.5.0`; decidir con la persona el número de versión (`pyproject.toml` sigue en `0.3.2`, `0.4` salió a `main` sin subirla); después, las tres fases en el PR de la versión a `main`. H6 bloqueado por Zeldris/galivelop-evaluator#17; gart en Zeldris/galivelop-artifacts#10. Presupuesto de compactaciones: 1 |
+| **Siguiente paso** | Persona (2026-12-20): la rama va a `claude/release-v0.5.0` (PR #15), H13 entra en `0.5` y la versión publicada es `0.4.0` (ya en `pyproject.toml` y `CHANGELOG`). Siguiente: fusionar el PR #15 con el CI en verde y abrir el PR de `claude/release-v0.5.0` a `main` con las tres fases (revisión solo de lo no revisado desde `edb5dc7`, `gw-opt-tokens` + retro presentada, `reviewed.sh`); etiqueta `v0.4.0` tras fusionar. H6 bloqueado por Zeldris/galivelop-evaluator#17. Presupuesto de compactaciones: 1 |
 | **Check** | `python3 .claude/gw/scripts/md-links.py`, `python3 .claude/gw/scripts/agent-map.py`, `python3 .claude/gw/scripts/ci-local.py --validate`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 -m unittest discover -s tests -t .`: verde |
 
 ## Para la próxima publicación
 
-Nada desde la 0.3.2.
+`0.4.0`: H12, H13, H14 (rama `claude/release-v0.5.0`).
 
 ## Hecho (5 últimas)
 
