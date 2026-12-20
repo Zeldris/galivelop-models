@@ -22,3 +22,7 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 - H13, revisión (leve): `gmod detect --json` se etiqueta `gmod.machine/0` pero no valida contra `gmod/schemas/gmod.machine.0.json` (faltan `kind`, `id`, `name`, `provenance`, `notes`; `additionalProperties: false` rechaza `schema`); el test reescribe el esquema en memoria. Dar un esquema propio al subconjunto detectado o acotar el criterio 2 de `docs/tasks/H13.md`
 - H14, revisión (leve): el docstring de `gmod/manifest.py` aún dice que la huella cubre todos los `*.json` del catálogo (ahora solo `COVERED_TOP`/`COVERED_DIRS`), y el de `validate_catalog` no nombra `memory-rules.json` (→ H16)
 - H14, revisión (leve): la decisión del manifiesto en `docs/questions.md` (≈ línea 543) dice «entran todos los *.json de catalog/»; H14 la acotó a lo que lee `validate_catalog`: añadir la nota allí o en `catalog/README.md` (→ H16)
+- Fase 3 0.4.0, revisión de `scripts/bump_version.py` (leve): la negativa por un catálogo inválido (`manifest publish failed`) no tiene test
+- Fase 3 0.4.0, revisión de `scripts/bump_version.py` (leve): `--date` no se valida (`--date notadate` escribe `## [X] - notadate`)
+- Fase 3 0.4.0, revisión de `scripts/bump_version.py` (leve): un OSError en `publish_version`/`write_manifest` (catálogo de solo lectura) acaba en traceback en vez de `bump_version: …` y salida 1
+- Fase 3 0.4.0, revisión de `scripts/bump_version.py` (leve): `read_text`/`write_text` convierten a LF un CHANGELOG o pyproject con CRLF
