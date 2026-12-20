@@ -291,7 +291,7 @@
     "^\\.agents/skills/.*\\.md$"
   ],
   "roadmap": false,
-  "roadmapFiles": [],
+  "roadmapFiles": [{"path": "docs/roadmap.md", "done": "hecho", "open": ["pendiente", "esperando", "en curso", "bloqueado"]}],
   "selector": {
     "cases": []
   },
