@@ -309,3 +309,6 @@
 {"agent":"main","branch":"claude/h12-fit","cacheRead":137782,"cacheWrite":611,"date":"2026-12-20","input":4,"model":"claude-sonnet-5-5","output":286,"recorded":"2026-12-20T11:48:42Z","refs":[],"session":"796fdba6"}
 {"agent":"main","branch":"claude/h12-fit","cacheRead":374274,"cacheWrite":12911,"date":"2026-12-20","input":16,"model":"claude-sonnet-5-5","output":3850,"recorded":"2026-12-20T11:49:35Z","refs":[],"session":"796fdba6"}
 {"agent":"main","branch":"claude/h12-fit","cacheRead":166028,"cacheWrite":1902,"date":"2026-12-20","input":4,"model":"claude-sonnet-5-5","output":811,"recorded":"2026-12-20T11:50:59Z","refs":[],"session":"796fdba6"}
+{"agent":"main","branch":"claude/h12-fit","cacheRead":603857,"cacheWrite":4988,"date":"2026-12-20","input":16,"model":"claude-sonnet-5-5","output":4097,"recorded":"2026-12-20T11:57:41Z","refs":[],"session":"796fdba6"}
+{"agent":"main","branch":"claude/h12-fit","cacheRead":180210,"cacheWrite":1397,"date":"2026-12-20","input":4,"model":"claude-sonnet-5-5","output":254,"recorded":"2026-12-20T11:58:53Z","refs":[],"session":"796fdba6"}
+{"agent":"main","branch":"claude/release-v0.4.0","cacheRead":937108,"cacheWrite":98099,"date":"2026-12-20","input":26,"model":"claude-sonnet-5-5","output":3605,"recorded":"2026-12-20T13:12:59Z","refs":[],"session":"796fdba6"}
