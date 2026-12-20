@@ -199,7 +199,7 @@ def _machine(out: _Out, cat: Catalog, machine_id: Optional[str]):
 def _cmd_detect(out: _Out, args, root: Path) -> int:
     hw = detect_hardware()
     if out.json:
-        out.doc(hw.to_dict())
+        out.doc({"schema": "gmod.machine/0", **hw.to_dict()})  # H13: the contract grun reads (docs/tasks/H13.md)
         return 0
     unknown = out.t("cli.unknown")
     if hw.cpu:

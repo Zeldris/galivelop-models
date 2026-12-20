@@ -1,4 +1,4 @@
-<!-- galivelop-workflow v0.10.2 -->
+<!-- galivelop-workflow v0.11.0 -->
 # gw-opt-tokens — notas del proyecto
 
 Las lee la skill `gw-opt-tokens` antes de proponer nada, y se actualizan cuando la persona aprueba un cambio. El flujo
@@ -38,6 +38,12 @@ las crea una vez; desde entonces son del proyecto.
   entero arrastró 13,7k tokens). (gw-opt-tokens 2026-12-20, P1.)
 - Juntar las consultas de gvsd en una llamada (`gvsd show <id>` directo, `accept` en el mismo comando) en vez de
   ayuda, `show` y `accept` por separado. (gw-opt-tokens 2026-12-20, P2.)
+- Las revisiones de bloque y de fase 1 se lanzan con `Agent` `subagent_type: gw-reviewer` (que corre `/code-review`), no con
+  la skill `/code-review` directa: esta se ejecuta como `general-purpose`, con un arranque de 40k frente a ~13k, unos
+  300k de entrada de más por revisión. (Retro del bloque H13+H14, P1.)
+
+- `roadmap.py show|list|done` no funcionaba porque `roadmapFiles` estaba vacío, y la sesión leía el roadmap con `sed`
+  (25.8k arrastrados): rellenado. Desde entonces, el roadmap se lee solo con `roadmap.py`. (Retro de la subida de 0.4.0, P2.)
 
 ## Ajustes en vigor
 
@@ -58,3 +64,5 @@ las crea una vez; desde entonces son del proyecto.
   ~27.3k/llamada (35 %), sin compactaciones; 4 subagentes, 69 llamadas, 3,3M de entrada.
 - 2026-12-08, actualización del flujo a 0.10.2 (sesión `00402383`, en la nube desde `/home/user`): 30 llamadas,
   contexto medio 116k, arranque fijo ~89k/llamada (77 %), sin compactaciones ni subagentes.
+- 2026-12-20, cierre de la 0.4.0 (sesión `6ad77f5e`): 34 llamadas, contexto medio 63k (techo 75k), arranque fijo
+  ~25.6k/llamada (40 %), sin compactaciones ni subagentes.

@@ -104,6 +104,7 @@
   "kind_id.type": "The kind id is not a string: {text}.",
   "manifest.missing": "The manifest is missing.",
   "manifest.published_changed": "The already published version {version} has changed its digest.",
+  "manifest.published_removed": "The already published version {version} is no longer in published.json.",
   "manifest.stale": "The manifest is out of date: {added} added, {removed} removed, {changed} changed.",
   "manifest.symlink": "There is a symbolic link in the catalog: {path}.",
   "manifest.version": "The manifest version ({manifest}) is not the project version ({project}).",

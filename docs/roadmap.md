@@ -81,13 +81,20 @@ Rompe los esquemas (paso a `/1`), así que sube la menor.
 | H10 | Barrido de `gmod/catalog.py`: `_read` sin falsos `catalog.missing_machine`/`catalog.unknown_base`, una sola forma de params en `catalog.variant_id`, esquemas con `gart.canon.loads_strict` y caché, float en bytes/MiB/layers, `catalog.no_rule` por motor sin regla, `load_catalog` sin segunda lectura (retro 0.3.0, P1) | hecho (`0.3.1`) |
 | H11 | Barrido de `gmod/cli.py`: «— MiB» sin dato, `fit.no_rule` con `{value}`, solo los `ValueError` `recommend.*`, `DEFAULT_CATALOG` y raíz del repo, `--json` sin textos en stderr, `page.write_page` sin destino a medias, idioma no admitido con código propio, `_version` ante un `pyproject.toml` ilegible, `errors` de `export.vendor_invalid` traducidos y `gmod manifest --publish` (retro 0.3.1, P1 y P2) | hecho |
 | H12 | Barrido de `gmod/fit.py`: `_pools` sin GPU no calla, `fit.no_rule` siempre con motor, `Fit`/`Manifest` con `hash`, `recommend` convierte una vez, `memoryHints` con `marginMiB` (retro de H11, P4; [spec](tasks/H12.md)) | hecho (PR #11) |
-| H13 | `gmod.machine/0` y `gmod detect --json` como contrato para grun, con `schema` en la salida (P-gx3rbe; [spec](tasks/H13.md)) | pendiente, tras `0.4.0` |
 
 ## `0.5`
 
 | Id | Tarea | Estado |
 |---|---|---|
-| H14 | Barrido de `gmod/manifest.py`: `published.json` solo de altas, `check_published` sin salida temprana, `check_vendor` sin caídas, versión con `project_version`, manifiesto solo de lo validado (retro de la subida de 0.4.0, P3; [spec](tasks/H14.md)) | pendiente |
+| H13 | `gmod.machine/0` y `gmod detect --json` como contrato para grun, con `schema` en la salida (P-gx3rbe; [spec](tasks/H13.md)) | hecho |
+| H14 | Barrido de `gmod/manifest.py`: `published.json` solo de altas, `check_published` sin salida temprana, `check_vendor` sin caídas, versión con `project_version`, manifiesto solo de lo validado (retro de la subida de 0.4.0, P3; [spec](tasks/H14.md)) | hecho |
+
+## `0.6`
+
+| Id | Tarea | Estado |
+|---|---|---|
+| H15 | Barrido de `gmod/export.py`: temporal tras un SIGTERM, limpieza de `_publish` que no se corta ni calla, `except OSError` de `export_catalog` solo sobre la copia (retro del bloque H13+H14, P2; [spec](tasks/H15.md)) | pendiente |
+| H16 | Barrido de `gmod/manifest.py`: `publish_version` ante un `published.json` ajeno, docstrings de `manifest.py` y `validate_catalog`, y la decisión del manifiesto en `docs/questions.md` (retro de la subida de 0.4.0, P3; [spec](tasks/H16.md)) | pendiente |
 
 ## Después
 

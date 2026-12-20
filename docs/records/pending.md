@@ -10,11 +10,6 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 - La persona: desactivar el conector `Claude_Docs` en el entorno (retro 0.1, P2)
 - H1, revisión (leve): `layers` y `name`/`tag`/`digest` se aceptan en orígenes hf/url; decidir si `layers` es obligatorio en ollama
 - H1, revisión (leve): `AGENTS.md` e invariante 12 dicen «nada fuera de la stdlib»; nombrar ahí la copia vendorizada de `gart`
-- H7, revisión (leve): `catalog/published.json` no está protegido como «solo de altas»: cambiar o borrar una entrada no falla; test contra `git show origin/main:catalog/published.json` o escribir en el DDD que solo lo protege la revisión
-- H7, revisión (leve): `check_published` vuelve enseguida si `files` no es un dict de cadenas y no informa de `manifest.version` ni `manifest.published_changed` en esa pasada
-- H7, revisión (leve): `check_vendor.check` se cae con `AttributeError`/`TypeError` si `VENDOR.json` no es un objeto o `files` no es un dict
-- H7, revisión (leve): `tests/test_manifest.py` lee la versión con su propia regex (la primera `version =` del archivo); usar `gmod.export.project_version`
-- H7, revisión (leve): el manifiesto cubre `*.json` que `validate_catalog` no lee (`catalog/notes.json`, `models/sub/x.json`) y se exportan sin validar; el patrón `version` de `gmod.vendor/0` no acaba en `$`; un destino dentro de `catalog/` lo ensucia
 - Revisión pre-0.3.0 (leve): `tests/test_hygiene.py` no marca aserciones de código en tupla (`assertEqual((code, out), (1, ""))`) ni sobre un índice (`assertEqual(run(...)[0], 2)`, el patrón que lo motivó); y su docstring cuenta `assertIs...` como aserción de texto, pero `_text_assertion` no lo hace
 - H9 (leve): un SIGTERM o SIGKILL a media exportación deja el temporal `.gmod-export-*` (dentro de un destino vacío, el reintento sale con `export.dest_not_empty`)
 - H9, revisión (leve): en el `finally` de `_publish` (`gmod/export.py`), un `unlink` que falle al deshacer corta la limpieza y tapa la excepción original; `rmtree(ignore_errors=True)` calla lo que no borra y el reintento sale con `export.dest_not_empty`: proteger cada paso y no ocultar lo que quede
@@ -22,5 +17,12 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 - H10 (leve, anterior): `validate_file` se cae con `TypeError` si `kind` es una lista o un objeto (`kind in SCHEMA_FILES`); comprobar que es cadena
 - H11, revisión (leve): los errores de uso de argparse salen como texto a stderr también con `--json`
 - H11, revisión (leve): `cli.unknown_lang` sale en el idioma de reserva de `_pre_lang` y no en el de `default_lang()`: con `LANG=es_ES` y `--lang fr` contesta en inglés
-- H11, revisión (leve): `publish_version` acepta y reescribe un `published.json` con un `kind` ajeno o sin `kind`, y si `versions` no es un objeto da `catalog.read` con el motivo `"versions"`, que no dice nada
+- H11, revisión (leve): `publish_version` acepta y reescribe un `published.json` con un `kind` ajeno o sin `kind`, y si `versions` no es un objeto da `catalog.read` con el motivo `"versions"`, que no dice nada (→ H16)
 - H12, revisión (leve): `fit.py` da `fit.no_compute_api` también cuando la máquina lista GPU pero ninguna sirve (`_usable`) y sí comparte API con la regla; el texto se contradice («Ninguna API … (cuda) sirve a la regla (cuda, vulkan, cpu)»). Dar un motivo propio (`fit.no_usable_gpu`, es y en) o acotar el criterio de `docs/tasks/H12.md`
+- H13, revisión (leve): `gmod detect --json` se etiqueta `gmod.machine/0` pero no valida contra `gmod/schemas/gmod.machine.0.json` (faltan `kind`, `id`, `name`, `provenance`, `notes`; `additionalProperties: false` rechaza `schema`); el test reescribe el esquema en memoria. Dar un esquema propio al subconjunto detectado o acotar el criterio 2 de `docs/tasks/H13.md`
+- H14, revisión (leve): el docstring de `gmod/manifest.py` aún dice que la huella cubre todos los `*.json` del catálogo (ahora solo `COVERED_TOP`/`COVERED_DIRS`), y el de `validate_catalog` no nombra `memory-rules.json` (→ H16)
+- H14, revisión (leve): la decisión del manifiesto en `docs/questions.md` (≈ línea 543) dice «entran todos los *.json de catalog/»; H14 la acotó a lo que lee `validate_catalog`: añadir la nota allí o en `catalog/README.md` (→ H16)
+- Fase 3 0.4.0, revisión de `scripts/bump_version.py` (leve): la negativa por un catálogo inválido (`manifest publish failed`) no tiene test
+- Fase 3 0.4.0, revisión de `scripts/bump_version.py` (leve): `--date` no se valida (`--date notadate` escribe `## [X] - notadate`)
+- Fase 3 0.4.0, revisión de `scripts/bump_version.py` (leve): un OSError en `publish_version`/`write_manifest` (catálogo de solo lectura) acaba en traceback en vez de `bump_version: …` y salida 1
+- Fase 3 0.4.0, revisión de `scripts/bump_version.py` (leve): `read_text`/`write_text` convierten a LF un CHANGELOG o pyproject con CRLF

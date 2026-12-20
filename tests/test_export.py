@@ -93,6 +93,38 @@ class ExportTest(unittest.TestCase):
         path.write_text(json.dumps(vendor), encoding="utf-8")
         self.assertEqual(check_vendor.check(self.dest), ["VENDOR.json: digest does not match catalog/manifest.json"])
 
+    def test_vendor_version_pattern_ends_in_a_dollar(self):
+        run([str(self.dest)])
+        vendor = json.loads((self.dest / "VENDOR.json").read_text(encoding="utf-8"))
+        vendor["version"] = "1.2.3-rc1"
+        self.assertEqual([(p, c) for p, c, _ in validate_document(vendor, "gmod.vendor/0")], [("/version", "pattern")])
+
+    def test_destination_inside_the_catalog_does_not_dirty_it(self):
+        repo = self.tmp / "r"
+        shutil.copytree(ROOT / "catalog", repo / "catalog")
+        shutil.copy(ROOT / "pyproject.toml", repo / "pyproject.toml")
+        before = (repo / "catalog" / "manifest.json").read_bytes()
+        for dest in (repo / "catalog" / "out", repo / "catalog" / "models" / "out"):
+            self.assertEqual(run([str(dest)], repo), (0, ""))
+        self.assertEqual(run([str(self.tmp / "again")], repo), (0, ""))
+        self.assertEqual((repo / "catalog" / "manifest.json").read_bytes(), before)
+        self.assertEqual(export_mod.check_published(repo / "catalog", VERSION), [])
+
+    def test_check_gives_a_stable_message_for_malformed_vendor(self):
+        run([str(self.dest)])
+        path = self.dest / "VENDOR.json"
+        good = json.loads(path.read_text(encoding="utf-8"))
+        for doc, expected in (([], "VENDOR.json: not an object"), ("x", "VENDOR.json: not an object"),
+                              ({**good, "files": []}, "VENDOR.json: files is not an object of strings"),
+                              ({**good, "files": {"a": 1}}, "VENDOR.json: files is not an object of strings")):
+            path.write_text(json.dumps(doc), encoding="utf-8")
+            self.assertEqual(check_vendor.check(self.dest), [expected])
+
+    def test_check_gives_a_stable_message_for_malformed_manifest_files(self):
+        run([str(self.dest)])
+        (self.dest / "catalog" / "manifest.json").write_text(json.dumps({"files": []}), encoding="utf-8")
+        self.assertEqual(check_vendor.check(self.dest)[-1], "catalog/manifest.json: files is not an object")
+
     def test_check_compares_the_files_with_the_manifest(self):
         """An edited file with VENDOR.json rewritten to match still disagrees with catalog/manifest.json."""
         run([str(self.dest)])

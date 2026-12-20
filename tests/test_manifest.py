@@ -1,8 +1,8 @@
 """H7: manifest, published versions and invariant 4 (docs/tasks/H7.md)."""
 import json
 import os
-import re
 import shutil
+import subprocess
 import tempfile
 import unittest
 from pathlib import Path
@@ -10,10 +10,12 @@ from pathlib import Path
 from gart.canon import content_hash, file_hash
 from gmod import build_manifest, check_published, validate_catalog, write_manifest
 from gmod.catalog import validate_document
+from gmod.export import project_version
+from gmod.manifest import check_additions_only
 
 ROOT = Path(__file__).resolve().parent.parent
 CATALOG = ROOT / "catalog"
-VERSION = re.search(r'^version = "([^"]+)"', (ROOT / "pyproject.toml").read_text(encoding="utf-8"), re.M).group(1)
+VERSION = project_version(ROOT / "pyproject.toml")
 
 
 def dump(path, doc):
@@ -45,14 +47,23 @@ class BuildTest(TempCatalog):
     def test_deterministic_and_covers_the_json_files(self):
         first = build_manifest(self.root, "1.2.3")
         self.assertEqual(first, build_manifest(self.root, "1.2.3"))
-        expected = sorted(p.relative_to(self.root).as_posix() for p in self.root.rglob("*.json")
-                          if p.name not in ("manifest.json", "published.json"))
+        expected = sorted(["licenses.json", "memory-rules.json"] + [p.relative_to(self.root).as_posix()
+                          for sub in ("models", "machines") for p in (self.root / sub).glob("*.json")])
         self.assertEqual(list(first.files), expected)
         self.assertIn("licenses.json", first.files)
         self.assertIn("machines/steam-deck.json", first.files)
         self.assertNotIn("README.md", first.files)
         self.assertEqual(first.files["licenses.json"], file_hash(self.root / "licenses.json"))
         self.assertEqual(first.catalog_version, "1.2.3")
+
+    def test_json_the_catalog_does_not_read_is_not_covered(self):
+        (self.root / "notes.json").write_text("{}\n", encoding="utf-8")
+        (self.root / "models" / "sub").mkdir()
+        (self.root / "models" / "sub" / "x.json").write_text("{}\n", encoding="utf-8")
+        files = build_manifest(self.root, VERSION).files
+        self.assertNotIn("notes.json", files)
+        self.assertNotIn("models/sub/x.json", files)
+        self.assertEqual(self.codes(), [])
 
     def test_digest_ignores_order(self):
         m = build_manifest(self.root, VERSION)
@@ -80,6 +91,40 @@ class RepoTest(unittest.TestCase):
 
     def test_repo_catalog_is_valid_with_the_new_files(self):
         self.assertEqual(validate_catalog(CATALOG), [])
+
+
+class AdditionsOnlyTest(TempCatalog):
+    OLD, NEW = "sha256:" + "1" * 64, "sha256:" + "2" * 64
+
+    def found(self, versions, base):
+        dump(self.root / "published.json", {"kind": "gmod.published/0", "versions": versions})
+        return [(p.code, p.pointer, p.params) for p in check_additions_only(self.root, {"kind": "gmod.published/0", "versions": base})]
+
+    def test_additions_are_fine(self):
+        self.assertEqual(self.found({"1.0.0": self.OLD, "1.1.0": self.NEW}, {"1.0.0": self.OLD}), [])
+
+    def test_removed_and_changed_are_named(self):
+        self.assertEqual(self.found({"1.1.0": self.NEW, "1.2.0": self.NEW}, {"1.0.0": self.OLD, "1.1.0": self.OLD}), [
+            ("manifest.published_removed", "/versions/1.0.0", {"version": "1.0.0"}),
+            ("manifest.published_changed", "/versions/1.1.0", {"version": "1.1.0", "published": self.OLD, "digest": self.NEW})])
+
+    def test_missing_file_removes_everything(self):
+        (self.root / "published.json").unlink()
+        self.assertEqual([(p.code, p.params) for p in check_additions_only(self.root, {"versions": {"1.0.0": self.OLD}})],
+                         [("manifest.published_removed", {"version": "1.0.0"})])
+
+    def test_malformed_base_fails_closed(self):
+        for base in ({"versions": []}, [], {"kind": "gmod.published/0"}):
+            with self.subTest(base=base):
+                self.assertEqual([(p.code, p.pointer, p.params) for p in check_additions_only(self.root, base)],
+                                 [("catalog.read", "/versions", {"reason": "versions"})])
+
+    def test_repo_only_adds_to_the_protected_branch(self):
+        out = subprocess.run(["git", "show", "origin/main:catalog/published.json"], cwd=ROOT, capture_output=True, timeout=30)
+        if out.returncode != 0:
+            self.skipTest("origin/main is not available (no remote or a shallow clone)")
+        base = json.loads(out.stdout.decode("utf-8"))
+        self.assertEqual(check_additions_only(CATALOG, base), [])
 
 
 class CheckPublishedTest(TempCatalog):
@@ -114,10 +159,10 @@ class CheckPublishedTest(TempCatalog):
         self.assertNotIn("linked.json", build_manifest(self.root, VERSION).files)
 
     def test_stale_names_added_removed_changed(self):
-        (self.root / "extra.json").write_text("{}\n", encoding="utf-8")
+        (self.root / "machines" / "extra.json").write_text("{}\n", encoding="utf-8")
         (self.root / "machines" / "gpu-12gb.json").unlink()
         (self.root / "licenses.json").write_text("{}\n", encoding="utf-8")
-        self.assertEqual(self.codes(), [("manifest.stale", {"added": ["extra.json"], "removed": ["machines/gpu-12gb.json"],
+        self.assertEqual(self.codes(), [("manifest.stale", {"added": ["machines/extra.json"], "removed": ["machines/gpu-12gb.json"],
                                                             "changed": ["licenses.json"]})])
 
     def test_stale_when_only_the_digest_is_wrong(self):
@@ -128,6 +173,17 @@ class CheckPublishedTest(TempCatalog):
 
     def test_version(self):
         self.assertEqual(self.codes("9.9.9"), [("manifest.version", {"manifest": VERSION, "project": "9.9.9"})])
+
+    def test_malformed_files_still_reports_version_and_published_changed(self):
+        built = build_manifest(self.root, VERSION)
+        old = "sha256:" + "1" * 64
+        dump(self.root / "published.json", {"kind": "gmod.published/0", "versions": {"9.9.9": old}})
+        for files in ([], {"licenses.json": 5}):
+            dump(self.root / "manifest.json", {"kind": "gmod.manifest/0", "catalogVersion": VERSION, "files": files, "digest": built.digest})
+            self.assertEqual(self.codes("9.9.9"), [
+                ("manifest.stale", {"added": sorted(built.files), "removed": [], "changed": []}),
+                ("manifest.version", {"manifest": VERSION, "project": "9.9.9"}),
+                ("manifest.published_changed", {"version": "9.9.9", "published": old, "digest": build_manifest(self.root, "9.9.9").digest})])
 
     def test_published_changed(self):
         digest = build_manifest(self.root, VERSION).digest

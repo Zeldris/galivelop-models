@@ -17,7 +17,8 @@ from gmod.catalog import Problem
 MANIFEST_KIND = "gmod.manifest/0"
 MANIFEST_FILE = "manifest.json"
 PUBLISHED_FILE = "published.json"
-EXCLUDED = (MANIFEST_FILE, PUBLISHED_FILE)
+COVERED_TOP = ("licenses.json", "memory-rules.json")
+COVERED_DIRS = ("models", "machines")
 
 
 @dataclass(frozen=True)
@@ -32,10 +33,14 @@ class Manifest:
 
 
 def catalog_files(root: str | Path) -> list[str]:
-    """Posix paths (relative to `root`) of the `*.json` files the manifest covers, sorted."""
+    """Posix paths (relative to `root`) of the files the manifest covers, sorted: `licenses.json`, `memory-rules.json`,
+    `models/*.json` and `machines/*.json`, exactly what `validate_catalog` reads (nothing nested, nothing else)."""
     root = Path(root)
-    return sorted(p.relative_to(root).as_posix() for p in root.rglob("*.json")
-                  if p.is_file() and not p.is_symlink() and p.relative_to(root).as_posix() not in EXCLUDED)
+    found = [p for name in COVERED_TOP for p in [root / name]]
+    for sub in COVERED_DIRS:
+        if not (root / sub).is_symlink():
+            found.extend((root / sub).glob("*.json"))
+    return sorted({p.relative_to(root).as_posix() for p in found if p.is_file() and not p.is_symlink()})
 
 
 def symlinks(root: str | Path) -> list[str]:
@@ -84,14 +89,16 @@ def check_published(root: str | Path, version: str) -> list[Problem]:
     built = build_manifest(root, version)
     stored = doc.get("files") if isinstance(doc, dict) else None
     if not isinstance(stored, dict) or not all(isinstance(v, str) for v in stored.values()):
-        return [Problem(MANIFEST_FILE, "/files", "manifest.stale", {"added": sorted(built.files), "removed": [], "changed": []})]
-    added = sorted(set(built.files) - set(stored))
-    removed = sorted(set(stored) - set(built.files))
-    changed = sorted(k for k in built.files if k in stored and stored[k] != built.files[k])
-    if added or removed or changed or doc.get("digest") != built.digest:
-        problems.append(Problem(MANIFEST_FILE, "", "manifest.stale", {"added": added, "removed": removed, "changed": changed}))
-    if doc.get("catalogVersion") != version:
-        problems.append(Problem(MANIFEST_FILE, "/catalogVersion", "manifest.version", {"manifest": doc.get("catalogVersion"), "project": version}))
+        problems.append(Problem(MANIFEST_FILE, "/files", "manifest.stale", {"added": sorted(built.files), "removed": [], "changed": []}))
+    else:
+        added = sorted(set(built.files) - set(stored))
+        removed = sorted(set(stored) - set(built.files))
+        changed = sorted(k for k in built.files if k in stored and stored[k] != built.files[k])
+        if added or removed or changed or doc.get("digest") != built.digest:
+            problems.append(Problem(MANIFEST_FILE, "", "manifest.stale", {"added": added, "removed": removed, "changed": changed}))
+    if not isinstance(doc, dict) or doc.get("catalogVersion") != version:
+        problems.append(Problem(MANIFEST_FILE, "/catalogVersion", "manifest.version",
+                                {"manifest": doc.get("catalogVersion") if isinstance(doc, dict) else None, "project": version}))
     pub_path = root / PUBLISHED_FILE
     if pub_path.exists():
         pub = _read(pub_path, PUBLISHED_FILE, problems)
@@ -99,6 +106,28 @@ def check_published(root: str | Path, version: str) -> list[Problem]:
         if isinstance(versions, dict) and version in versions and versions[version] != built.digest:
             problems.append(Problem(PUBLISHED_FILE, f"/versions/{version}", "manifest.published_changed",
                                     {"version": version, "published": versions[version], "digest": built.digest}))
+    return problems
+
+
+def check_additions_only(root: str | Path, base: dict) -> list[Problem]:
+    """The problems of `published.json` being "additions only" against `base` (its document in the protected branch):
+    `manifest.published_removed` for a version that is gone and `manifest.published_changed` (`published` is the old
+    digest, `digest` the new one) for one that changed."""
+    old = base.get("versions") if isinstance(base, dict) else None
+    if not isinstance(old, dict):
+        # Fail closed: a malformed base would otherwise let any removal or rewrite through.
+        return [Problem(PUBLISHED_FILE, "/versions", "catalog.read", {"reason": "versions"})]
+    problems: list[Problem] = []
+    pub = _read(Path(root) / PUBLISHED_FILE, PUBLISHED_FILE, problems) if (Path(root) / PUBLISHED_FILE).exists() else None
+    new = pub.get("versions") if isinstance(pub, dict) else None
+    if not isinstance(new, dict):
+        new = {}
+    for version in sorted(old):
+        if version not in new:
+            problems.append(Problem(PUBLISHED_FILE, f"/versions/{version}", "manifest.published_removed", {"version": version}))
+        elif new[version] != old[version]:
+            problems.append(Problem(PUBLISHED_FILE, f"/versions/{version}", "manifest.published_changed",
+                                    {"version": version, "published": old[version], "digest": new[version]}))
     return problems
 
 
