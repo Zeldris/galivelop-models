@@ -11,7 +11,7 @@
 | **Rama** | `claude/h13-schema` (desde `main`, línea 0.4 sin subir versión) |
 | **Fase / tarea** | Bloque H13+H14 revisado (`5c8bba3..1ce6332`): 1 hallazgo importante arreglado (`check_additions_only` falla cerrado con una base mal formada), 3 leves a pendientes. H13 entregado a grun (`P-gx3rbe`) |
 | **Último punto estable** | Lo público en inglés y D-27 en `main` (PR #10, `d3ecf03`); check en verde (267 tests) |
-| **Siguiente paso** | Mirar el CI del commit de la revisión; luego `gw-opt-tokens` y `retro` del bloque (presentarla a la persona). H6 bloqueado por Zeldris/galivelop-evaluator#17; gart en Zeldris/galivelop-artifacts#10. Presupuesto de compactaciones: 1 |
+| **Siguiente paso** | Retro del bloque presentada (`docs/records/retro-2026-12-20-bloque-h13-h14.md`, P1-P3): apuntar la decisión de la persona en su `**Estado:**` y aplicar lo aprobado. CI de `edb5dc7` en verde. H6 bloqueado por Zeldris/galivelop-evaluator#17; gart en Zeldris/galivelop-artifacts#10. Presupuesto de compactaciones: 1 |
 | **Check** | `python3 .claude/gw/scripts/md-links.py`, `python3 .claude/gw/scripts/agent-map.py`, `python3 .claude/gw/scripts/ci-local.py --validate`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 -m unittest discover -s tests -t .`: verde |
 
 ## Para la próxima publicación
