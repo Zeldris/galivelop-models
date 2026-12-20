@@ -1,7 +1,6 @@
 """H7: manifest, published versions and invariant 4 (docs/tasks/H7.md)."""
 import json
 import os
-import re
 import shutil
 import subprocess
 import tempfile
@@ -11,11 +10,12 @@ from pathlib import Path
 from gart.canon import content_hash, file_hash
 from gmod import build_manifest, check_published, validate_catalog, write_manifest
 from gmod.catalog import validate_document
+from gmod.export import project_version
 from gmod.manifest import check_additions_only
 
 ROOT = Path(__file__).resolve().parent.parent
 CATALOG = ROOT / "catalog"
-VERSION = re.search(r'^version = "([^"]+)"', (ROOT / "pyproject.toml").read_text(encoding="utf-8"), re.M).group(1)
+VERSION = project_version(ROOT / "pyproject.toml")
 
 
 def dump(path, doc):
