@@ -83,6 +83,12 @@ Rompe los esquemas (paso a `/1`), así que sube la menor.
 | H12 | Barrido de `gmod/fit.py`: `_pools` sin GPU no calla, `fit.no_rule` siempre con motor, `Fit`/`Manifest` con `hash`, `recommend` convierte una vez, `memoryHints` con `marginMiB` (retro de H11, P4; [spec](tasks/H12.md)) | hecho (PR #11) |
 | H13 | `gmod.machine/0` y `gmod detect --json` como contrato para grun, con `schema` en la salida (P-gx3rbe; [spec](tasks/H13.md)) | pendiente, tras `0.4.0` |
 
+## `0.5`
+
+| Id | Tarea | Estado |
+|---|---|---|
+| H14 | Barrido de `gmod/manifest.py`: `published.json` solo de altas, `check_published` sin salida temprana, `check_vendor` sin caídas, versión con `project_version`, manifiesto solo de lo validado (retro de la subida de 0.4.0, P3; [spec](tasks/H14.md)) | pendiente |
+
 ## Después
 
 `1.0` se decide al cerrar `0.4`, con al menos un consumidor usando la copia vendorizada. La migración de cada

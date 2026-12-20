@@ -11,7 +11,7 @@
 | **Rama** | `claude/h12-fit` (rama de trabajo; su PR va a `claude/release-v0.4.0`, D-27) |
 | **Fase / tarea** | H12 (barrido de `gmod/fit.py`, `docs/tasks/H12.md`), hecho y revisado (0 graves o medios; 1 leve en `pending.md`); PR #11 fusionado en `claude/release-v0.4.0` (CI en verde) |
 | **Último punto estable** | Lo público en inglés y D-27 en `main` (PR #10, `d3ecf03`); check en verde (267 tests) |
-| **Siguiente paso** | Fase 2 de la subida de `claude/release-v0.4.0` a `main`: la persona decide P1 a P3 de `docs/records/retro-2026-12-20-v0.4.0-subida-a-main.md` (estado pendiente); con su decisión escrita en `**Estado:**`, aplicar lo aprobado, fase 3 (`reviewed.sh`, PR a `main`) y la persona lanza un gw-update. Fase 1 ya hecha (`5c8bba3`). P-gx3rbe aceptada → H13 (tras 0.4.0). H6 bloqueado por Zeldris/galivelop-evaluator#17; gart en Zeldris/galivelop-artifacts#10. Presupuesto de compactaciones: 1 |
+| **Siguiente paso** | Retro decidida y aplicada (P1 test del roadmap, P2, P3 → H14 en `0.5`). Falta fase 3 de la subida de `claude/release-v0.4.0` a `main`: PR del estado actual a la rama de versión, `reviewed.sh`, PR a `main` (confirmado por la persona); después la persona lanza un gw-update en su rama. P-gx3rbe → H13 (tras 0.4.0). H6 bloqueado por Zeldris/galivelop-evaluator#17; gart en Zeldris/galivelop-artifacts#10. Presupuesto de compactaciones: 1 |
 | **Check** | `python3 .claude/gw/scripts/md-links.py`, `python3 .claude/gw/scripts/agent-map.py`, `python3 .claude/gw/scripts/ci-local.py --validate`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 -m unittest discover -s tests -t .`: verde |
 
 ## Para la próxima publicación
