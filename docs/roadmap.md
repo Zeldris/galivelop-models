@@ -107,7 +107,7 @@ Rompe los esquemas (paso a `/1`), así que sube la menor.
 
 | Id | Tarea | Estado |
 |---|---|---|
-| H19 | Barrido de `gmod/export.py`: aviso ante `KeyboardInterrupt` en `_undo`, enlace roto como destino, `rmtree` con `onexc`, `shown` en `export.cleanup_failed`, motivo de `_write_copy` con código (retro de 0.6.0, P1; [spec](tasks/H19.md)) | pendiente |
+| H19 | Barrido de `gmod/export.py`: aviso ante `KeyboardInterrupt` en `_undo`, enlace roto como destino, `rmtree` con `onexc`, `shown` en `export.cleanup_failed`, motivo de `_write_copy` con código (retro de 0.6.0, P1; [spec](tasks/H19.md)) | hecho |
 
 ## Después
 

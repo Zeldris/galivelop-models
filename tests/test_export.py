@@ -635,6 +635,52 @@ class UndoFailureTest(Base):
         self.assertEqual(sorted(p.name for p in self.dest.iterdir()), ["VENDOR.json"])
 
 
+    def test_cleanup_failed_error_names_the_destination_as_given(self):
+        """H19, point 4: the `ExportError` carries `shown`, like stderr."""
+        self.dest.mkdir()
+        shown = f"{self.dest}/"  # `Path` drops the trailing slash: `str(dest)` would differ
+        with mock.patch("os.rename", side_effect=self.move_then_fail()), \
+                mock.patch.object(Path, "unlink", side_effect=OSError("busy")):
+            error = self.failure(shown)
+        self.assertEqual((error.code, error.params["dest"]), ("export.cleanup_failed", shown))
+
+    def interrupted_undo(self, undo_fails):
+        """Run an export that fails writing, with `undo_fails` interrupting the undoing; the stderr JSON."""
+        err = io.StringIO()
+        with mock.patch.object(Path, "write_bytes", autospec=True,
+                               side_effect=failing_after(Path.write_bytes, 1, OSError("disk full"))), \
+                undo_fails, contextlib.redirect_stderr(err), self.assertRaises(KeyboardInterrupt):
+            export_mod.export_catalog(self.dest, ROOT)
+        name, _, rest = err.getvalue().partition(" ")
+        self.assertEqual(name, "export.cleanup_failed")
+        return json.loads(rest)
+
+    def test_an_interruption_while_undoing_still_names_what_is_left(self):
+        """H19, point 1: the interruption wins, but what the undoing did not reach is reported."""
+        report = self.interrupted_undo(mock.patch("shutil.rmtree", side_effect=KeyboardInterrupt))
+        self.assertEqual(report["dest"], str(self.dest))
+        self.assertEqual(len(report["left"]), 1)
+        self.assertTrue(report["left"][0].startswith(str(self.tmp / ".gmod-export-")))
+        self.assertTrue(os.path.lexists(report["left"][0]))
+
+    def test_an_interruption_while_undoing_a_move_into_an_empty_dest_names_the_moved_and_the_temporary(self):
+        self.dest.mkdir()
+
+        def rename(src, dst):
+            os.replace(src, dst)
+            if Path(dst).name == "VENDOR.json":
+                raise OSError("move failed")
+
+        err = io.StringIO()
+        with mock.patch("os.rename", side_effect=rename), mock.patch.object(Path, "unlink", side_effect=KeyboardInterrupt), \
+                contextlib.redirect_stderr(err), self.assertRaises(KeyboardInterrupt):
+            export_mod.export_catalog(self.dest, ROOT)
+        left = json.loads(err.getvalue().partition(" ")[2])["left"]
+        self.assertEqual(len(left), 2)  # `catalog` was removed before the interruption
+        self.assertTrue(left[0].startswith(str(self.dest / ".gmod-export-")))
+        self.assertEqual(left[1], str(self.dest / "VENDOR.json"))
+
+
 class UnreadableCatalogTest(Base):
     """H15, point 3: only the copy is `export.copy_failed`; reading the catalog or the destination has its own code."""
 
@@ -678,6 +724,22 @@ class UnreadableCatalogTest(Base):
         with mock.patch.object(Path, "write_bytes", side_effect=PermissionError("denied")):
             error = self.failure(self.dest)
         self.assertEqual((error.code, error.params), ("export.copy_failed", {"dest": str(self.dest), "error": "denied"}))
+
+    def test_an_unreadable_code_file_is_named_not_the_catalog(self):
+        """H19, point 5: with `--with-code`, a code file that cannot be read has its own code, naming the file."""
+        real = Path.read_bytes
+        code_file = Path(export_mod.gmod.__file__).resolve().parent / "cli.py"
+
+        def read_bytes(path):
+            if path == code_file:
+                raise PermissionError("denied")
+            return real(path)
+
+        with mock.patch.object(Path, "read_bytes", autospec=True, side_effect=read_bytes):
+            error = self.failure(self.dest, with_code=True)
+        self.assertEqual((error.code, error.params, error.status),
+                         ("export.code_unreadable", {"file": str(code_file), "error": "denied"}, 1))
+        self.assertEqual(self.tree(), [])
 
     def test_unreadable_manifest_is_catalog_unreadable(self):
         real = Path.read_text
