@@ -9,9 +9,9 @@
 | Campo | Valor |
 |---|---|
 | **Rama** | `claude/release-v0.5.0` (rama de versión, desde `main`; sale como `0.4.0`). `claude/h13-schema` fusionada por PR #15 (`fff2163`) |
-| **Fase / tarea** | Subida de `0.4.0` a `main`. Fases 1 y 2 hechas (retro `docs/records/retro-2026-12-20-v0.4.0-manifiesto-a-main.md`, aprobada y aplicada). Fase 3: código de la fase 2 revisado (2 medios arreglados en `a0d9257`, 4 leves en `docs/records/pending.md`), marca de revisión con `reviewed.sh` |
-| **Último punto estable** | Lo público en inglés y D-27 en `main` (PR #10, `d3ecf03`); check en verde (267 tests) |
-| **Siguiente paso** | PR de `claude/release-v0.5.0` a `main` con la skill `pr`; fusión con CI en verde y confirmación de la persona; etiqueta `v0.4.0` (la pone la persona). Al subir de versión, `python3 scripts/bump_version.py X.Y.Z`. H6 bloqueado por Zeldris/galivelop-evaluator#17. Presupuesto de compactaciones: 1 |
+| **Fase / tarea** | `0.4.0` en `main`: PR #16 fusionado (`9426192`) con CI en verde y confirmación de la persona (2026-12-20) |
+| **Último punto estable** | `0.4.0` en `main` (PR #16, `9426192`); check en verde (295 tests) |
+| **Siguiente paso** | La persona pone la etiqueta `v0.4.0` sobre `9426192`. Luego, nueva rama de versión desde `main` para la `0.6` (H15 y H16, barridos de `export.py` y `manifest.py`); al subir de versión, `python3 scripts/bump_version.py X.Y.Z`. H6 bloqueado por Zeldris/galivelop-evaluator#17. Presupuesto de compactaciones: 1 |
 | **Check** | `python3 .claude/gw/scripts/md-links.py`, `python3 .claude/gw/scripts/agent-map.py`, `python3 .claude/gw/scripts/ci-local.py --validate`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 -m unittest discover -s tests -t .`: verde (295 tests) |
 
 ## Para la próxima publicación
