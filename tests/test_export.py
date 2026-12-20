@@ -530,9 +530,16 @@ class StaleTempTest(Base):
         shutil.rmtree(self.dest / self.NAME)
         self.assert_exports(self.dest)
 
-    def test_dest_with_a_temp_and_other_files_is_not_empty(self):
+    def test_dest_with_a_temp_and_other_files_still_names_the_temp(self):
         self.dest.mkdir()
         (self.dest / self.NAME).mkdir()
+        (self.dest / "catalog").mkdir()  # moved out before a SIGKILL
+        error = self.failure(self.dest)
+        self.assertEqual((error.code, error.params, error.status),
+                         ("export.stale_temp", {"dest": str(self.dest), "temps": [self.NAME]}, 2))
+
+    def test_dest_with_other_files_and_no_temp_is_not_empty(self):
+        self.dest.mkdir()
         (self.dest / "mine.txt").write_text("x")
         error = self.failure(self.dest)
         self.assertEqual((error.code, error.params, error.status),
@@ -580,6 +587,15 @@ class UndoFailureTest(Base):
         self.assertEqual(code, 1)
         self.assertEqual(err, 'export.cleanup_failed {"dest": "%s", "error": "move failed", "left": ["%s"]}\n'
                          % (self.dest, self.dest / "VENDOR.json"))
+
+    def test_an_original_export_error_keeps_its_code_and_the_leftovers_go_to_stderr(self):
+        found = [["/version", "schema.pattern", {"pattern": "x"}]]
+        err = io.StringIO()
+        with mock.patch("gmod.export.validate_document", return_value=found), \
+                mock.patch("gmod.export._undo", return_value=["/left/over"]), contextlib.redirect_stderr(err):
+            error = self.failure(self.dest)
+        self.assertEqual((error.code, error.params, error.status), ("export.vendor_invalid", {"errors": found}, 1))
+        self.assertEqual(err.getvalue(), 'export.cleanup_failed {"dest": "%s", "left": ["/left/over"]}\n' % self.dest)
 
     def test_rmtree_that_cannot_delete_is_reported_not_silenced(self):
         def rmtree(path, onerror=None, **_):

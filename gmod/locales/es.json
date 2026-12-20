@@ -92,7 +92,7 @@
   "export.dest_unreadable": "No se pudo leer el destino {dest}: {error}.",
   "export.no_repo": "No hay un pyproject.toml legible en {path}: no se puede exportar.",
   "export.no_version": "No se encontró la versión del proyecto en {path}.",
-  "export.stale_temp": "El destino {dest} solo tiene temporales de una exportación interrumpida: {temps}. Bórralos y repite.",
+  "export.stale_temp": "El destino {dest} tiene temporales de una exportación interrumpida: {temps}. Bórralos (y lo que esa exportación ya movió) y repite.",
   "export.vendor_invalid": "El VENDOR.json generado no cumple su esquema: {errors}",
   "fit.missing": "Falta el dato {field} de la máquina.",
   "fit.no_compute_api": "Ninguna API de cómputo de la máquina ({machine}) sirve a la regla ({rule}).",

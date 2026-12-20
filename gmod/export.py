@@ -152,7 +152,7 @@ def _publish(dest: Path, sources: dict[str, Path], catalog: Path, version: str, 
     A missing `dest` gets the temporary as a sibling, renamed to it. An empty one (also `.` or a link to a directory)
     stays: the temporary goes inside, on its file system, and its entries are moved out, `VENDOR.json` last.
     If the undoing leaves something behind, the failure is `export.cleanup_failed` (it names what is left and the
-    original error); an interruption (not an `Exception`) is kept and the leftovers go to stderr.
+    original error); an interruption or an `ExportError` of its own (its code is the cause) is kept and the leftovers go to stderr.
     """
     inside = dest.is_dir()
     parents = [] if inside else [p for p in dest.parents if not p.exists()]  # to be created, the deepest first
@@ -175,16 +175,15 @@ def _publish(dest: Path, sources: dict[str, Path], catalog: Path, version: str, 
     except BaseException as exc:
         left = _undo(dest, tmp, names, renaming, parents)
         if left:
-            if isinstance(exc, Exception):
+            if isinstance(exc, Exception) and not isinstance(exc, ExportError):
                 raise ExportError(1, "export.cleanup_failed", {"dest": str(dest), "left": left, "error": str(exc)}) from exc
             print(f"export.cleanup_failed {json.dumps({'dest': str(dest), 'left': left}, ensure_ascii=False)}", file=sys.stderr)
         raise
 
 
 def _stale_temps(dest: Path) -> list[str]:
-    """The names in `dest` if all of them are temporaries left by an interrupted export, else `[]`."""
-    names = sorted(p.name for p in dest.iterdir())
-    return names if names and all(TEMP_RE.match(n) for n in names) else []
+    """The names in `dest` that are temporaries left by an interrupted export."""
+    return sorted(p.name for p in dest.iterdir() if TEMP_RE.match(p.name))
 
 
 def export_catalog(dest: str | Path, repo: str | Path, catalog: str | Path | None = None, with_code: bool = False) -> None:
@@ -202,10 +201,9 @@ def export_catalog(dest: str | Path, repo: str | Path, catalog: str | Path | Non
         if os.path.lexists(dest) and not dest.is_dir():
             raise ExportError(2, "export.dest_not_empty", {"dest": shown})
         if os.path.lexists(dest):
-            found = sorted(p.name for p in dest.iterdir())
-            if found:
+            if any(dest.iterdir()):
                 stale = _stale_temps(dest)
-                if stale:  # only what an interrupted export left: named, not deleted (it may be running in another process)
+                if stale:  # named, not deleted (it may be running in another process); other files may be moved ones
                     raise ExportError(2, "export.stale_temp", {"dest": shown, "temps": stale})
                 raise ExportError(2, "export.dest_not_empty", {"dest": shown})
     except OSError as exc:
