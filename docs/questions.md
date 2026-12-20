@@ -540,7 +540,7 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Status: answered
 - Asked: 2026-11-28
 - Question: ¿Qué forma tiene el manifiesto y qué archivos cubre? a) catalog/manifest.json (gmod.manifest/0) con sha256 de cada *.json del catálogo y un digest global; b) otra forma
-- Recommendation: a) catalog/manifest.json con esquema gmod.manifest/0: {schema, catalogVersion, files: {ruta posix relativa a catalog/: sha256 de los bytes}, digest}. Entran todos los *.json de catalog/ salvo el propio manifest.json y published.json; README.md no (es documentación). digest = sha256 de gart.canon del objeto files, así no depende del orden ni del espaciado. build_manifest(root) -> Manifest en gmod/manifest.py
+- Recommendation: a) catalog/manifest.json con esquema gmod.manifest/0: {schema, catalogVersion, files: {ruta posix relativa a catalog/: sha256 de los bytes}, digest}. Entran todos los *.json de catalog/ salvo el propio manifest.json y published.json (nota: H14 lo acotó a lo que lee `validate_catalog`: `licenses.json`, `memory-rules.json`, `models/*.json` y `machines/*.json`); README.md no (es documentación). digest = sha256 de gart.canon del objeto files, así no depende del orden ni del espaciado. build_manifest(root) -> Manifest en gmod/manifest.py
 - Answer: a
 - Answered: 2026-11-28
 
