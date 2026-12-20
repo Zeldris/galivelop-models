@@ -1,0 +1,69 @@
+"""scripts/bump_version.py: one step for pyproject, CHANGELOG and the catalog manifest (retro 0.4.0, P1)."""
+import contextlib
+import io
+import shutil
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(REPO / "scripts"))
+import bump_version  # noqa: E402
+
+from gmod.catalog import validate_catalog  # noqa: E402
+from gmod.manifest import check_published  # noqa: E402
+
+CHANGELOG = "# Changelog\n\n## [Unreleased]\n\n## [0.4.0] - 2026-12-20\n\nOld.\n"
+
+
+class BumpVersionTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.root = Path(self.tmp.name)
+        shutil.copytree(REPO / "catalog", self.root / "catalog")
+        text = (REPO / "pyproject.toml").read_text(encoding="utf-8")
+        self.current = bump_version.VERSION_LINE.search(text).group(1)
+        (self.root / "pyproject.toml").write_text(f'[project]\nname = "x"\nversion = "{self.current}"\n', encoding="utf-8")
+        (self.root / "CHANGELOG.md").write_text(CHANGELOG, encoding="utf-8")
+
+    def run_bump(self, *args):
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err), contextlib.redirect_stdout(io.StringIO()):
+            code = bump_version.main([*args, "--root", str(self.root)])
+        return code, err.getvalue()
+
+    def snapshot(self):
+        return {p: p.read_bytes() for p in self.root.rglob("*") if p.is_file()}
+
+    def refuses(self, *args, reason):
+        before = self.snapshot()
+        code, err = self.run_bump(*args)
+        self.assertEqual(code, 1)
+        self.assertIn(reason, err)
+        self.assertEqual(self.snapshot(), before)
+
+    def test_happy_path(self):
+        code, err = self.run_bump("9.8.7", "--date", "2030-01-02")
+        self.assertEqual((code, err), (0, ""))
+        self.assertIn('version = "9.8.7"', (self.root / "pyproject.toml").read_text(encoding="utf-8"))
+        log = (self.root / "CHANGELOG.md").read_text(encoding="utf-8")
+        self.assertIn("## [Unreleased]\n\n## [9.8.7] - 2030-01-02\n\n## [0.4.0]", log)
+        catalog = self.root / "catalog"
+        self.assertEqual(validate_catalog(catalog), [])
+        self.assertEqual(check_published(catalog, "9.8.7"), [])
+
+    def test_not_semver(self):
+        self.refuses("1.2", reason="not a semver")
+
+    def test_same_version(self):
+        self.refuses(self.current, reason="already the current version")
+
+    def test_no_unreleased(self):
+        (self.root / "CHANGELOG.md").write_text("# Changelog\n\n## [0.4.0] - 2026-12-20\n", encoding="utf-8")
+        self.refuses("9.8.7", reason="no `## [Unreleased]` section")
+
+
+if __name__ == "__main__":
+    unittest.main()

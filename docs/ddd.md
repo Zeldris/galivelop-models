@@ -166,6 +166,7 @@ Todos son provisionales (`/0`) hasta H6; en H6 pasan a `/1`.
   - `gmod recommend <task> [--machine <id>] [--license-use <uso>]`
   - `gmod ingest <informe-gve>`
   - `gmod manifest [--check | --publish]` (`--publish` escribe el manifiesto y apunta la versión con su huella en `catalog/published.json`)
+  - `python3 scripts/bump_version.py X.Y.Z [--date F]` sube la versión de una vez: `pyproject.toml`, `CHANGELOG.md` (cierra `[Unreleased]`) y el manifiesto del catálogo con su alta en `published.json`
   - `gmod list`
   - `gmod show <id>`
   - el catálogo por defecto es el `catalog/` del árbol de fuentes (con su `pyproject.toml` al lado) y, si no, `./catalog`; `--catalog <dir>` manda sobre los dos
