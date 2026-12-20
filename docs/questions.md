@@ -699,7 +699,9 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-78
 - Refs:
-- Status: open
+- Status: answered
 - Asked: 2026-12-20
 - Question: La bitácora dice «nueva rama de versión para la 0.6» con H15 y H16. ¿Qué rama y qué número de versión?
 - Recommendation: Rama claude/release-v0.6.0 desde main y versión 0.5.0 (la siguiente tras 0.4.0; el nombre de rama v0.6 evita confundirla con release-v0.5.0, que salió como 0.4.0)
+- Answer: ok: rama claude/release-v0.6.0 desde main, versión 0.5.0
+- Answered: 2026-12-20
