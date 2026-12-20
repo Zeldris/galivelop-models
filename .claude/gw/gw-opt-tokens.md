@@ -66,3 +66,9 @@ las crea una vez; desde entonces son del proyecto.
   contexto medio 116k, arranque fijo ~89k/llamada (77 %), sin compactaciones ni subagentes.
 - 2026-12-20, cierre de la 0.4.0 (sesión `6ad77f5e`): 34 llamadas, contexto medio 63k (techo 75k), arranque fijo
   ~25.6k/llamada (40 %), sin compactaciones ni subagentes.
+- No lanzar `--help` de scripts conocidos (un `questions.py --help` junto a `handoff.md` arrastró 13,6k): `questions.py add|answer|list`,
+  `ci-status.py --wait|--failed|--json`, `push.sh <rama>`, `reviewed.sh`. (gw-opt-tokens 0.5.0, P1.)
+- Releer menos lo mismo: la bitácora con `recover.py --state`, lo pendiente con `grep -n '^- ' docs/records/pending.md`, y el trabajo
+  sobre `gmod/export.py` a un subagente (en 0.5.0: bitácora 5x, pending 4x, export.py 4x, ~40k arrastrados). (gw-opt-tokens 0.5.0, P2.)
+- Conectores sin uso (Claude Docs y similares): desconectarlos en el cliente (`/context`); es la mayor parte del arranque fijo, ~25,7k
+  por llamada, el 34 % del gasto medido en 0.5.0. Lo hace la persona. (gw-opt-tokens 0.5.0, P3.)
