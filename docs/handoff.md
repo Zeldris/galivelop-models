@@ -9,10 +9,10 @@
 | Campo | Valor |
 |---|---|
 | **Rama** | `claude/release-v0.5.0` (rama de versión, desde `main`; sale como `0.4.0`). `claude/h13-schema` fusionada por PR #15 (`fff2163`) |
-| **Fase / tarea** | Subida de `0.4.0` a `main`. Fase 1 sin hallazgos; fase 2 hecha y decidida (retro `docs/records/retro-2026-12-20-v0.4.0-manifiesto-a-main.md`: P1 `scripts/bump_version.py`, P2 `roadmapFiles`, P3 H16 en la `0.6`, todo aplicado). Fase 3: revisión de `4281d81..ba31d1c` (el código de la fase 2) en curso con `gw-reviewer` |
+| **Fase / tarea** | Subida de `0.4.0` a `main`. Fases 1 y 2 hechas (retro `docs/records/retro-2026-12-20-v0.4.0-manifiesto-a-main.md`, aprobada y aplicada). Fase 3: código de la fase 2 revisado (2 medios arreglados en `a0d9257`, 4 leves en `docs/records/pending.md`), marca de revisión con `reviewed.sh` |
 | **Último punto estable** | Lo público en inglés y D-27 en `main` (PR #10, `d3ecf03`); check en verde (267 tests) |
-| **Siguiente paso** | Arreglar lo grave o medio de la revisión de `ba31d1c` (lo leve, a `docs/records/pending.md`); luego `reviewed.sh`, PR a `main` con la skill `pr`, fusión con CI en verde y confirmación de la persona, y etiqueta `v0.4.0`. H6 bloqueado por Zeldris/galivelop-evaluator#17. Presupuesto de compactaciones: 1 |
-| **Check** | `python3 .claude/gw/scripts/md-links.py`, `python3 .claude/gw/scripts/agent-map.py`, `python3 .claude/gw/scripts/ci-local.py --validate`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 -m unittest discover -s tests -t .`: verde (291 tests) |
+| **Siguiente paso** | PR de `claude/release-v0.5.0` a `main` con la skill `pr`; fusión con CI en verde y confirmación de la persona; etiqueta `v0.4.0` (la pone la persona). Al subir de versión, `python3 scripts/bump_version.py X.Y.Z`. H6 bloqueado por Zeldris/galivelop-evaluator#17. Presupuesto de compactaciones: 1 |
+| **Check** | `python3 .claude/gw/scripts/md-links.py`, `python3 .claude/gw/scripts/agent-map.py`, `python3 .claude/gw/scripts/ci-local.py --validate`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 -m unittest discover -s tests -t .`: verde (295 tests) |
 
 ## Para la próxima publicación
 
