@@ -107,6 +107,22 @@ class BumpVersionTest(unittest.TestCase):
         self.assertIn(f"bump_version: cannot write {err_path}", err)
         self.assertNotIn("Traceback", err)
 
+    def test_failed_write_leaves_nothing_half_done(self):
+        real = bump_version.os.replace
+
+        def fail_on_changelog(src, dst):
+            if Path(dst).name == "CHANGELOG.md":
+                raise OSError(13, "Permission denied", str(dst))
+            return real(src, dst)
+
+        before = self.snapshot()
+        with mock.patch.object(bump_version.os, "replace", side_effect=fail_on_changelog):
+            code, err = self.run_bump("9.8.7", "--date", "2030-01-02")
+        self.assertEqual(code, 1)
+        self.assertIn("cannot write", err)
+        self.assertEqual(self.snapshot(), before)
+        self.assertEqual(self.run_bump("9.8.7", "--date", "2030-01-02"), (0, ""))
+
     def test_crlf_kept(self):
         (self.root / "pyproject.toml").write_bytes(f'[project]\r\nversion = "{self.current}"\r\n'.encode())
         (self.root / "CHANGELOG.md").write_bytes(CHANGELOG.replace("\n", "\r\n").encode())
