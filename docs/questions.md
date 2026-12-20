@@ -540,7 +540,7 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Status: answered
 - Asked: 2026-11-28
 - Question: ¿Qué forma tiene el manifiesto y qué archivos cubre? a) catalog/manifest.json (gmod.manifest/0) con sha256 de cada *.json del catálogo y un digest global; b) otra forma
-- Recommendation: a) catalog/manifest.json con esquema gmod.manifest/0: {schema, catalogVersion, files: {ruta posix relativa a catalog/: sha256 de los bytes}, digest}. Entran todos los *.json de catalog/ salvo el propio manifest.json y published.json; README.md no (es documentación). digest = sha256 de gart.canon del objeto files, así no depende del orden ni del espaciado. build_manifest(root) -> Manifest en gmod/manifest.py
+- Recommendation: a) catalog/manifest.json con esquema gmod.manifest/0: {schema, catalogVersion, files: {ruta posix relativa a catalog/: sha256 de los bytes}, digest}. Entran todos los *.json de catalog/ salvo el propio manifest.json y published.json (nota: H14 lo acotó a lo que lee `validate_catalog`: `licenses.json`, `memory-rules.json`, `models/*.json` y `machines/*.json`); README.md no (es documentación). digest = sha256 de gart.canon del objeto files, así no depende del orden ni del espaciado. build_manifest(root) -> Manifest en gmod/manifest.py
 - Answer: a
 - Answered: 2026-11-28
 
@@ -687,3 +687,28 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: a) Sin tocar gmod.machine.0.json: la salida es {"schema": "gmod.machine/0", cpu, ramMiB, gpus, computeApis, os} (los campos del hardware detectado, mismas claves y unidades). El test la valida contra el esquema derivado de gmod.machine.0.json: mismas propiedades, solo las del hardware como obligatorias, más schema. Documentado en catalog/README.md y en el CHANGELOG. kind/id/name/provenance/notes no existen en un equipo detectado, y inventarlos (id «detected», provenance falsa) engañaría a grun.
 - Answer: a
 - Answered: 2026-12-20
+
+## Q-77
+- Refs:
+- Status: answered
+- Asked: 2026-12-20
+- Question: La etiqueta v0.4.0 aún no existe en origin. ¿La creo y subo yo sobre 9426192 (PR #16)?
+- Recommendation: Sí: la creo como etiqueta anotada sobre 9426192 y la subo a origin (o la pones tú: git tag -a v0.4.0 9426192 -m 'v0.4.0' && git push origin v0.4.0)
+- Answer: sí, etiqueta creada y subida por el agente
+- Answered: 2026-12-20
+
+## Q-78
+- Refs:
+- Status: answered
+- Asked: 2026-12-20
+- Question: La bitácora dice «nueva rama de versión para la 0.6» con H15 y H16. ¿Qué rama y qué número de versión?
+- Recommendation: Rama claude/release-v0.6.0 desde main y versión 0.5.0 (la siguiente tras 0.4.0; el nombre de rama v0.6 evita confundirla con release-v0.5.0, que salió como 0.4.0)
+- Answer: ok: rama claude/release-v0.6.0 desde main, versión 0.5.0
+- Answered: 2026-12-20
+
+## Q-79
+- Refs: H15
+- Status: open
+- Asked: 2026-12-20
+- Question: H15: el reintento con un temporal .gmod-export-* sobrante lo nombra (export.stale_temp) sin borrarlo. ¿Se deja así, o se limpia solo (hace falta un pid en el nombre para no borrar el de otra exportación en marcha)?
+- Recommendation: dejarlo así: nombrar sin borrar es seguro y el mensaje dice qué borrar

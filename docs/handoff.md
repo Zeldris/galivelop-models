@@ -8,15 +8,15 @@
 
 | Campo | Valor |
 |---|---|
-| **Rama** | `claude/release-v0.5.0` (rama de versión, desde `main`; sale como `0.4.0`). `claude/h13-schema` fusionada por PR #15 (`fff2163`) |
-| **Fase / tarea** | Subida de `0.4.0` a `main`. Fases 1 y 2 hechas (retro `docs/records/retro-2026-12-20-v0.4.0-manifiesto-a-main.md`, aprobada y aplicada). Fase 3: código de la fase 2 revisado (2 medios arreglados en `a0d9257`, 4 leves en `docs/records/pending.md`), marca de revisión con `reviewed.sh` |
-| **Último punto estable** | Lo público en inglés y D-27 en `main` (PR #10, `d3ecf03`); check en verde (267 tests) |
-| **Siguiente paso** | PR de `claude/release-v0.5.0` a `main` con la skill `pr`; fusión con CI en verde y confirmación de la persona; etiqueta `v0.4.0` (la pone la persona). Al subir de versión, `python3 scripts/bump_version.py X.Y.Z`. H6 bloqueado por Zeldris/galivelop-evaluator#17. Presupuesto de compactaciones: 1 |
-| **Check** | `python3 .claude/gw/scripts/md-links.py`, `python3 .claude/gw/scripts/agent-map.py`, `python3 .claude/gw/scripts/ci-local.py --validate`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 -m unittest discover -s tests -t .`: verde (295 tests) |
+| **Rama** | `claude/release-v0.6.0` (rama de versión, desde `main`; sale como `0.5.0`, Q-78). La anterior, `claude/release-v0.5.0`, salió como `0.4.0` (PR #16, etiqueta `v0.4.0`) |
+| **Fase / tarea** | `0.5.0` cerrada en la rama: H15 (PR #17) y H16 (PR #18) fusionadas, `bump_version.py 0.5.0` hecho (`pyproject.toml`, `CHANGELOG`, manifiesto). Q-79 abierta (temporal sobrante: nombrarlo o borrarlo) |
+| **Último punto estable** | `0.4.0` en `main` (PR #16, `9426192`); esta rama, a 0.5.0 con el check en verde |
+| **Siguiente paso** | PR #19 (`0.5.0` → `main`) abierto, descripción hecha, CI `check` en verde y `versions` pendiente. Con el CI en verde y confirmación de la persona: fusionar #19 y poner la etiqueta `v0.5.0`. H6 bloqueado por Zeldris/galivelop-evaluator#17 |
+| **Check** | `python3 .claude/gw/scripts/md-links.py`, `python3 .claude/gw/scripts/agent-map.py`, `python3 .claude/gw/scripts/ci-local.py --validate`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 -m unittest discover -s tests -t .`: verde (315 tests) |
 
 ## Para la próxima publicación
 
-`0.4.0`: H12, H13, H14 (rama `claude/release-v0.5.0`).
+`0.5.0`: H15, H16 (rama `claude/release-v0.6.0`).
 
 ## Hecho (5 últimas)
 

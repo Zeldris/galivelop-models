@@ -1,6 +1,7 @@
 """Manifest of the catalog files and the published-versions registry (H7; stdlib plus the vendored `gart`, no network).
 
-`build_manifest(root, version)` fingerprints every `*.json` under the catalog root; `check_published` reports what breaks
+`build_manifest(root, version)` fingerprints what `validate_catalog` reads (`COVERED_TOP` and `COVERED_DIRS`: `licenses.json`,
+`memory-rules.json`, `models/*.json`, `machines/*.json`), not every `*.json`; `check_published` reports what breaks
 invariant 4 (a published catalog does not change without a version bump), with the stable codes `manifest.*`.
 """
 from __future__ import annotations
@@ -17,6 +18,7 @@ from gmod.catalog import Problem
 MANIFEST_KIND = "gmod.manifest/0"
 MANIFEST_FILE = "manifest.json"
 PUBLISHED_FILE = "published.json"
+PUBLISHED_KIND = "gmod.published/0"
 COVERED_TOP = ("licenses.json", "memory-rules.json")
 COVERED_DIRS = ("models", "machines")
 
@@ -143,14 +145,16 @@ def publish_version(root: str | Path, version: str) -> list[Problem]:
         return problems  # the later check would fail: do not record a version that cannot be published
     digest = build_manifest(root, version).digest
     path = root / PUBLISHED_FILE
-    doc = {"kind": "gmod.published/0", "versions": {}}
+    doc = {"kind": PUBLISHED_KIND, "versions": {}}
     if path.exists():
         doc = _read(path, PUBLISHED_FILE, problems)
         if problems:
             return problems
-        versions = doc.get("versions") if isinstance(doc, dict) else None
-        if not isinstance(versions, dict):
-            return [Problem(PUBLISHED_FILE, "/versions", "catalog.read", {"reason": "versions"})]
+        if not isinstance(doc, dict) or doc.get("kind") != PUBLISHED_KIND:
+            found = doc.get("kind") if isinstance(doc, dict) else type(doc).__name__
+            return [Problem(PUBLISHED_FILE, "/kind", "catalog.read", {"reason": f"kind must be {PUBLISHED_KIND}, found {found!r}"})]
+        if not isinstance(doc.get("versions"), dict):
+            return [Problem(PUBLISHED_FILE, "/versions", "catalog.read", {"reason": "versions must be an object"})]
     versions = doc["versions"]
     if version in versions:
         if versions[version] == digest:
