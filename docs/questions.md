@@ -705,3 +705,10 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: Rama claude/release-v0.6.0 desde main y versión 0.5.0 (la siguiente tras 0.4.0; el nombre de rama v0.6 evita confundirla con release-v0.5.0, que salió como 0.4.0)
 - Answer: ok: rama claude/release-v0.6.0 desde main, versión 0.5.0
 - Answered: 2026-12-20
+
+## Q-79
+- Refs: H15
+- Status: open
+- Asked: 2026-12-20
+- Question: H15: el reintento con un temporal .gmod-export-* sobrante lo nombra (export.stale_temp) sin borrarlo. ¿Se deja así, o se limpia solo (hace falta un pid en el nombre para no borrar el de otra exportación en marcha)?
+- Recommendation: dejarlo así: nombrar sin borrar es seguro y el mensaje dice qué borrar

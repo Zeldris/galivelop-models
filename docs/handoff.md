@@ -9,9 +9,9 @@
 | Campo | Valor |
 |---|---|
 | **Rama** | `claude/release-v0.6.0` (rama de versión, desde `main`; sale como `0.5.0`, Q-78). La anterior, `claude/release-v0.5.0`, salió como `0.4.0` (PR #16, etiqueta `v0.4.0`) |
-| **Fase / tarea** | `0.5.0`: H15 hecha (rama claude/h15-export-sweep), H16 por empezar |
+| **Fase / tarea** | `0.5.0`: H15 hecha (rama `claude/h15-export-sweep`, `190c357`, check en verde), revisión del diff en curso; H16 por empezar |
 | **Último punto estable** | `0.4.0` en `main` (PR #16, `9426192`); check en verde (295 tests) |
-| **Siguiente paso** | PR de H15 a la rama de versión y luego H16 ([spec](tasks/H16.md)), cada una en su rama de trabajo desde esta y con PR a esta, repartidas con `gw-orchestrate-dealer`. Al cerrar la versión, `python3 scripts/bump_version.py 0.5.0`. H6 bloqueado por Zeldris/galivelop-evaluator#17. Presupuesto de compactaciones: 1 |
+| **Siguiente paso** | Arreglar lo grave o medio de la revisión de H15 y la pregunta de H15 en `docs/questions.md`; luego PR de H15 a la rama de versión y luego H16 ([spec](tasks/H16.md)), cada una en su rama de trabajo desde esta y con PR a esta, repartidas con `gw-orchestrate-dealer`. Al cerrar la versión, `python3 scripts/bump_version.py 0.5.0`. H6 bloqueado por Zeldris/galivelop-evaluator#17. Presupuesto de compactaciones: 1 |
 | **Check** | `python3 .claude/gw/scripts/md-links.py`, `python3 .claude/gw/scripts/agent-map.py`, `python3 .claude/gw/scripts/ci-local.py --validate`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 -m unittest discover -s tests -t .`: verde (295 tests) |
 
 ## Para la próxima publicación
