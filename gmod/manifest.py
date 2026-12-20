@@ -17,7 +17,8 @@ from gmod.catalog import Problem
 MANIFEST_KIND = "gmod.manifest/0"
 MANIFEST_FILE = "manifest.json"
 PUBLISHED_FILE = "published.json"
-EXCLUDED = (MANIFEST_FILE, PUBLISHED_FILE)
+COVERED_TOP = ("licenses.json", "memory-rules.json")
+COVERED_DIRS = ("models", "machines")
 
 
 @dataclass(frozen=True)
@@ -32,10 +33,14 @@ class Manifest:
 
 
 def catalog_files(root: str | Path) -> list[str]:
-    """Posix paths (relative to `root`) of the `*.json` files the manifest covers, sorted."""
+    """Posix paths (relative to `root`) of the files the manifest covers, sorted: `licenses.json`, `memory-rules.json`,
+    `models/*.json` and `machines/*.json`, exactly what `validate_catalog` reads (nothing nested, nothing else)."""
     root = Path(root)
-    return sorted(p.relative_to(root).as_posix() for p in root.rglob("*.json")
-                  if p.is_file() and not p.is_symlink() and p.relative_to(root).as_posix() not in EXCLUDED)
+    found = [p for name in COVERED_TOP for p in [root / name]]
+    for sub in COVERED_DIRS:
+        if not (root / sub).is_symlink():
+            found.extend((root / sub).glob("*.json"))
+    return sorted({p.relative_to(root).as_posix() for p in found if p.is_file() and not p.is_symlink()})
 
 
 def symlinks(root: str | Path) -> list[str]:

@@ -47,14 +47,23 @@ class BuildTest(TempCatalog):
     def test_deterministic_and_covers_the_json_files(self):
         first = build_manifest(self.root, "1.2.3")
         self.assertEqual(first, build_manifest(self.root, "1.2.3"))
-        expected = sorted(p.relative_to(self.root).as_posix() for p in self.root.rglob("*.json")
-                          if p.name not in ("manifest.json", "published.json"))
+        expected = sorted(["licenses.json", "memory-rules.json"] + [p.relative_to(self.root).as_posix()
+                          for sub in ("models", "machines") for p in (self.root / sub).glob("*.json")])
         self.assertEqual(list(first.files), expected)
         self.assertIn("licenses.json", first.files)
         self.assertIn("machines/steam-deck.json", first.files)
         self.assertNotIn("README.md", first.files)
         self.assertEqual(first.files["licenses.json"], file_hash(self.root / "licenses.json"))
         self.assertEqual(first.catalog_version, "1.2.3")
+
+    def test_json_the_catalog_does_not_read_is_not_covered(self):
+        (self.root / "notes.json").write_text("{}\n", encoding="utf-8")
+        (self.root / "models" / "sub").mkdir()
+        (self.root / "models" / "sub" / "x.json").write_text("{}\n", encoding="utf-8")
+        files = build_manifest(self.root, VERSION).files
+        self.assertNotIn("notes.json", files)
+        self.assertNotIn("models/sub/x.json", files)
+        self.assertEqual(self.codes(), [])
 
     def test_digest_ignores_order(self):
         m = build_manifest(self.root, VERSION)
@@ -144,10 +153,10 @@ class CheckPublishedTest(TempCatalog):
         self.assertNotIn("linked.json", build_manifest(self.root, VERSION).files)
 
     def test_stale_names_added_removed_changed(self):
-        (self.root / "extra.json").write_text("{}\n", encoding="utf-8")
+        (self.root / "machines" / "extra.json").write_text("{}\n", encoding="utf-8")
         (self.root / "machines" / "gpu-12gb.json").unlink()
         (self.root / "licenses.json").write_text("{}\n", encoding="utf-8")
-        self.assertEqual(self.codes(), [("manifest.stale", {"added": ["extra.json"], "removed": ["machines/gpu-12gb.json"],
+        self.assertEqual(self.codes(), [("manifest.stale", {"added": ["machines/extra.json"], "removed": ["machines/gpu-12gb.json"],
                                                             "changed": ["licenses.json"]})])
 
     def test_stale_when_only_the_digest_is_wrong(self):
