@@ -11,7 +11,7 @@
 | **Rama** | `claude/release-v0.6.0` (rama de versión, desde `main`; sale como `0.5.0`, Q-78). La anterior, `claude/release-v0.5.0`, salió como `0.4.0` (PR #16, etiqueta `v0.4.0`) |
 | **Fase / tarea** | `0.5.0` cerrada en la rama: H15 (PR #17) y H16 (PR #18) fusionadas, `bump_version.py 0.5.0` hecho (`pyproject.toml`, `CHANGELOG`, manifiesto). Q-79 abierta (temporal sobrante: nombrarlo o borrarlo) |
 | **Último punto estable** | `0.4.0` en `main` (PR #16, `9426192`); esta rama, a 0.5.0 con el check en verde |
-| **Siguiente paso** | Las tres fases antes de `main` (revisión de código del diff contra `origin/main`, `gw-opt-tokens` + `retro`, `reviewed.sh`), PR de la versión a `main` y etiqueta `v0.5.0`; todo con confirmación de la persona. H6 bloqueado por Zeldris/galivelop-evaluator#17 |
+| **Siguiente paso** | Fase 2 de `main`: la retro `docs/records/retro-2026-12-20-v0.5.0-barridos-h15-h16.md` está escrita con `**Estado:** pendiente`; presentada a la persona (P1 a P5), falta su decisión. Con ella: escribir la línea `**Estado:**`, aplicar lo aprobado, fase 3 (`reviewed.sh`, push), PR de la versión a `main` y etiqueta `v0.5.0`, todo con confirmación. Fase 1 hecha (5 leves a `pending.md`), `gw-opt-tokens` aplicado. H6 bloqueado por Zeldris/galivelop-evaluator#17 |
 | **Check** | `python3 .claude/gw/scripts/md-links.py`, `python3 .claude/gw/scripts/agent-map.py`, `python3 .claude/gw/scripts/ci-local.py --validate`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 -m unittest discover -s tests -t .`: verde (315 tests) |
 
 ## Para la próxima publicación
