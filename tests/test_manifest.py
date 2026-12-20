@@ -36,6 +36,12 @@ class TempCatalog(unittest.TestCase):
 
 
 class BuildTest(TempCatalog):
+    def test_manifest_hashes_and_keeps_its_dict(self):
+        m = build_manifest(self.root, "1.2.3")
+        self.assertIsInstance(hash(m), int)
+        self.assertEqual(hash(m), hash(build_manifest(self.root, "1.2.3")))
+        self.assertEqual(m.to_dict()["files"], dict(m.files))
+
     def test_deterministic_and_covers_the_json_files(self):
         first = build_manifest(self.root, "1.2.3")
         self.assertEqual(first, build_manifest(self.root, "1.2.3"))

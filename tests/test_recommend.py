@@ -226,6 +226,18 @@ class SchemaEnumTest(unittest.TestCase):
         self.assertIn(json.dumps(list(LICENSE_USES)), text)
 
 
+class ToDictOnceTest(unittest.TestCase):
+    def test_hardware_is_converted_once_for_all_variants(self):
+        from gmod.hardware import Hardware
+        hw = Hardware(None, 8000, (), ("cpu",), "linux")
+        cat = catalog(model("a", [var("a:1"), var("a:2"), var("a:3")]))
+        with mock.patch.object(Hardware, "to_dict", autospec=True, side_effect=Hardware.to_dict) as spy:
+            got = recommend("text", hw, cat)
+        self.assertEqual(ids(got), ["a:1", "a:2", "a:3"])
+        self.assertEqual(spy.call_count, 1)
+
+
 if __name__ == "__main__":
     unittest.main()
+
 

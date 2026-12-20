@@ -26,7 +26,7 @@ class Fit:
     available_mib: Optional[int] = None
     pool: Optional[str] = None  # gpu | shared | ram
     reason: str = ""
-    params: dict = field(default_factory=dict)
+    params: dict = field(default_factory=dict, hash=False, compare=True)
 
     def to_dict(self) -> dict:
         return {"verdict": self.verdict, "variant": self.variant, "runtime": self.runtime,
@@ -62,6 +62,8 @@ def _pools(machine: dict, rule: dict) -> tuple[list[tuple[str, int]], Optional[t
     missing: Optional[tuple[str, dict]] = None
     gpus = machine.get("gpus") or []
     common = apis & allowed & set(GPU_APIS)
+    if common and not gpus:  # a GPU API the rule accepts, but no GPU listed: the data is missing, not the API
+        missing = ("fit.missing", {"field": "gpus"})
     gpus = [g for g in gpus if _usable(g, common)]
     if gpus:
         # Integrated + discrete (a laptop): both pools are tried and the best verdict wins.
@@ -141,4 +143,7 @@ def fit(variant: dict, machine: Union[dict, Hardware], rules: dict) -> Fit:
         return min(known, key=lambda f: (VERDICT_ORDER[f.verdict], POOL_ORDER[f.pool], f.runtime))
     if got:
         return got[0]
+    ids = sorted(r["id"] for r in variant["runtimes"])
+    if ids:
+        return Fit("unknown", variant["id"], ids[0], reason="fit.no_rule", params={"missing": "runtime", "runtime": ids[0]})
     return Fit("unknown", variant["id"], reason="fit.no_rule", params={"missing": "runtime"})
