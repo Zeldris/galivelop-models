@@ -1,6 +1,8 @@
 """`python3 -m gmod.export <dest> [--with-code]`: a vendorable copy of the catalog (H7, H9; stdlib, no network).
 
-`export_catalog` does the copy and prints nothing; `main` and `gmod export` present its `ExportError`.
+`export_catalog` does the copy and raises `ExportError`; it prints only when an interruption or an `ExportError` of its own
+leaves paths it could not remove (`export.cleanup_failed` on stderr, with the destination as given). `main` and `gmod export`
+present the `ExportError`.
 """
 from __future__ import annotations
 
@@ -98,12 +100,26 @@ def _version(repo: Path) -> str:
 
 
 def _write_copy(into: Path, sources: dict[str, Path], catalog: Path, version: str, commit: str) -> None:
-    """The files of `sources` and their `VENDOR.json`, written under `into`."""
+    """The files of `sources` and their `VENDOR.json`, written under `into`.
+
+    An `OSError` reading a source or the manifest is `export.catalog_unreadable`; one writing is left to the caller
+    (`export.copy_failed`).
+    """
+    def unreadable(exc: OSError) -> ExportError:
+        return ExportError(1, "export.catalog_unreadable", {"catalog": str(catalog), "error": str(exc)})
+
     for rel, src in sources.items():
         target = into / rel
         target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_bytes(src.read_bytes())
-    digest = json.loads((catalog / MANIFEST_FILE).read_text(encoding="utf-8"))["digest"]
+        try:
+            data = src.read_bytes()
+        except OSError as exc:
+            raise unreadable(exc) from exc
+        target.write_bytes(data)
+    try:
+        digest = json.loads((catalog / MANIFEST_FILE).read_text(encoding="utf-8"))["digest"]
+    except OSError as exc:
+        raise unreadable(exc) from exc
     vendor = {"kind": "gmod.vendor/0", "source": {"repo": "galivelop-models", "commit": commit},
               "version": version, "digest": digest, "files": {rel: file_hash(into / rel) for rel in sources}}
     errors = validate_document(vendor, "gmod.vendor/0")
@@ -146,14 +162,17 @@ def _undo(dest: Path, tmp: Path, names: list[str], renaming: bool, parents: list
     return sorted(set(left))
 
 
-def _publish(dest: Path, sources: dict[str, Path], catalog: Path, version: str, commit: str) -> None:
+def _publish(dest: Path, sources: dict[str, Path], catalog: Path, version: str, commit: str, shown: str | None = None) -> None:
     """Write the copy in a temporary directory and move it to `dest`, all or nothing.
 
     A missing `dest` gets the temporary as a sibling, renamed to it. An empty one (also `.` or a link to a directory)
     stays: the temporary goes inside, on its file system, and its entries are moved out, `VENDOR.json` last.
     If the undoing leaves something behind, the failure is `export.cleanup_failed` (it names what is left and the
     original error); an interruption or an `ExportError` of its own (its code is the cause) is kept and the leftovers go to stderr.
+    A SIGKILL with a missing `dest` leaves the sibling temporary in `dest.parent`; `_stale_temps` looks only inside `dest`,
+    so that case is not named (H18: documented in `docs/tasks/H9.md`, not detected).
     """
+    shown = str(dest) if shown is None else shown
     inside = dest.is_dir()
     parents = [] if inside else [p for p in dest.parents if not p.exists()]  # to be created, the deepest first
     tmp = (dest if inside else dest.parent) / f"{TEMP_PREFIX}{os.urandom(8).hex()}"
@@ -177,7 +196,7 @@ def _publish(dest: Path, sources: dict[str, Path], catalog: Path, version: str, 
         if left:
             if isinstance(exc, Exception) and not isinstance(exc, ExportError):
                 raise ExportError(1, "export.cleanup_failed", {"dest": str(dest), "left": left, "error": str(exc)}) from exc
-            print(f"export.cleanup_failed {json.dumps({'dest': str(dest), 'left': left}, ensure_ascii=False)}", file=sys.stderr)
+            print(f"export.cleanup_failed {json.dumps({'dest': shown, 'left': left}, ensure_ascii=False)}", file=sys.stderr)
         raise
 
 
@@ -214,7 +233,7 @@ def export_catalog(dest: str | Path, repo: str | Path, catalog: str | Path | Non
     except OSError as exc:
         raise ExportError(1, "export.catalog_unreadable", {"catalog": str(catalog), "error": str(exc)}) from exc
     try:
-        _publish(dest, sources, catalog, version, commit)
+        _publish(dest, sources, catalog, version, commit, shown)
     except OSError as exc:
         raise ExportError(1, "export.copy_failed", {"dest": shown, "error": str(exc)}) from exc
 

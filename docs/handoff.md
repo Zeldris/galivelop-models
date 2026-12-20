@@ -9,14 +9,14 @@
 | Campo | Valor |
 |---|---|
 | **Rama** | `claude/release-v0.7.0` (rama de versión, desde `main`; sale como `0.6.0`). La anterior, `claude/release-v0.6.0`, salió como `0.5.0` (PR #19, etiqueta `v0.5.0`) |
-| **Fase / tarea** | `0.6.0`: H17 hecha (barrido de `bump_version.py`); falta H18. Q-79 respondida (dejar el temporal nombrado, sin borrar) |
-| **Último punto estable** | `0.5.0` en `main` (PR #19, `56ed411`); esta rama, con H17 y el check en verde |
-| **Siguiente paso** | H18 (barrido de `gmod/export.py` y `gmod/manifest.py`, [spec](tasks/H18.md)). H6 bloqueado por Zeldris/galivelop-evaluator#17 |
+| **Fase / tarea** | `0.6.0`: H17 y H18 hechas (barridos de `bump_version.py`, `export.py` y `manifest.py`). Q-79 respondida (dejar el temporal nombrado, sin borrar) |
+| **Último punto estable** | `0.5.0` en `main` (PR #19, `56ed411`); esta rama, con H17, H18 y el check en verde |
+| **Siguiente paso** | revisión de fase 1 del código de 0.6.0 antes del PR. H6 bloqueado por Zeldris/galivelop-evaluator#17 |
 | **Check** | `python3 .claude/gw/scripts/md-links.py`, `python3 .claude/gw/scripts/agent-map.py`, `python3 .claude/gw/scripts/ci-local.py --validate`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 -m unittest discover -s tests -t .`: verde (315 tests) |
 
 ## Para la próxima publicación
 
-`0.6.0`: H17 (rama `claude/release-v0.7.0`).
+`0.6.0`: H17 y H18 (rama `claude/release-v0.7.0`).
 
 ## Hecho (5 últimas)
 

@@ -101,7 +101,7 @@ Rompe los esquemas (paso a `/1`), así que sube la menor.
 | Id | Tarea | Estado |
 |---|---|---|
 | H17 | Barrido de `scripts/bump_version.py`: test de la negativa por catálogo inválido, `--date` validado, `OSError` sin traceback, CRLF conservado (retro de 0.5.0, P1; [spec](tasks/H17.md)) | hecho (2026-12-20) |
-| H18 | Barrido de `gmod/export.py` y `gmod/manifest.py`: motivos traducidos, test de textos sin traducir, docstring y stderr de `export`, `kind` ajeno en los chequeos de `published.json` (retro de 0.5.0, P2 y P3; [spec](tasks/H18.md)) | pendiente |
+| H18 | Barrido de `gmod/export.py` y `gmod/manifest.py`: motivos traducidos, test de textos sin traducir, docstring y stderr de `export`, `kind` ajeno en los chequeos de `published.json` (retro de 0.5.0, P2 y P3; [spec](tasks/H18.md)) | hecho (2026-12-20) |
 
 ## Después
 

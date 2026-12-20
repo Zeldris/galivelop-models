@@ -78,6 +78,14 @@ def _read(path: Path, rel: str, problems: list[Problem]):
         return None
 
 
+def _published_kind(pub) -> Problem | None:
+    """`manifest.published_kind` if `pub` (the parsed `published.json`) is not a `gmod.published/0` document."""
+    if isinstance(pub, dict) and pub.get("kind") == PUBLISHED_KIND:
+        return None
+    found = pub.get("kind") if isinstance(pub, dict) else type(pub).__name__
+    return Problem(PUBLISHED_FILE, "/kind", "manifest.published_kind", {"found": repr(found)})
+
+
 def check_published(root: str | Path, version: str) -> list[Problem]:
     """The problems of invariant 4: missing or stale manifest, wrong version, a published version whose digest changed."""
     root = Path(root)
@@ -104,6 +112,8 @@ def check_published(root: str | Path, version: str) -> list[Problem]:
     pub_path = root / PUBLISHED_FILE
     if pub_path.exists():
         pub = _read(pub_path, PUBLISHED_FILE, problems)
+        if pub is not None and (wrong := _published_kind(pub)):
+            return problems + [wrong]
         versions = pub.get("versions") if isinstance(pub, dict) else None
         if isinstance(versions, dict) and version in versions and versions[version] != built.digest:
             problems.append(Problem(PUBLISHED_FILE, f"/versions/{version}", "manifest.published_changed",
@@ -118,9 +128,11 @@ def check_additions_only(root: str | Path, base: dict) -> list[Problem]:
     old = base.get("versions") if isinstance(base, dict) else None
     if not isinstance(old, dict):
         # Fail closed: a malformed base would otherwise let any removal or rewrite through.
-        return [Problem(PUBLISHED_FILE, "/versions", "catalog.read", {"reason": "versions"})]
+        return [Problem(PUBLISHED_FILE, "/versions", "manifest.published_versions", {})]
     problems: list[Problem] = []
     pub = _read(Path(root) / PUBLISHED_FILE, PUBLISHED_FILE, problems) if (Path(root) / PUBLISHED_FILE).exists() else None
+    if pub is not None and (wrong := _published_kind(pub)):
+        return problems + [wrong]
     new = pub.get("versions") if isinstance(pub, dict) else None
     if not isinstance(new, dict):
         new = {}
@@ -150,11 +162,10 @@ def publish_version(root: str | Path, version: str) -> list[Problem]:
         doc = _read(path, PUBLISHED_FILE, problems)
         if problems:
             return problems
-        if not isinstance(doc, dict) or doc.get("kind") != PUBLISHED_KIND:
-            found = doc.get("kind") if isinstance(doc, dict) else type(doc).__name__
-            return [Problem(PUBLISHED_FILE, "/kind", "catalog.read", {"reason": f"kind must be {PUBLISHED_KIND}, found {found!r}"})]
+        if wrong := _published_kind(doc):
+            return [wrong]
         if not isinstance(doc.get("versions"), dict):
-            return [Problem(PUBLISHED_FILE, "/versions", "catalog.read", {"reason": "versions must be an object"})]
+            return [Problem(PUBLISHED_FILE, "/versions", "manifest.published_versions", {})]
     versions = doc["versions"]
     if version in versions:
         if versions[version] == digest:

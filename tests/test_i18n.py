@@ -97,5 +97,50 @@ class LookupTest(unittest.TestCase):
         self.assertEqual(i18n.t("recommend.unknown_task", "en"), "Unknown task: {task}.")
 
 
+class NoFixedPhraseTest(unittest.TestCase):
+    """H18, point 2: a `reason=`/`error=` of a user-facing problem is a code or a variable, never a fixed phrase (REVIEW.md)."""
+    # (file, text): fixed words that are not prose for the person; none today
+    ALLOWED: set[tuple[str, str]] = set()
+
+    @staticmethod
+    def phrases(tree):
+        """`(line, text)` of every `reason`/`error` keyword or dict key whose value is a literal (or f-string) with letters."""
+        import ast
+        found = []
+
+        def literal(node):
+            if isinstance(node, ast.Constant) and isinstance(node.value, str):
+                return node.value
+            if isinstance(node, ast.JoinedStr):
+                return "".join(v.value for v in node.values if isinstance(v, ast.Constant))
+            return None
+
+        for node in ast.walk(tree):
+            pairs = []
+            if isinstance(node, ast.Call):
+                pairs = [(k.arg, k.value) for k in node.keywords if k.arg in ("reason", "error")]
+            elif isinstance(node, ast.Dict):
+                pairs = [(k.value, v) for k, v in zip(node.keys, node.values) if isinstance(k, ast.Constant) and k.value in ("reason", "error")]
+            for _, value in pairs:
+                text = literal(value)
+                if text is not None and re.search(r"[A-Za-z]", text) and not re.fullmatch(r"[a-z_]+(\.[a-z_]+)+", text):  # a code is fine
+                    found.append((value.lineno, text))
+        return found
+
+    def test_no_fixed_phrase_in_gmod(self):
+        import ast
+        found = []
+        for path in sorted((ROOT / "gmod").glob("*.py")):
+            for line, text in self.phrases(ast.parse(path.read_text(encoding="utf-8"))):
+                if (path.name, text) not in self.ALLOWED:
+                    found.append(f"{path.name}:{line}: {text!r}")
+        self.assertEqual(found, [])
+
+    def test_the_scan_sees_a_phrase(self):
+        import ast
+        tree = ast.parse('f(reason="versions must be an object")\nx = {"reason": f"kind {k}"}\ny = {"reason": str(exc)}\nz(error="")\nw(reason="fit.no_rule")')
+        self.assertEqual([t for _, t in self.phrases(tree)], ["versions must be an object", "kind "])
+
+
 if __name__ == "__main__":
     unittest.main()

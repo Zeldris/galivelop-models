@@ -118,7 +118,7 @@ class AdditionsOnlyTest(TempCatalog):
         for base in ({"versions": []}, [], {"kind": "gmod.published/0"}):
             with self.subTest(base=base):
                 self.assertEqual([(p.code, p.pointer, p.params) for p in check_additions_only(self.root, base)],
-                                 [("catalog.read", "/versions", {"reason": "versions"})])
+                                 [("manifest.published_versions", "/versions", {})])
 
     def test_repo_only_adds_to_the_protected_branch(self):
         out = subprocess.run(["git", "show", "origin/main:catalog/published.json"], cwd=ROOT, capture_output=True, timeout=30)
@@ -240,17 +240,34 @@ class PublishVersionTest(TempCatalog):
     def test_foreign_or_missing_kind_is_refused(self):
         for doc, shown in (({"kind": "other/0", "versions": {}}, "'other/0'"), ({"versions": {}}, "None"), ([], "'list'")):
             with self.subTest(doc=doc):
-                self.assertEqual(self.reasons(doc), [("catalog.read", "/kind",
-                                                      {"reason": f"kind must be gmod.published/0, found {shown}"})])
+                self.assertEqual(self.reasons(doc), [("manifest.published_kind", "/kind", {"found": shown})])
 
     def test_versions_not_an_object_says_so(self):
         self.assertEqual(self.reasons({"kind": "gmod.published/0", "versions": []}),
-                         [("catalog.read", "/versions", {"reason": "versions must be an object"})])
+                         [("manifest.published_versions", "/versions", {})])
 
     def test_valid_document_gets_the_version(self):
         dump(self.root / "published.json", {"kind": "gmod.published/0", "versions": {}})
         self.assertEqual(publish_version(self.root, "9.9.9"), [])
         self.assertIn("9.9.9", json.loads((self.root / "published.json").read_text())["versions"])
+
+
+class ForeignPublishedKindTest(TempCatalog):
+    """H18, point 5: `check_published` and `check_additions_only` refuse a `published.json` of another `kind`, as `publish_version` does."""
+    DOCS = (({"kind": "other/0", "versions": {}}, "'other/0'"), ({"versions": {}}, "None"), ([], "'list'"))
+
+    def test_check_published(self):
+        for doc, shown in self.DOCS:
+            with self.subTest(doc=doc):
+                dump(self.root / "published.json", doc)
+                self.assertEqual(self.codes(), [("manifest.published_kind", {"found": shown})])
+
+    def test_check_additions_only(self):
+        for doc, shown in self.DOCS:
+            with self.subTest(doc=doc):
+                dump(self.root / "published.json", doc)
+                found = check_additions_only(self.root, {"versions": {}})
+                self.assertEqual([(p.code, p.pointer, p.params) for p in found], [("manifest.published_kind", "/kind", {"found": shown})])
 
 
 if __name__ == "__main__":
