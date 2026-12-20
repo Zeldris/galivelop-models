@@ -678,3 +678,12 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: a) Sí: nota en .claude/gw/gw-opt-tokens.md
 - Answer: a
 - Answered: 2026-12-03
+
+## Q-76
+- Refs: H13
+- Status: answered
+- Asked: 2026-12-20
+- Question: H13: gmod.machine.0.json exige kind, id, name, provenance y notes con additionalProperties false, y un equipo detectado no tiene esos campos (detect_hardware solo da cpu, ramMiB, gpus, computeApis, os). Por eso la salida de gmod detect --json no puede validar tal cual, con schema añadido, contra el esquema. ¿Cómo lo resuelvo? a) Salida con schema y solo los campos del hardware; el test valida contra el esquema derivado; el esquema no cambia. b) Añadir al esquema un documento «detectado» (oneOf con kind o schema), lo que cambia el contrato que grun y gart vendorizan. c) Emitir un documento machine completo con kind, id «detected», name y provenance inventados.
+- Recommendation: a) Sin tocar gmod.machine.0.json: la salida es {"schema": "gmod.machine/0", cpu, ramMiB, gpus, computeApis, os} (los campos del hardware detectado, mismas claves y unidades). El test la valida contra el esquema derivado de gmod.machine.0.json: mismas propiedades, solo las del hardware como obligatorias, más schema. Documentado en catalog/README.md y en el CHANGELOG. kind/id/name/provenance/notes no existen en un equipo detectado, y inventarlos (id «detected», provenance falsa) engañaría a grun.
+- Answer: a
+- Answered: 2026-12-20
