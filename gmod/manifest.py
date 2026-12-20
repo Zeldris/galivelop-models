@@ -102,6 +102,27 @@ def check_published(root: str | Path, version: str) -> list[Problem]:
     return problems
 
 
+def check_additions_only(root: str | Path, base: dict) -> list[Problem]:
+    """The problems of `published.json` being "additions only" against `base` (its document in the protected branch):
+    `manifest.published_removed` for a version that is gone and `manifest.published_changed` (`published` is the old
+    digest, `digest` the new one) for one that changed."""
+    old = base.get("versions") if isinstance(base, dict) else None
+    if not isinstance(old, dict):
+        return []
+    problems: list[Problem] = []
+    pub = _read(Path(root) / PUBLISHED_FILE, PUBLISHED_FILE, problems) if (Path(root) / PUBLISHED_FILE).exists() else None
+    new = pub.get("versions") if isinstance(pub, dict) else None
+    if not isinstance(new, dict):
+        new = {}
+    for version in sorted(old):
+        if version not in new:
+            problems.append(Problem(PUBLISHED_FILE, f"/versions/{version}", "manifest.published_removed", {"version": version}))
+        elif new[version] != old[version]:
+            problems.append(Problem(PUBLISHED_FILE, f"/versions/{version}", "manifest.published_changed",
+                                    {"version": version, "published": old[version], "digest": new[version]}))
+    return problems
+
+
 def publish_version(root: str | Path, version: str) -> list[Problem]:
     """Add `version` with the current digest to `published.json` (created if missing); nothing is written and
     `manifest.published_changed` is reported if the version is already there with another digest."""

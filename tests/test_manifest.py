@@ -3,6 +3,7 @@ import json
 import os
 import re
 import shutil
+import subprocess
 import tempfile
 import unittest
 from pathlib import Path
@@ -10,6 +11,7 @@ from pathlib import Path
 from gart.canon import content_hash, file_hash
 from gmod import build_manifest, check_published, validate_catalog, write_manifest
 from gmod.catalog import validate_document
+from gmod.manifest import check_additions_only
 
 ROOT = Path(__file__).resolve().parent.parent
 CATALOG = ROOT / "catalog"
@@ -80,6 +82,34 @@ class RepoTest(unittest.TestCase):
 
     def test_repo_catalog_is_valid_with_the_new_files(self):
         self.assertEqual(validate_catalog(CATALOG), [])
+
+
+class AdditionsOnlyTest(TempCatalog):
+    OLD, NEW = "sha256:" + "1" * 64, "sha256:" + "2" * 64
+
+    def found(self, versions, base):
+        dump(self.root / "published.json", {"kind": "gmod.published/0", "versions": versions})
+        return [(p.code, p.pointer, p.params) for p in check_additions_only(self.root, {"kind": "gmod.published/0", "versions": base})]
+
+    def test_additions_are_fine(self):
+        self.assertEqual(self.found({"1.0.0": self.OLD, "1.1.0": self.NEW}, {"1.0.0": self.OLD}), [])
+
+    def test_removed_and_changed_are_named(self):
+        self.assertEqual(self.found({"1.1.0": self.NEW, "1.2.0": self.NEW}, {"1.0.0": self.OLD, "1.1.0": self.OLD}), [
+            ("manifest.published_removed", "/versions/1.0.0", {"version": "1.0.0"}),
+            ("manifest.published_changed", "/versions/1.1.0", {"version": "1.1.0", "published": self.OLD, "digest": self.NEW})])
+
+    def test_missing_file_removes_everything(self):
+        (self.root / "published.json").unlink()
+        self.assertEqual([(p.code, p.params) for p in check_additions_only(self.root, {"versions": {"1.0.0": self.OLD}})],
+                         [("manifest.published_removed", {"version": "1.0.0"})])
+
+    def test_repo_only_adds_to_the_protected_branch(self):
+        out = subprocess.run(["git", "show", "origin/main:catalog/published.json"], cwd=ROOT, capture_output=True, timeout=30)
+        if out.returncode != 0:
+            self.skipTest("origin/main is not available (no remote or a shallow clone)")
+        base = json.loads(out.stdout.decode("utf-8"))
+        self.assertEqual(check_additions_only(CATALOG, base), [])
 
 
 class CheckPublishedTest(TempCatalog):
