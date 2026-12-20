@@ -87,7 +87,7 @@ Rompe los esquemas (paso a `/1`), así que sube la menor.
 
 | Id | Tarea | Estado |
 |---|---|---|
-| H14 | Barrido de `gmod/manifest.py`: `published.json` solo de altas, `check_published` sin salida temprana, `check_vendor` sin caídas, versión con `project_version`, manifiesto solo de lo validado (retro de la subida de 0.4.0, P3; [spec](tasks/H14.md)) | pendiente |
+| H14 | Barrido de `gmod/manifest.py`: `published.json` solo de altas, `check_published` sin salida temprana, `check_vendor` sin caídas, versión con `project_version`, manifiesto solo de lo validado (retro de la subida de 0.4.0, P3; [spec](tasks/H14.md)) | hecho |
 
 ## Después
 

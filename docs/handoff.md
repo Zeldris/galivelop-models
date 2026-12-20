@@ -9,9 +9,9 @@
 | Campo | Valor |
 |---|---|
 | **Rama** | `claude/h13-schema` (desde `main`, línea 0.4 sin subir versión) |
-| **Fase / tarea** | H13 hecho y entregado (`gvsd deliver P-gx3rbe --commit 1d4a390`; grun la cierra tras comprobar la Entrega) |
+| **Fase / tarea** | H14 hecho (5 puntos, commits 591df27..dc23855; sin subir aún). H13 entregado a grun (`P-gx3rbe`) |
 | **Último punto estable** | Lo público en inglés y D-27 en `main` (PR #10, `d3ecf03`); check en verde (267 tests) |
-| **Siguiente paso** | H14 (`docs/tasks/H14.md`, `gmod/manifest.py`). H6 bloqueado por Zeldris/galivelop-evaluator#17; gart en Zeldris/galivelop-artifacts#10. Presupuesto de compactaciones: 1 |
+| **Siguiente paso** | Subir la rama, mirar el CI, cerrar el bloque (revisión de código desde el último `Findings:`). H6 bloqueado por Zeldris/galivelop-evaluator#17; gart en Zeldris/galivelop-artifacts#10. Presupuesto de compactaciones: 1 |
 | **Check** | `python3 .claude/gw/scripts/md-links.py`, `python3 .claude/gw/scripts/agent-map.py`, `python3 .claude/gw/scripts/ci-local.py --validate`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 -m unittest discover -s tests -t .`: verde |
 
 ## Para la próxima publicación

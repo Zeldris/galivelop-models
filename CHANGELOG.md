@@ -9,6 +9,7 @@ new entries are written in English.
 ### Changed
 
 - `gmod detect --json` now starts with `"schema": "gmod.machine/0"`; the other keys and units are unchanged (H13, P-gx3rbe). It carries only the hardware fields (`cpu`, `ramMiB`, `gpus`, `computeApis`, `os`): a detected machine has no `id`, `name` or `provenance`, so it validates against the catalog schema with those fields not required. `gmod.machine/0` and this output stay provisional until H6 closes and may become `/1` then.
+- The manifest now covers only what `validate_catalog` reads (`licenses.json`, `memory-rules.json`, `models/*.json`, `machines/*.json`); other `*.json` files and nested ones no longer enter its digest (H14). The repo's own manifest is unchanged. `check_published` keeps reporting `manifest.version` and `manifest.published_changed` on a malformed manifest, and the `gmod.vendor/0` `version` pattern now ends in `$`.
 
 ## [0.3.2] - 2026-12-03
 
