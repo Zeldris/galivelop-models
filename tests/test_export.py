@@ -363,10 +363,10 @@ class NoHalfCopyTest(Base):
         self.assert_exports(self.dest)
         self.assertEqual(sorted(p.name for p in self.dest.iterdir()), ["VENDOR.json", "catalog"])
 
-    def test_oserror_reading_a_source_is_copy_failed(self):
+    def test_oserror_reading_a_source_is_catalog_unreadable(self):
         with mock.patch.object(Path, "read_bytes", side_effect=PermissionError("denied")):
             error = self.failure(self.dest)
-        self.assertEqual((error.code, error.params["error"]), ("export.copy_failed", "denied"))
+        self.assertEqual((error.code, error.params), ("export.catalog_unreadable", {"catalog": str(ROOT / "catalog"), "error": "denied"}))
         self.assertEqual(self.tree(), [])
 
     def test_interrupted_copy_leaves_nothing(self):
@@ -597,6 +597,14 @@ class UndoFailureTest(Base):
         self.assertEqual((error.code, error.params, error.status), ("export.vendor_invalid", {"errors": found}, 1))
         self.assertEqual(err.getvalue(), 'export.cleanup_failed {"dest": "%s", "left": ["/left/over"]}\n' % self.dest)
 
+    def test_the_stderr_leftovers_name_the_destination_as_given(self):
+        shown = f"{self.dest}/"  # `Path` drops the trailing slash: `str(dest)` would differ
+        err = io.StringIO()
+        with mock.patch("gmod.export.validate_document", return_value=[["/version", "schema.pattern", {}]]), \
+                mock.patch("gmod.export._undo", return_value=["/left/over"]), contextlib.redirect_stderr(err):
+            self.failure(shown)
+        self.assertEqual(err.getvalue(), 'export.cleanup_failed {"dest": "%s", "left": ["/left/over"]}\n' % shown)
+
     def test_rmtree_that_cannot_delete_is_reported_not_silenced(self):
         def rmtree(path, onerror=None, **_):
             onerror(os.unlink, os.path.join(path, "stuck"), (OSError, OSError("x"), None))
@@ -667,8 +675,22 @@ class UnreadableCatalogTest(Base):
                          ("export.dest_unreadable", {"dest": str(self.dest), "error": "no listing"}, 1))
 
     def test_a_copy_failure_is_still_copy_failed(self):
-        with mock.patch.object(Path, "read_bytes", side_effect=PermissionError("denied")):
-            self.assertEqual(self.failure(self.dest).code, "export.copy_failed")
+        with mock.patch.object(Path, "write_bytes", side_effect=PermissionError("denied")):
+            error = self.failure(self.dest)
+        self.assertEqual((error.code, error.params), ("export.copy_failed", {"dest": str(self.dest), "error": "denied"}))
+
+    def test_unreadable_manifest_is_catalog_unreadable(self):
+        real = Path.read_text
+
+        def read_text(path, *a, **k):
+            if path == ROOT / "catalog" / "manifest.json":
+                raise PermissionError("denied")
+            return real(path, *a, **k)
+
+        with mock.patch("gmod.export.validate_catalog", return_value=[]), mock.patch("gmod.export.check_published", return_value=[]), \
+                mock.patch.object(Path, "read_text", autospec=True, side_effect=read_text):
+            error = self.failure(self.dest)
+        self.assertEqual((error.code, error.params), ("export.catalog_unreadable", {"catalog": str(ROOT / "catalog"), "error": "denied"}))
 
 
 if __name__ == "__main__":

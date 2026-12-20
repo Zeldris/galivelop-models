@@ -108,6 +108,8 @@
   "kind_id.type": "El identificador de tipo no es un texto: {text}.",
   "manifest.missing": "Falta el manifiesto.",
   "manifest.published_changed": "La versión ya publicada {version} ha cambiado de huella.",
+  "manifest.published_kind": "published.json debe ser un documento gmod.published/0, pero su kind es {found}.",
+  "manifest.published_versions": "Las \"versions\" de published.json deben ser un objeto.",
   "manifest.published_removed": "La versión ya publicada {version} ya no está en published.json.",
   "manifest.stale": "El manifiesto está desfasado: {added} añadidos, {removed} borrados, {changed} cambiados.",
   "manifest.symlink": "Hay un enlace simbólico en el catálogo: {path}.",

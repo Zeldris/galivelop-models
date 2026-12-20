@@ -100,8 +100,14 @@ Rompe los esquemas (paso a `/1`), así que sube la menor.
 
 | Id | Tarea | Estado |
 |---|---|---|
-| H17 | Barrido de `scripts/bump_version.py`: test de la negativa por catálogo inválido, `--date` validado, `OSError` sin traceback, CRLF conservado (retro de 0.5.0, P1; [spec](tasks/H17.md)) | pendiente |
-| H18 | Barrido de `gmod/export.py` y `gmod/manifest.py`: motivos traducidos, test de textos sin traducir, docstring y stderr de `export`, `kind` ajeno en los chequeos de `published.json` (retro de 0.5.0, P2 y P3; [spec](tasks/H18.md)) | pendiente |
+| H17 | Barrido de `scripts/bump_version.py`: test de la negativa por catálogo inválido, `--date` validado, `OSError` sin traceback, CRLF conservado (retro de 0.5.0, P1; [spec](tasks/H17.md)) | hecho (2026-12-20) |
+| H18 | Barrido de `gmod/export.py` y `gmod/manifest.py`: motivos traducidos, test de textos sin traducir, docstring y stderr de `export`, `kind` ajeno en los chequeos de `published.json` (retro de 0.5.0, P2 y P3; [spec](tasks/H18.md)) | hecho (2026-12-20) |
+
+## `0.8`
+
+| Id | Tarea | Estado |
+|---|---|---|
+| H19 | Barrido de `gmod/export.py`: aviso ante `KeyboardInterrupt` en `_undo`, enlace roto como destino, `rmtree` con `onexc`, `shown` en `export.cleanup_failed`, motivo de `_write_copy` con código (retro de 0.6.0, P1; [spec](tasks/H19.md)) | pendiente |
 
 ## Después
 

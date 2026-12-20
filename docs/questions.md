@@ -708,7 +708,9 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-79
 - Refs: H15
-- Status: open
+- Status: answered
 - Asked: 2026-12-20
 - Question: H15: el reintento con un temporal .gmod-export-* sobrante lo nombra (export.stale_temp) sin borrarlo. ¿Se deja así, o se limpia solo (hace falta un pid en el nombre para no borrar el de otra exportación en marcha)?
 - Recommendation: dejarlo así: nombrar sin borrar es seguro y el mensaje dice qué borrar
+- Answer: ok
+- Answered: 2026-12-20
