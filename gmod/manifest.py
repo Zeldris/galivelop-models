@@ -115,7 +115,8 @@ def check_additions_only(root: str | Path, base: dict) -> list[Problem]:
     digest, `digest` the new one) for one that changed."""
     old = base.get("versions") if isinstance(base, dict) else None
     if not isinstance(old, dict):
-        return []
+        # Fail closed: a malformed base would otherwise let any removal or rewrite through.
+        return [Problem(PUBLISHED_FILE, "/versions", "catalog.read", {"reason": "versions"})]
     problems: list[Problem] = []
     pub = _read(Path(root) / PUBLISHED_FILE, PUBLISHED_FILE, problems) if (Path(root) / PUBLISHED_FILE).exists() else None
     new = pub.get("versions") if isinstance(pub, dict) else None

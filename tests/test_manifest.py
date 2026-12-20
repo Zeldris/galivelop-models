@@ -113,6 +113,12 @@ class AdditionsOnlyTest(TempCatalog):
         self.assertEqual([(p.code, p.params) for p in check_additions_only(self.root, {"versions": {"1.0.0": self.OLD}})],
                          [("manifest.published_removed", {"version": "1.0.0"})])
 
+    def test_malformed_base_fails_closed(self):
+        for base in ({"versions": []}, [], {"kind": "gmod.published/0"}):
+            with self.subTest(base=base):
+                self.assertEqual([(p.code, p.pointer, p.params) for p in check_additions_only(self.root, base)],
+                                 [("catalog.read", "/versions", {"reason": "versions"})])
+
     def test_repo_only_adds_to_the_protected_branch(self):
         out = subprocess.run(["git", "show", "origin/main:catalog/published.json"], cwd=ROOT, capture_output=True, timeout=30)
         if out.returncode != 0:
