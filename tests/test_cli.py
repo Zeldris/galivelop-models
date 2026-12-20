@@ -403,8 +403,10 @@ class H11NoDataTest(unittest.TestCase):
                  ({"missing": "quantization", "value": "q9", "runtime": "ollama"},
                   "Sin regla de memoria para ollama con la cuantización q9.",
                   "No memory rule for ollama with the quantization q9."))
+        cases += (({"missing": "runtime"}, "Sin regla de memoria: la variante no tiene motor.",
+                   "No memory rule: the variant has no engine."),)
         for params, es, en in cases:
-            with mock.patch("gmod.cli.fit_runtimes", return_value=[fit_of(params=params)]):
+            with mock.patch("gmod.cli.fit_runtimes", return_value=[fit_of(params=params, runtime=params.get("runtime"))]):
                 self.assertTrue(run("fit", VARIANT, "--machine", "steam-deck", "--lang", "es")[1].strip().endswith(es))
                 self.assertTrue(run("fit", VARIANT, "--machine", "steam-deck", "--lang", "en")[1].strip().endswith(en))
                 self.assertEqual(json.loads(run("fit", VARIANT, "--machine", "steam-deck", "--json")[1])[0]["reason"]["params"], params)

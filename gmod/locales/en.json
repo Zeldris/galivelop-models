@@ -94,6 +94,7 @@
   "fit.no_compute_api": "None of the machine's compute APIs ({machine}) is allowed by the rule ({rule}).",
   "fit.no_rule": "No memory rule for {runtime}.",
   "fit.no_rule.format": "No memory rule for {runtime} with the format {value}.",
+  "fit.no_rule.no_engine": "No memory rule: the variant has no engine.",
   "fit.no_rule.quantization": "No memory rule for {runtime} with the quantization {value}.",
   "fit.no_rule.runtime": "No memory rule for the engine {runtime}.",
   "fit.ok": "Fits with margin: needs {estimateMiB} MiB and {availableMiB} MiB are free ({pool}).",

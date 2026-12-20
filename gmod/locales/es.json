@@ -94,6 +94,7 @@
   "fit.no_compute_api": "Ninguna API de cómputo de la máquina ({machine}) sirve a la regla ({rule}).",
   "fit.no_rule": "Sin regla de memoria para {runtime}.",
   "fit.no_rule.format": "Sin regla de memoria para {runtime} con el formato {value}.",
+  "fit.no_rule.no_engine": "Sin regla de memoria: la variante no tiene motor.",
   "fit.no_rule.quantization": "Sin regla de memoria para {runtime} con la cuantización {value}.",
   "fit.no_rule.runtime": "Sin regla de memoria para el motor {runtime}.",
   "fit.ok": "Cabe con margen: necesita {estimateMiB} MiB y hay {availableMiB} MiB libres ({pool}).",

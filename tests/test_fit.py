@@ -2,6 +2,7 @@
 import json
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from gmod.catalog import validate_catalog
 from gmod.fit import MIB, Fit, estimate_mib, fit, load_memory_rules
@@ -108,12 +109,40 @@ class UnknownTest(unittest.TestCase):
         self.assertEqual(got.reason, "fit.no_compute_api")
         self.assertEqual(got.params, {"machine": [], "rule": ["cuda", "rocm", "vulkan", "metal", "cpu"]})
 
+    def test_gpu_api_in_common_but_no_gpus_is_missing_gpus(self):
+        for apis in (("cuda",), ("cuda", "vulkan")):
+            got = self.one(variant(), machine([], apis=apis))
+            self.assertEqual((got.verdict, got.reason, got.params), ("unknown", "fit.missing", {"field": "gpus"}))
+            self.assertEqual(got.estimate_mib, 1100)
+
     def test_no_api_in_common(self):
         got = self.one(variant(), machine([gpu(9999)], apis=("metal",)))
-        self.assertEqual(got.reason, "fit.no_compute_api")
+        self.assertEqual((got.reason, got.params), ("fit.no_compute_api", {"machine": ["metal"], "rule": ["cuda", "vulkan", "cpu"]}))
+
+    def test_no_rule_without_any_engine_has_no_runtime(self):
+        got = fit(variant(runtimes=()), machine(), rules_doc())
+        self.assertEqual((got.verdict, got.runtime, got.reason, got.params), ("unknown", None, "fit.no_rule", {"missing": "runtime"}))
+
+    def test_no_rule_with_an_engine_carries_the_runtime(self):
+        with mock.patch("gmod.fit.fit_runtimes", return_value=[]):
+            got = fit(variant(runtimes=("b", "a")), machine(), rules_doc())
+        self.assertEqual((got.runtime, got.reason, got.params), ("a", "fit.no_rule", {"missing": "runtime", "runtime": "a"}))
+
+
+class HashTest(unittest.TestCase):
+    def test_fit_hashes_and_compares_by_params(self):
+        a = Fit("fits", "v", params={"x": 1})
+        self.assertIsInstance(hash(a), int)
+        self.assertEqual(a, Fit("fits", "v", params={"x": 1}))
+        self.assertNotEqual(a, Fit("fits", "v", params={"x": 2}))
+        self.assertEqual(a.to_dict()["reason"]["params"], {"x": 1})
 
 
 class PoolTest(unittest.TestCase):
+    def test_no_gpus_with_cpu_still_uses_ram(self):
+        got = fit(variant(), machine([], ram=4000, apis=("cuda", "cpu")), rules_doc())
+        self.assertEqual((got.verdict, got.pool, got.params["availableMiB"]), ("fits", "ram", 4000))
+
     def test_discrete_gpu_beats_ram(self):
         got = fit(variant(1000), machine([gpu(4000)], ram=64000), rules_doc())
         self.assertEqual((got.verdict, got.pool, got.available_mib), ("fits", "gpu", 4000))
@@ -231,7 +260,8 @@ class DeckTest(unittest.TestCase):
                     if hint["machine"] == "steam-deck":
                         with self.subTest(variant=var["id"]):
                             got = fit(var, deck, rules)
-                            self.assertLess(got.estimate_mib + 512, hint["minFreeMiB"])
+                            self.assertNotEqual(got.verdict, "unknown")
+                            self.assertLess(got.estimate_mib + got.params["marginMiB"], hint["minFreeMiB"])
 
     def test_invariant_9_every_task_fits_the_deck(self):
         rules, deck = load_memory_rules(CATALOG), real_machine("steam-deck")

@@ -71,6 +71,8 @@ def _code_text(code: str, params: dict, lang: str) -> str:
     `fit.no_rule` has one text per `missing`."""
     if code == "fit.no_rule" and params.get("missing") in ("runtime", "format", "quantization"):
         code = "fit.no_rule." + params["missing"]
+        if code == "fit.no_rule.runtime" and params.get("runtime") is None:
+            code = "fit.no_rule.no_engine"
     return t("schema." + code if code in SCHEMA_CODES else code, lang, **_text_params(params))
 
 
