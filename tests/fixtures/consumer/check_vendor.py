@@ -27,7 +27,11 @@ def check(root):
         vendor = json.loads((root / "VENDOR.json").read_text(encoding="utf-8"))
     except (OSError, ValueError) as exc:
         return [f"VENDOR.json: unreadable ({exc})"]
+    if not isinstance(vendor, dict):
+        return ["VENDOR.json: not an object"]
     listed = vendor.get("files", {})
+    if not isinstance(listed, dict) or not all(isinstance(v, str) for v in listed.values()):
+        return ["VENDOR.json: files is not an object of strings"]
     actual = {p.relative_to(root).as_posix() for p in root.rglob("*") if p.is_file() and "__pycache__" not in p.parts}
     actual.discard("VENDOR.json")
     for rel in sorted(actual - set(listed)):
@@ -39,6 +43,8 @@ def check(root):
             problems.append(f"{rel}: changed")
     try:
         manifest = json.loads((root / "catalog" / "manifest.json").read_text(encoding="utf-8"))
+        if not isinstance(manifest, dict) or not isinstance(manifest.get("files"), dict):
+            return problems + ["catalog/manifest.json: files is not an object"]
         recomputed = digest_of(manifest["files"])
         for rel, digest in sorted(manifest["files"].items()):
             path = root / "catalog" / rel
