@@ -6,6 +6,16 @@ new entries are written in English.
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-20
+
+First release since 0.4.0; it sweeps `gmod export` (H15) and the manifest publishing (H16).
+
+### Fixed
+
+- `gmod export`: a destination that holds only `.gmod-export-*` leftovers of an interrupted export fails with `export.stale_temp`, naming them without deleting them; whenever a destination has such leftovers it reports that code, and `export.dest_not_empty` only applies without them (H15).
+- `gmod export`: undoing a failed publication guards each step; what cannot be removed comes out in `export.cleanup_failed` without hiding the original failure, and an `ExportError` keeps its own code. An unreadable catalog gives `export.catalog_unreadable` and an unreadable destination `export.dest_unreadable` (H15).
+- `gmod manifest --publish` no longer rewrites a `catalog/published.json` with a foreign or missing `kind` (`catalog.read` at `/kind`), and a non-object `versions` says so; docstrings of the manifest module corrected (H16).
+
 ## [0.4.0] - 2026-12-20
 
 First release since 0.3.2; it ships H12 (already in `main`) and the 0.5 line of the roadmap (H13, H14). H6 is still pending, so the catalog schemas have not moved to `/1` yet.
