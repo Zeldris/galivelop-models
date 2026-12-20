@@ -12,6 +12,8 @@ from unittest import mock
 
 import gmod
 from gmod import fit_runtimes
+from gart.schema import validate
+from gmod.catalog import load_schema
 from gmod.cli import default_catalog, main
 from gmod.hardware import Cpu, Gpu, Hardware
 from tests.test_fit import gpu, machine, rule, rules_doc, variant
@@ -80,7 +82,22 @@ class DetectTest(unittest.TestCase):
             es = run("detect", "--json", "--lang", "es")
             en = run("detect", "--json", "--lang", "en")
         self.assertEqual(es, en)
-        self.assertEqual(json.loads(es[1]), HW.to_dict())
+        self.assertEqual(json.loads(es[1]), {"schema": "gmod.machine/0", **HW.to_dict()})
+
+    def test_json_validates_against_the_machine_schema(self):
+        # H13: a detected machine has no kind, id, name, provenance or notes; the schema is the catalog one with only
+        # the hardware fields required and `schema` in place of `kind`.
+        schema = load_schema("gmod.machine/0")
+        hardware = [k for k in schema["required"] if k not in ("kind", "id", "name", "provenance", "notes")]
+        schema["properties"] = {**{k: v for k, v in schema["properties"].items() if k in hardware},
+                                "schema": {"const": "gmod.machine/0"}}
+        schema["required"] = ["schema", *hardware]
+        self.assertEqual(sorted(hardware), ["computeApis", "cpu", "gpus", "os", "ramMiB"])
+        for hw in (HW, Hardware(cpu=None, ram_mib=None, gpus=(), compute_apis=(), os=None)):
+            with mock.patch("gmod.cli.detect_hardware", return_value=hw):
+                doc = json.loads(run("detect", "--json")[1])
+            self.assertEqual(validate(doc, schema), [], doc)
+        self.assertNotEqual(validate({**doc, "ramMiB": 1.5}, schema), [])
 
 
 class FitTest(unittest.TestCase):

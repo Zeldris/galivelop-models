@@ -9,9 +9,9 @@
 | Campo | Valor |
 |---|---|
 | **Rama** | `claude/h13-schema` (desde `main`, línea 0.4 sin subir versión) |
-| **Fase / tarea** | H13 (`docs/tasks/H13.md`): parado en Q-76; gw-update a v0.11.0 hecho (`997163e`) |
+| **Fase / tarea** | H13 hecho (`schema` en `gmod detect --json`, Q-76: a); falta la entrega a grun con `gvsd deliver P-gx3rbe --commit <sha>` |
 | **Último punto estable** | Lo público en inglés y D-27 en `main` (PR #10, `d3ecf03`); check en verde (267 tests) |
-| **Siguiente paso** | Responder Q-76 (`docs/questions.md`: cómo valida `gmod detect --json` con `schema` contra `gmod.machine.0.json`; recomendación a); luego implementar H13 con test y CHANGELOG, `gvsd deliver P-gx3rbe --commit <sha>`; luego H14 (`gmod/manifest.py`). H6 bloqueado por Zeldris/galivelop-evaluator#17; gart en Zeldris/galivelop-artifacts#10. Presupuesto de compactaciones: 1 |
+| **Siguiente paso** | Tras el check y el push: `gvsd deliver P-gx3rbe --commit <sha>` y su Hilo (grun lee la CLI, no una copia del esquema); luego H14 (`gmod/manifest.py`). H6 bloqueado por Zeldris/galivelop-evaluator#17; gart en Zeldris/galivelop-artifacts#10. Presupuesto de compactaciones: 1 |
 | **Check** | `python3 .claude/gw/scripts/md-links.py`, `python3 .claude/gw/scripts/agent-map.py`, `python3 .claude/gw/scripts/ci-local.py --validate`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 -m unittest discover -s tests -t .`: verde |
 
 ## Para la próxima publicación

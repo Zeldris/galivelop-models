@@ -6,6 +6,10 @@ new entries are written in English.
 
 ## [Unreleased]
 
+### Changed
+
+- `gmod detect --json` now starts with `"schema": "gmod.machine/0"`; the other keys and units are unchanged (H13, P-gx3rbe). It carries only the hardware fields (`cpu`, `ramMiB`, `gpus`, `computeApis`, `os`): a detected machine has no `id`, `name` or `provenance`, so it validates against the catalog schema with those fields not required. `gmod.machine/0` and this output stay provisional until H6 closes and may become `/1` then.
+
 ## [0.3.2] - 2026-12-03
 
 ### Added

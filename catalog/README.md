@@ -14,6 +14,8 @@ Datos del catálogo, migrados en H2 desde los cuatro consumidores. Solo JSON; lo
 
 La forma (claves en inglés, camelCase, bytes enteros, memoria en MiB, listas ordenadas por id) la fijan `gmod/schemas/gmod.model.0.json`, `gmod/schemas/gmod.machine.0.json` y `gmod/schemas/gmod.licenses.0.json` (`/0`, provisionales hasta H6). Lo que un esquema sin `if` no puede decir (campos según el origen, base de un LoRA, ids únicos, licencia existente, suma de bytes, `steam-deck` presente) lo comprueba `gmod/catalog.py`; ejemplos en `tests/fixtures/schemas/`. Las variantes de Ollama llevan `layers` (su suma es igual a `bytes`; `other` recoge lo que no es modelo, proyector ni borrador) y digest del manifiesto; las de Hugging Face, un origen por archivo, fijado a commit de 40 hex.
 
+**Consumidores de `gmod.machine/0`:** `grun` (zeldris/galivelop-runtime) lee el hardware con `gmod detect --json`, no una copia del esquema: la salida lleva `"schema": "gmod.machine/0"` y solo los campos del hardware (`cpu`, `ramMiB`, `gpus`, `computeApis`, `os`), porque un equipo detectado no tiene `id`, `name` ni `provenance`. Sigue provisional hasta H6 y puede pasar a `/1` al cerrarlo. El test `DetectTest.test_json_validates_against_the_machine_schema` lo valida contra este esquema con solo esos campos obligatorios.
+
 ## De dónde sale cada dato
 
 Todo sale de `docs/records/diferencias-catalogos-2026-11-27.md`: la tabla de modelos y máquinas (secciones 1 y 2) y lo resuelto con red (sección 5, que manda sobre la 1). La sección 6 de ese archivo resume la migración. Cada modelo y máquina cita en `provenance` el consumidor, la ruta y el commit leídos.
