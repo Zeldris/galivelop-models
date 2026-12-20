@@ -72,3 +72,6 @@ las crea una vez; desde entonces son del proyecto.
   sobre `gmod/export.py` a un subagente (en 0.5.0: bitácora 5x, pending 4x, export.py 4x, ~40k arrastrados). (gw-opt-tokens 0.5.0, P2.)
 - Conectores sin uso (Claude Docs y similares): desconectarlos en el cliente (`/context`); es la mayor parte del arranque fijo, ~25,7k
   por llamada, el 34 % del gasto medido en 0.5.0. Lo hace la persona. (gw-opt-tokens 0.5.0, P3.)
+- Revisión de fase 1: se lanza **una vez** por diff, con `gw-reviewer`; `/code-review` no se encadena dentro de otra
+  revisión ni se repite sobre el mismo diff (en 0.6.0 corrieron dos con Opus: 559k + 475k de input, ~45 % del gasto de
+  subagentes). (gw-opt-tokens 2026-12-20, P1.)
