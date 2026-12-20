@@ -687,3 +687,17 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: a) Sin tocar gmod.machine.0.json: la salida es {"schema": "gmod.machine/0", cpu, ramMiB, gpus, computeApis, os} (los campos del hardware detectado, mismas claves y unidades). El test la valida contra el esquema derivado de gmod.machine.0.json: mismas propiedades, solo las del hardware como obligatorias, más schema. Documentado en catalog/README.md y en el CHANGELOG. kind/id/name/provenance/notes no existen en un equipo detectado, y inventarlos (id «detected», provenance falsa) engañaría a grun.
 - Answer: a
 - Answered: 2026-12-20
+
+## Q-77
+- Refs:
+- Status: open
+- Asked: 2026-12-20
+- Question: La etiqueta v0.4.0 aún no existe en origin. ¿La creo y subo yo sobre 9426192 (PR #16)?
+- Recommendation: Sí: la creo como etiqueta anotada sobre 9426192 y la subo a origin (o la pones tú: git tag -a v0.4.0 9426192 -m 'v0.4.0' && git push origin v0.4.0)
+
+## Q-78
+- Refs:
+- Status: open
+- Asked: 2026-12-20
+- Question: La bitácora dice «nueva rama de versión para la 0.6» con H15 y H16. ¿Qué rama y qué número de versión?
+- Recommendation: Rama claude/release-v0.6.0 desde main y versión 0.5.0 (la siguiente tras 0.4.0; el nombre de rama v0.6 evita confundirla con release-v0.5.0, que salió como 0.4.0)
