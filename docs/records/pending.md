@@ -11,9 +11,6 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 - H1, revisión (leve): `layers` y `name`/`tag`/`digest` se aceptan en orígenes hf/url; decidir si `layers` es obligatorio en ollama
 - H1, revisión (leve): `AGENTS.md` e invariante 12 dicen «nada fuera de la stdlib»; nombrar ahí la copia vendorizada de `gart`
 - Revisión pre-0.3.0 (leve): `tests/test_hygiene.py` no marca aserciones de código en tupla (`assertEqual((code, out), (1, ""))`) ni sobre un índice (`assertEqual(run(...)[0], 2)`, el patrón que lo motivó); y su docstring cuenta `assertIs...` como aserción de texto, pero `_text_assertion` no lo hace
-- H9 (leve): un SIGTERM o SIGKILL a media exportación deja el temporal `.gmod-export-*` (dentro de un destino vacío, el reintento sale con `export.dest_not_empty`)
-- H9, revisión (leve): en el `finally` de `_publish` (`gmod/export.py`), un `unlink` que falle al deshacer corta la limpieza y tapa la excepción original; `rmtree(ignore_errors=True)` calla lo que no borra y el reintento sale con `export.dest_not_empty`: proteger cada paso y no ocultar lo que quede
-- H9, revisión (leve): el `except OSError` de `export_catalog` envuelve también `validate_catalog`, `check_published`, `iterdir` y `_sources`: un catálogo ilegible sale como `export.copy_failed`; estrechar el `try` o dar códigos propios
 - H10 (leve, anterior): `validate_file` se cae con `TypeError` si `kind` es una lista o un objeto (`kind in SCHEMA_FILES`); comprobar que es cadena
 - H11, revisión (leve): los errores de uso de argparse salen como texto a stderr también con `--json`
 - H11, revisión (leve): `cli.unknown_lang` sale en el idioma de reserva de `_pre_lang` y no en el de `default_lang()`: con `LANG=es_ES` y `--lang fr` contesta en inglés

@@ -508,5 +508,152 @@ class SourceCommitTest(Base):
             self.assertEqual(self.commit_of(self.dest), head)
 
 
+class StaleTempTest(Base):
+    """H15, point 1: a temporary left by a killed export is named, not reported as a plain non-empty destination."""
+    NAME = ".gmod-export-0123456789abcdef"
+
+    def test_dest_with_only_a_leftover_temp_names_it(self):
+        self.dest.mkdir()
+        (self.dest / self.NAME).mkdir()
+        (self.dest / self.NAME / "half").write_text("x")
+        error = self.failure(self.dest)
+        self.assertEqual((error.code, error.status), ("export.stale_temp", 2))
+        self.assertEqual(error.params, {"dest": str(self.dest), "temps": [self.NAME]})
+        code, err = run([str(self.dest)])
+        self.assertEqual(code, 2)
+        self.assertEqual(err, f'export.stale_temp {{"dest": "{self.dest}", "temps": ["{self.NAME}"]}}\n')
+        self.assertTrue((self.dest / self.NAME / "half").exists())  # named, not deleted
+
+    def test_after_deleting_the_named_temp_the_retry_works(self):
+        self.dest.mkdir()
+        (self.dest / self.NAME).mkdir()
+        shutil.rmtree(self.dest / self.NAME)
+        self.assert_exports(self.dest)
+
+    def test_dest_with_a_temp_and_other_files_is_not_empty(self):
+        self.dest.mkdir()
+        (self.dest / self.NAME).mkdir()
+        (self.dest / "mine.txt").write_text("x")
+        error = self.failure(self.dest)
+        self.assertEqual((error.code, error.params, error.status),
+                         ("export.dest_not_empty", {"dest": str(self.dest)}, 2))
+
+    def test_a_similar_name_is_not_a_temp(self):
+        self.dest.mkdir()
+        (self.dest / ".gmod-export-mine").mkdir()
+        self.assertEqual(self.failure(self.dest).code, "export.dest_not_empty")
+
+    def test_a_leftover_sibling_does_not_block_a_new_dest(self):
+        (self.tmp / self.NAME).mkdir()
+        self.assert_exports(self.dest)
+
+
+class UndoFailureTest(Base):
+    """H15, point 2: a failing removal while undoing neither cuts the cleanup nor masks the original error."""
+
+    def move_then_fail(self):
+        calls = []
+
+        def rename(src, dst):
+            calls.append(dst)
+            os.replace(src, dst)
+            if len(calls) == 2:  # catalog and VENDOR.json are in dest
+                raise OSError("move failed")
+        return rename
+
+    def test_failing_unlink_is_reported_and_the_rest_is_cleaned(self):
+        self.dest.mkdir()
+        with mock.patch("os.rename", side_effect=self.move_then_fail()), \
+                mock.patch.object(Path, "unlink", side_effect=OSError("busy")):
+            error = self.failure(self.dest)
+        self.assertEqual((error.code, error.status), ("export.cleanup_failed", 1))
+        self.assertEqual(error.params, {"dest": str(self.dest), "left": [str(self.dest / "VENDOR.json")],
+                                        "error": "move failed"})
+        self.assertEqual(sorted(p.name for p in self.dest.iterdir()), ["VENDOR.json"])  # catalog and temp are gone
+        self.assertIsInstance(error.__cause__, OSError)
+
+    def test_cleanup_failed_is_presented(self):
+        self.dest.mkdir()
+        with mock.patch("os.rename", side_effect=self.move_then_fail()), \
+                mock.patch.object(Path, "unlink", side_effect=OSError("busy")):
+            code, err = run([str(self.dest)])
+        self.assertEqual(code, 1)
+        self.assertEqual(err, 'export.cleanup_failed {"dest": "%s", "error": "move failed", "left": ["%s"]}\n'
+                         % (self.dest, self.dest / "VENDOR.json"))
+
+    def test_rmtree_that_cannot_delete_is_reported_not_silenced(self):
+        def rmtree(path, onerror=None, **_):
+            onerror(os.unlink, os.path.join(path, "stuck"), (OSError, OSError("x"), None))
+
+        with mock.patch.object(Path, "write_bytes", autospec=True,
+                               side_effect=failing_after(Path.write_bytes, 1, OSError("disk full"))), \
+                mock.patch("shutil.rmtree", side_effect=rmtree):
+            error = self.failure(self.dest)
+        self.assertEqual(error.code, "export.cleanup_failed")
+        self.assertEqual(error.params["error"], "disk full")
+        self.assertEqual(len(error.params["left"]), 2)  # the stuck entry and the temporary that stayed
+        self.assertTrue(error.params["left"][0].startswith(str(self.tmp / ".gmod-export-")))
+
+    def test_interruption_with_a_failing_unlink_is_kept_and_leftovers_go_to_stderr(self):
+        self.dest.mkdir()
+
+        def rename(src, dst):
+            os.replace(src, dst)
+            if Path(dst).name == "VENDOR.json":
+                raise KeyboardInterrupt
+
+        err = io.StringIO()
+        with mock.patch("os.rename", side_effect=rename), mock.patch.object(Path, "unlink", side_effect=OSError("busy")), \
+                contextlib.redirect_stderr(err), self.assertRaises(KeyboardInterrupt):
+            export_mod.export_catalog(self.dest, ROOT)
+        self.assertEqual(err.getvalue(), 'export.cleanup_failed {"dest": "%s", "left": ["%s"]}\n'
+                         % (self.dest, self.dest / "VENDOR.json"))
+        self.assertEqual(sorted(p.name for p in self.dest.iterdir()), ["VENDOR.json"])
+
+
+class UnreadableCatalogTest(Base):
+    """H15, point 3: only the copy is `export.copy_failed`; reading the catalog or the destination has its own code."""
+
+    def check_catalog(self, target):
+        with mock.patch(target, side_effect=OSError("denied")):
+            error = self.failure(self.dest)
+        self.assertEqual((error.code, error.status), ("export.catalog_unreadable", 1))
+        self.assertEqual(error.params, {"catalog": str(ROOT / "catalog"), "error": "denied"})
+        self.assertEqual(self.tree(), [])
+
+    def test_validate_catalog(self):
+        self.check_catalog("gmod.export.validate_catalog")
+
+    def test_check_published(self):
+        self.check_catalog("gmod.export.check_published")
+
+    def test_sources(self):
+        self.check_catalog("gmod.export._sources")
+
+    def test_presented_with_its_own_text(self):
+        with mock.patch("gmod.export.validate_catalog", side_effect=OSError("denied")):
+            code, err = run([str(self.dest)])
+        self.assertEqual(code, 1)
+        self.assertEqual(err, 'export.catalog_unreadable {"catalog": "%s", "error": "denied"}\n' % (ROOT / "catalog"))
+
+    def test_unreadable_dest(self):
+        self.dest.mkdir()
+        real = Path.iterdir
+
+        def iterdir(path):
+            if path == self.dest:
+                raise PermissionError("no listing")
+            return real(path)
+
+        with mock.patch.object(Path, "iterdir", autospec=True, side_effect=iterdir):
+            error = self.failure(self.dest)
+        self.assertEqual((error.code, error.params, error.status),
+                         ("export.dest_unreadable", {"dest": str(self.dest), "error": "no listing"}, 1))
+
+    def test_a_copy_failure_is_still_copy_failed(self):
+        with mock.patch.object(Path, "read_bytes", side_effect=PermissionError("denied")):
+            self.assertEqual(self.failure(self.dest).code, "export.copy_failed")
+
+
 if __name__ == "__main__":
     unittest.main()

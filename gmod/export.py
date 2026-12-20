@@ -22,6 +22,8 @@ from gmod.manifest import MANIFEST_FILE, build_manifest, check_published
 REPO = Path(__file__).resolve().parent.parent
 VERSION_RE = re.compile(r'^version\s*=\s*"([^"]+)"\s*(?:#.*)?$')
 VENDOR_FILE = "VENDOR.json"
+TEMP_PREFIX = ".gmod-export-"
+TEMP_RE = re.compile(r"^\.gmod-export-[0-9a-f]{16}$")
 # Variables that point git at a repository other than the one of the working directory (git sets them in hooks).
 GIT_LOCATION = ("GIT_DIR", "GIT_WORK_TREE", "GIT_COMMON_DIR", "GIT_INDEX_FILE")
 
@@ -110,11 +112,38 @@ def _write_copy(into: Path, sources: dict[str, Path], catalog: Path, version: st
     (into / VENDOR_FILE).write_text(json.dumps(vendor, indent=2, sort_keys=True, ensure_ascii=False) + "\n", encoding="utf-8")
 
 
-def _remove(path: Path) -> None:
-    if path.is_dir() and not path.is_symlink():
-        shutil.rmtree(path, ignore_errors=True)
-    elif os.path.lexists(path):
-        path.unlink()
+def _remove(path: Path, left: list[str]) -> None:
+    """Delete `path`; what cannot be deleted is added to `left` instead of being silenced or raised."""
+    def failed(function, failed_path, _info):  # `rmtree` `onerror`: `(function, path, exc_info)`
+        left.append(str(failed_path))
+
+    try:
+        if path.is_dir() and not path.is_symlink():
+            shutil.rmtree(path, onerror=failed)
+            if os.path.lexists(path) and str(path) not in left:
+                left.append(str(path))
+        elif os.path.lexists(path):
+            path.unlink()
+    except OSError:
+        left.append(str(path))
+
+
+def _undo(dest: Path, tmp: Path, names: list[str], renaming: bool, parents: list[Path]) -> list[str]:
+    """Take back what a failed `_publish` did, every step on its own; the paths that could not be removed."""
+    left: list[str] = []
+    # what is no longer in the temporary has been moved: an interruption may arrive right after a rename
+    if renaming and not os.path.lexists(tmp):
+        _remove(dest, left)
+    for name in names:
+        if not os.path.lexists(tmp / name):
+            _remove(dest / name, left)
+    _remove(tmp, left)
+    for parent in parents:
+        try:
+            parent.rmdir()
+        except OSError:
+            pass
+    return sorted(set(left))
 
 
 def _publish(dest: Path, sources: dict[str, Path], catalog: Path, version: str, commit: str) -> None:
@@ -122,12 +151,14 @@ def _publish(dest: Path, sources: dict[str, Path], catalog: Path, version: str, 
 
     A missing `dest` gets the temporary as a sibling, renamed to it. An empty one (also `.` or a link to a directory)
     stays: the temporary goes inside, on its file system, and its entries are moved out, `VENDOR.json` last.
+    If the undoing leaves something behind, the failure is `export.cleanup_failed` (it names what is left and the
+    original error); an interruption (not an `Exception`) is kept and the leftovers go to stderr.
     """
     inside = dest.is_dir()
     parents = [] if inside else [p for p in dest.parents if not p.exists()]  # to be created, the deepest first
-    tmp = (dest if inside else dest.parent) / f".gmod-export-{os.urandom(8).hex()}"
+    tmp = (dest if inside else dest.parent) / f"{TEMP_PREFIX}{os.urandom(8).hex()}"
     names: list[str] = []
-    renaming = done = False
+    renaming = False
     try:
         if not inside:
             dest.parent.mkdir(parents=True, exist_ok=True)
@@ -141,21 +172,19 @@ def _publish(dest: Path, sources: dict[str, Path], catalog: Path, version: str, 
         else:
             renaming = True
             os.rename(tmp, dest)
-        done = True
-    finally:
-        if not done:
-            # what is no longer in the temporary has been moved: an interruption may arrive right after a rename
-            if renaming and not os.path.lexists(tmp):
-                _remove(dest)
-            for name in names:
-                if not os.path.lexists(tmp / name):
-                    _remove(dest / name)
-            shutil.rmtree(tmp, ignore_errors=True)
-            for parent in parents:
-                try:
-                    parent.rmdir()
-                except OSError:
-                    pass
+    except BaseException as exc:
+        left = _undo(dest, tmp, names, renaming, parents)
+        if left:
+            if isinstance(exc, Exception):
+                raise ExportError(1, "export.cleanup_failed", {"dest": str(dest), "left": left, "error": str(exc)}) from exc
+            print(f"export.cleanup_failed {json.dumps({'dest': str(dest), 'left': left}, ensure_ascii=False)}", file=sys.stderr)
+        raise
+
+
+def _stale_temps(dest: Path) -> list[str]:
+    """The names in `dest` if all of them are temporaries left by an interrupted export, else `[]`."""
+    names = sorted(p.name for p in dest.iterdir())
+    return names if names and all(TEMP_RE.match(n) for n in names) else []
 
 
 def export_catalog(dest: str | Path, repo: str | Path, catalog: str | Path | None = None, with_code: bool = False) -> None:
@@ -165,12 +194,29 @@ def export_catalog(dest: str | Path, repo: str | Path, catalog: str | Path | Non
     version = _version(repo)
     try:
         problems = validate_catalog(catalog) + check_published(catalog, version)
-        if problems:
-            raise ExportError(1, problems=problems)
-        if os.path.lexists(dest) and (not dest.is_dir() or any(dest.iterdir())):
+    except OSError as exc:
+        raise ExportError(1, "export.catalog_unreadable", {"catalog": str(catalog), "error": str(exc)}) from exc
+    if problems:
+        raise ExportError(1, problems=problems)
+    try:
+        if os.path.lexists(dest) and not dest.is_dir():
             raise ExportError(2, "export.dest_not_empty", {"dest": shown})
-        commit = _commit(repo)  # before writing anything: a destination inside the repo would make it dirty
-        _publish(dest, _sources(catalog, with_code), catalog, version, commit)
+        if os.path.lexists(dest):
+            found = sorted(p.name for p in dest.iterdir())
+            if found:
+                stale = _stale_temps(dest)
+                if stale:  # only what an interrupted export left: named, not deleted (it may be running in another process)
+                    raise ExportError(2, "export.stale_temp", {"dest": shown, "temps": stale})
+                raise ExportError(2, "export.dest_not_empty", {"dest": shown})
+    except OSError as exc:
+        raise ExportError(1, "export.dest_unreadable", {"dest": shown, "error": str(exc)}) from exc
+    commit = _commit(repo)  # before writing anything: a destination inside the repo would make it dirty
+    try:
+        sources = _sources(catalog, with_code)
+    except OSError as exc:
+        raise ExportError(1, "export.catalog_unreadable", {"catalog": str(catalog), "error": str(exc)}) from exc
+    try:
+        _publish(dest, sources, catalog, version, commit)
     except OSError as exc:
         raise ExportError(1, "export.copy_failed", {"dest": shown, "error": str(exc)}) from exc
 
