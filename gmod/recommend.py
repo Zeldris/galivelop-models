@@ -41,6 +41,8 @@ def recommend(task: str, machine: Union[str, dict, Hardware], catalog: Catalog, 
         if machine not in catalog.machines:
             raise ValueError("recommend.unknown_machine", {"machine": machine})
         machine = catalog.machines[machine]
+    if isinstance(machine, Hardware):
+        machine = machine.to_dict()  # once, not once per variant inside `fit`
     found: list[Recommendation] = []
     for model in catalog.models:
         if task not in model["tasks"] or "base" in model:  # LoRA out in v1 (Q-57)

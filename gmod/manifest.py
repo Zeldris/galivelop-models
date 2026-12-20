@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import json
 import os
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 from gart.canon import CanonError, content_hash, file_hash, loads_strict
@@ -24,7 +24,7 @@ EXCLUDED = (MANIFEST_FILE, PUBLISHED_FILE)
 class Manifest:
     """The fingerprints of a catalog: `files` maps a posix path relative to the root to `sha256:<hex>`."""
     catalog_version: str
-    files: dict
+    files: dict = field(hash=False, compare=True)
     digest: str
 
     def to_dict(self) -> dict:

@@ -34,6 +34,10 @@ las crea una vez; desde entonces son del proyecto.
   (ni ganchos ni tope de compactación). Las sesiones de este proyecto se crean solo con `galivelop-models`, y los
   conectores que no usa (Claude Docs) se desconectan en el cliente; `/context` dice cuánto pesa cada uno.
   (gw-opt-tokens 2026-12-08, P1 y P2.)
+- Leer de un archivo solo lo que hace falta (`head -8` para copiar un formato, no el archivo entero: `docs/tasks/H12.md`
+  entero arrastró 13,7k tokens). (gw-opt-tokens 2026-12-20, P1.)
+- Juntar las consultas de gvsd en una llamada (`gvsd show <id>` directo, `accept` en el mismo comando) en vez de
+  ayuda, `show` y `accept` por separado. (gw-opt-tokens 2026-12-20, P2.)
 
 ## Ajustes en vigor
 
