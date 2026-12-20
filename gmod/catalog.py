@@ -156,7 +156,7 @@ def validate_file(path: str | Path, schemas_dir: str | Path | None = None) -> li
 
 
 def validate_catalog(root: str | Path, schemas_dir: str | Path | None = None) -> list[Problem]:
-    """Validate `root/{models,machines}/*.json` and `root/licenses.json`; return every problem found."""
+    """Validate `root/{models,machines}/*.json`, `root/licenses.json` and `root/memory-rules.json`; return every problem found."""
     return _scan(Path(root), schemas_dir)[0]
 
 

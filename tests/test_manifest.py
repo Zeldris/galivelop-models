@@ -5,13 +5,14 @@ import shutil
 import subprocess
 import tempfile
 import unittest
+from unittest import mock
 from pathlib import Path
 
 from gart.canon import content_hash, file_hash
 from gmod import build_manifest, check_published, validate_catalog, write_manifest
 from gmod.catalog import validate_document
 from gmod.export import project_version
-from gmod.manifest import check_additions_only
+from gmod.manifest import check_additions_only, publish_version
 
 ROOT = Path(__file__).resolve().parent.parent
 CATALOG = ROOT / "catalog"
@@ -224,6 +225,32 @@ class SchemaTest(TempCatalog):
         dump(self.root / "manifest.json", doc)
         found = [(p.file, p.pointer, p.code) for p in validate_catalog(self.root)]
         self.assertEqual(sorted(found), [("manifest.json", "", "required"), ("published.json", "/versions/0.1.0", "pattern")])
+
+
+class PublishVersionTest(TempCatalog):
+    def reasons(self, doc):
+        dump(self.root / "published.json", doc)
+        before = (self.root / "published.json").read_bytes()
+        # validate_catalog already rejects these documents by schema; the guard in publish_version is the second line
+        with mock.patch("gmod.catalog.validate_catalog", return_value=[]):
+            found = [(p.code, p.pointer, p.params) for p in publish_version(self.root, "9.9.9")]
+        self.assertEqual((self.root / "published.json").read_bytes(), before)  # not rewritten
+        return found
+
+    def test_foreign_or_missing_kind_is_refused(self):
+        for doc, shown in (({"kind": "other/0", "versions": {}}, "'other/0'"), ({"versions": {}}, "None"), ([], "'list'")):
+            with self.subTest(doc=doc):
+                self.assertEqual(self.reasons(doc), [("catalog.read", "/kind",
+                                                      {"reason": f"kind must be gmod.published/0, found {shown}"})])
+
+    def test_versions_not_an_object_says_so(self):
+        self.assertEqual(self.reasons({"kind": "gmod.published/0", "versions": []}),
+                         [("catalog.read", "/versions", {"reason": "versions must be an object"})])
+
+    def test_valid_document_gets_the_version(self):
+        dump(self.root / "published.json", {"kind": "gmod.published/0", "versions": {}})
+        self.assertEqual(publish_version(self.root, "9.9.9"), [])
+        self.assertIn("9.9.9", json.loads((self.root / "published.json").read_text())["versions"])
 
 
 if __name__ == "__main__":
