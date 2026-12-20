@@ -690,10 +690,12 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-77
 - Refs:
-- Status: open
+- Status: answered
 - Asked: 2026-12-20
 - Question: La etiqueta v0.4.0 aún no existe en origin. ¿La creo y subo yo sobre 9426192 (PR #16)?
 - Recommendation: Sí: la creo como etiqueta anotada sobre 9426192 y la subo a origin (o la pones tú: git tag -a v0.4.0 9426192 -m 'v0.4.0' && git push origin v0.4.0)
+- Answer: sí, etiqueta creada y subida por el agente
+- Answered: 2026-12-20
 
 ## Q-78
 - Refs:

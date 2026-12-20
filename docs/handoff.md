@@ -11,7 +11,7 @@
 | **Rama** | `claude/release-v0.5.0` (rama de versión, desde `main`; sale como `0.4.0`). `claude/h13-schema` fusionada por PR #15 (`fff2163`) |
 | **Fase / tarea** | `0.4.0` en `main`: PR #16 fusionado (`9426192`) con CI en verde y confirmación de la persona (2026-12-20) |
 | **Último punto estable** | `0.4.0` en `main` (PR #16, `9426192`); check en verde (295 tests) |
-| **Siguiente paso** | Esperando a la persona en Q-77 (etiqueta `v0.4.0` sobre `9426192`, aún no está en origin) y Q-78 (rama y número de la siguiente versión; recomendado `claude/release-v0.6.0` con versión `0.5.0`). Luego, nueva rama de versión desde `main` (H15 y H16, barridos de `export.py` y `manifest.py`); al subir de versión, `python3 scripts/bump_version.py X.Y.Z`. H6 bloqueado por Zeldris/galivelop-evaluator#17. Presupuesto de compactaciones: 1 |
+| **Siguiente paso** | Etiqueta `v0.4.0` puesta sobre `9426192` y subida (Q-77). Esperando a la persona en Q-78 (rama y número de la siguiente versión; recomendado `claude/release-v0.6.0` con versión `0.5.0`). Luego, nueva rama de versión desde `main` (H15 y H16, barridos de `export.py` y `manifest.py`); al subir de versión, `python3 scripts/bump_version.py X.Y.Z`. H6 bloqueado por Zeldris/galivelop-evaluator#17. Presupuesto de compactaciones: 1 |
 | **Check** | `python3 .claude/gw/scripts/md-links.py`, `python3 .claude/gw/scripts/agent-map.py`, `python3 .claude/gw/scripts/ci-local.py --validate`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 -m unittest discover -s tests -t .`: verde (295 tests) |
 
 ## Para la próxima publicación
