@@ -642,7 +642,8 @@ class UndoFailureTest(Base):
         with mock.patch("os.rename", side_effect=self.move_then_fail()), \
                 mock.patch.object(Path, "unlink", side_effect=OSError("busy")):
             error = self.failure(shown)
-        self.assertEqual((error.code, error.params["dest"]), ("export.cleanup_failed", shown))
+        self.assertEqual((error.code, error.params), ("export.cleanup_failed", {
+            "dest": shown, "left": [str(self.dest / "VENDOR.json")], "error": "move failed"}))
 
     def interrupted_undo(self, undo_fails):
         """Run an export that fails writing, with `undo_fails` interrupting the undoing; the stderr JSON."""
