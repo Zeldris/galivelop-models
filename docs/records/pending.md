@@ -24,3 +24,7 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 - Fase 3 0.4.0, revisión de `scripts/bump_version.py` (leve): `--date` no se valida (`--date notadate` escribe `## [X] - notadate`)
 - Fase 3 0.4.0, revisión de `scripts/bump_version.py` (leve): un OSError en `publish_version`/`write_manifest` (catálogo de solo lectura) acaba en traceback en vez de `bump_version: …` y salida 1
 - Fase 3 0.4.0, revisión de `scripts/bump_version.py` (leve): `read_text`/`write_text` convierten a LF un CHANGELOG o pyproject con CRLF
+- Fase 1 0.5.0, revisión de `gmod/manifest.py` (leve): los motivos nuevos de `publish_version` (`kind must be gmod.published/0, found …`, `versions must be an object`) son frases fijas en inglés dentro de `{reason}` de `catalog.read`; con `--lang es` salen sin traducir. Darles código propio en es/en (`manifest.published_kind` con `found`, `manifest.published_versions`)
+- Fase 1 0.5.0, revisión de `gmod/export.py` (leve): el docstring del módulo dice que no imprime nada, pero `_publish` escribe `export.cleanup_failed` en crudo en stderr (y con `str(dest)` en vez de `shown`)
+- Fase 1 0.5.0, revisión de `gmod/export.py` (leve): `_write_copy` lee el catálogo y un fallo ahí sale como `export.copy_failed`; un SIGKILL con el destino inexistente deja el temporal hermano en `dest.parent`, que `_stale_temps` no mira
+- Fase 1 0.5.0, revisión de `gmod/manifest.py` (leve): `check_published` y `check_additions_only` aceptan un `published.json` de `kind` ajeno, que `publish_version` ya rechaza (asimetría)
