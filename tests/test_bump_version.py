@@ -6,6 +6,7 @@ import shutil
 import sys
 import tempfile
 import unittest
+from unittest import mock
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
@@ -88,6 +89,32 @@ class BumpVersionTest(unittest.TestCase):
     def test_no_unreleased(self):
         (self.root / "CHANGELOG.md").write_text("# Changelog\n\n## [0.4.0] - 2026-12-20\n", encoding="utf-8")
         self.refuses("9.8.7", reason="no `## [Unreleased]` section")
+
+    def test_invalid_catalog(self):
+        (self.root / "catalog" / "licenses.json").write_text("not json", encoding="utf-8")
+        self.refuses("9.8.7", reason="manifest publish failed")
+
+    def test_bad_date(self):
+        for bad in ("notadate", "2030-13-40", "20300102"):
+            with self.subTest(bad=bad):
+                self.refuses("9.8.7", "--date", bad, reason=f"'{bad}' is not a date")
+
+    def test_unwritable_catalog(self):
+        err_path = str(self.root / "catalog" / "manifest.json")
+        with mock.patch("gmod.manifest.write_manifest", side_effect=PermissionError(13, "denied", err_path)):
+            code, err = self.run_bump("9.8.7")
+        self.assertEqual(code, 1)
+        self.assertIn(f"bump_version: cannot write {err_path}", err)
+        self.assertNotIn("Traceback", err)
+
+    def test_crlf_kept(self):
+        (self.root / "pyproject.toml").write_bytes(f'[project]\r\nversion = "{self.current}"\r\n'.encode())
+        (self.root / "CHANGELOG.md").write_bytes(CHANGELOG.replace("\n", "\r\n").encode())
+        self.assertEqual(self.run_bump("9.8.7", "--date", "2030-01-02")[0], 0)
+        self.assertEqual((self.root / "pyproject.toml").read_bytes(), b'[project]\r\nversion = "9.8.7"\r\n')
+        log = (self.root / "CHANGELOG.md").read_bytes()
+        self.assertIn(b"## [Unreleased]\r\n\r\n## [9.8.7] - 2030-01-02\r\n\r\n## [0.4.0]", log)
+        self.assertNotIn(b"\n", log.replace(b"\r\n", b""))
 
 
 if __name__ == "__main__":

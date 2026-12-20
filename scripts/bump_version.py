@@ -21,7 +21,29 @@ from gmod.export import project_version  # noqa: E402
 
 SEMVER = re.compile(r"^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$")
 VERSION_LINE = re.compile(r'^(version\s*=\s*)"([^"]+)"(\s*(?:#.*)?)$')
-UNRELEASED = re.compile(r"^## \[Unreleased\][ \t]*$", re.M)
+UNRELEASED = re.compile(r"^## \[Unreleased\][ \t]*(?=\r?$)", re.M)
+DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+
+
+def read_text(path: Path) -> str:
+    """The text of `path` with its line endings untouched (CRLF stays CRLF)."""
+    with open(path, encoding="utf-8", newline="") as handle:
+        return handle.read()
+
+
+def write_text(path: Path, text: str) -> None:
+    with open(path, "w", encoding="utf-8", newline="") as handle:
+        handle.write(text)
+
+
+def valid_date(text: str) -> bool:
+    if not DATE.match(text):
+        return False
+    try:
+        date.fromisoformat(text)
+    except ValueError:
+        return False
+    return True
 
 
 def rewrite_version(text: str, new: str) -> str | None:
@@ -44,11 +66,13 @@ def bump(root: Path, new: str, today: str) -> str | None:
     """Do the bump under `root`; returns an error message or None."""
     if not SEMVER.match(new):
         return f"'{new}' is not a semver version (X.Y.Z)"
+    if not valid_date(today):
+        return f"'{today}' is not a date (YYYY-MM-DD)"
     pyproject = root / "pyproject.toml"
     changelog = root / "CHANGELOG.md"
     try:
-        py_text = pyproject.read_text(encoding="utf-8")
-        log_text = changelog.read_text(encoding="utf-8")
+        py_text = read_text(pyproject)
+        log_text = read_text(changelog)
     except (OSError, UnicodeError) as exc:
         return f"cannot read {exc.filename or 'file'}: {exc}"
     try:
@@ -76,15 +100,19 @@ def bump(root: Path, new: str, today: str) -> str | None:
     new_py = rewrite_version(py_text, new)
     if new_py is None:
         return "pyproject.toml has no `version = \"...\"` line in [project]"
-    new_log = UNRELEASED.sub(f"## [Unreleased]\n\n## [{new}] - {today}", log_text, count=1)
+    nl = "\r\n" if "\r\n" in log_text else "\n"
+    new_log = UNRELEASED.sub(f"## [Unreleased]{nl}{nl}## [{new}] - {today}", log_text, count=1)
     from gmod.manifest import publish_version, write_manifest
     catalog = root / "catalog"
-    problems = publish_version(catalog, new)  # writes only if the catalog is valid
-    if problems:
-        return "manifest publish failed: " + "; ".join(f"{p.code} {p.file}" for p in problems)
-    write_manifest(catalog, new)
-    pyproject.write_text(new_py, encoding="utf-8")
-    changelog.write_text(new_log, encoding="utf-8")
+    try:
+        problems = publish_version(catalog, new)  # writes only if the catalog is valid
+        if problems:
+            return "manifest publish failed: " + "; ".join(f"{p.code} {p.file}" for p in problems)
+        write_manifest(catalog, new)
+        write_text(pyproject, new_py)
+        write_text(changelog, new_log)
+    except OSError as exc:
+        return f"cannot write {exc.filename or 'file'}: {exc}"
     return None
 
 
