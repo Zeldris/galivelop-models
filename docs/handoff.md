@@ -9,11 +9,11 @@
 | Campo | Valor |
 |---|---|
 | **Rama** | `claude/h23-inventory` |
-| **Fase / tarea** | H23 `gmod inventory`: diseño cerrado (Q-84 a Q-98, D-28), spec en `docs/tasks/H23.md`, roadmap `0.12`; paso 1 hecho: `gmod.stores/0` y `catalog/stores.json` (sin `$TARKOR_DATOS`, P-ev859c), obligatorio, en el manifiesto y en la exportación; paso 2 hecho y revisado: `gmod/inventory.py` para almacenes `files` (`gmod.inventory(...)`; `want` y `machine` se aceptan sin evaluar; la línea de `CHANGELOG` de la API va en el paso 5); paso 3 hecho: almacenes `ollama` (criterio 4; `verify` no cambia nada en ellos; siguen los enlaces) y revisado. La 0.8.0 está en la rama, sin etiqueta ni subida a `main`; un cambio posterior de `catalog/` antes de `main` obliga a actualizar su huella en `catalog/published.json`. 0.7.2 publicada (PR #26, `v0.7.2`) |
+| **Fase / tarea** | H23 `gmod inventory`: diseño cerrado (Q-84 a Q-98, D-28), spec en `docs/tasks/H23.md`, roadmap `0.12`; paso 1 hecho: `gmod.stores/0` y `catalog/stores.json` (sin `$TARKOR_DATOS`, P-ev859c), obligatorio, en el manifiesto y en la exportación; paso 2 hecho y revisado: `gmod/inventory.py` para almacenes `files` (`gmod.inventory(...)`; `want` y `machine` se aceptan sin evaluar; la línea de `CHANGELOG` de la API va en el paso 5); paso 3 hecho: almacenes `ollama` (criterio 4; `verify` no cambia nada en ellos; siguen los enlaces) y revisado. Paso 4 hecho y revisado: repetidos, discos, encaje y `--want` en `gmod.inventory` (criterios 5 y 6). La 0.8.0 está en la rama, sin etiqueta ni subida a `main`; un cambio posterior de `catalog/` antes de `main` obliga a actualizar su huella en `catalog/published.json`. 0.7.2 publicada (PR #26, `v0.7.2`) |
 | **Último punto estable** | `main` en `db6afc4` (PR #26) |
-| **Siguiente paso** | H23, paso 4 de la spec: repetidos, discos, encaje y `--want` (criterios 5 y 6). Peticiones de adopción abiertas (P-d4wrx4, P-x4ncn6, P-m890s2, P-ev859c, P-6vq9c6, P-xkyb5b); H6 bloqueado por Zeldris/galivelop-evaluator#17 |
-| **Check** | `python3 .claude/gw/scripts/md-links.py`, `python3 .claude/gw/scripts/agent-map.py`, `python3 .claude/gw/scripts/ci-local.py --validate`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 -m unittest discover -s tests -t .`: verde (391 tests) |
-| **Presupuesto de compactaciones** | 1 (diseño de H23); paso 2: 0; paso 3: 0 |
+| **Siguiente paso** | H23, paso 5 de la spec: CLI, textos es/en, esquema `gmod.inventory/0`, códigos de salida e invariante 13 (criterios 7 a 9), con la línea de `CHANGELOG`. Peticiones de adopción abiertas (P-d4wrx4, P-x4ncn6, P-m890s2, P-ev859c, P-6vq9c6, P-xkyb5b); H6 bloqueado por Zeldris/galivelop-evaluator#17 |
+| **Check** | `python3 .claude/gw/scripts/md-links.py`, `python3 .claude/gw/scripts/agent-map.py`, `python3 .claude/gw/scripts/ci-local.py --validate`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 -m unittest discover -s tests -t .`: verde (410 tests) |
+| **Presupuesto de compactaciones** | 1 (diseño de H23); paso 2: 0; paso 3: 0; paso 4: 0 |
 
 ## Para la próxima publicación
 
