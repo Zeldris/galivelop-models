@@ -11,7 +11,7 @@
 | **Rama** | `claude/h20-cli-sweep` |
 | **Fase / tarea** | H20 hecha en su rama, sin revisar; `0.6.0` publicada (PR #22, etiqueta `v0.6.0`, 2026-12-21) |
 | **Último punto estable** | `main` en `57405a7` (PR #22) |
-| **Siguiente paso** | H20 revisado; PR de `claude/h20-cli-sweep` hacia `claude/release-v0.8.0`; H6 bloqueado por Zeldris/galivelop-evaluator#17 |
+| **Siguiente paso** | H20 revisado; PR #23 (hacia `claude/release-v0.8.0`, CI verde en `f64cee3`) pendiente de fusionar; H6 bloqueado por Zeldris/galivelop-evaluator#17 |
 | **Check** | `python3 .claude/gw/scripts/md-links.py`, `python3 .claude/gw/scripts/agent-map.py`, `python3 .claude/gw/scripts/ci-local.py --validate`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 -m unittest discover -s tests -t .`: verde (337 tests) |
 | **Presupuesto de compactaciones** | 0 |
 
