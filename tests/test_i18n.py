@@ -10,7 +10,7 @@ from gmod import i18n
 
 ROOT = Path(__file__).resolve().parent.parent
 LOCALES = ROOT / "gmod" / "locales"
-CODE = re.compile(r'"((?:fit|recommend|catalog|manifest|export)\.[a-z_]+)"')
+CODE = re.compile(r'"((?:fit|recommend|catalog|manifest|export|inventory)\.[a-z_]+)"')
 FILE_NAMES = (".json",)  # "manifest.json" and the like are file names, not codes
 PLACEHOLDER = re.compile(r"\{(\w+)\}")
 

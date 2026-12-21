@@ -308,7 +308,8 @@ def _scan(root: Path, schemas_dir: str | Path | None = None) -> tuple[list[Probl
     if problems:
         return problems, None
     return problems, Catalog(tuple(models[i][1] for i in sorted(models)),
-                             {lic["id"]: lic for lic in licenses["licenses"]}, machines, rules)
+                             {lic["id"]: lic for lic in licenses["licenses"]}, machines, rules,
+                             tuple(stores["stores"]))
 
 
 @dataclass(frozen=True)
@@ -318,6 +319,7 @@ class Catalog:
     licenses: dict  # license id -> license
     machines: dict  # machine id -> gmod.machine/0 document
     rules: dict  # the gmod.memory_rules/0 document
+    stores: tuple = ()  # the stores of stores.json, in its order
 
 
 class CatalogError(ValueError):
