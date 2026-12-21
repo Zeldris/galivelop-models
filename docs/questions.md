@@ -816,56 +816,72 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-91
 - Refs: H23
-- Status: open
+- Status: answered
 - Asked: 2026-12-21
 - Question: ¿Estados por variante: complete; partial (nombra los archivos que faltan); bad_size; con --verify, bad_sha256. En Ollama: complete si el manifiesto del tag existe, su digest coincide con el del catálogo y están todas sus capas; other_digest si el tag apunta a otro manifiesto; partial si faltan capas?
 - Recommendation: Sí
+- Answer: ok
+- Answered: 2026-12-21
 
 ## Q-92
 - Refs: H23
-- Status: open
+- Status: answered
 - Asked: 2026-12-21
 - Question: ¿Repetido es el mismo archivo (nombre y bytes; sha256 con --verify) en dos o más sitios, con los bytes recuperables (las copias de más)? Un archivo que comparten dos variantes del mismo almacén (el Qwen3-4B de texto de flux2-klein y z-image en gimg) no es repetido, ni las capas que Ollama ya comparte entre tags
 - Recommendation: Sí
+- Answer: ok
+- Answered: 2026-12-21
 
 ## Q-93
 - Refs: H23
-- Status: open
+- Status: answered
 - Asked: 2026-12-21
 - Question: ¿fit usa el hardware detectado y --machine <id> como fit y recommend, y se calcula para las variantes encontradas (completas o no) y para las de --want que faltan (si vale la pena bajarlas)?
 - Recommendation: Sí
+- Answer: ok
+- Answered: 2026-12-21
 
 ## Q-94
 - Refs: H23
-- Status: open
+- Status: answered
 - Asked: 2026-12-21
 - Question: ¿Códigos de salida: 0 sin problemas (o sin --want); 1 si una variante de --want falta o no está complete; 2 errores de uso o de catálogo?
 - Recommendation: Sí
+- Answer: ok
+- Answered: 2026-12-21
 
 ## Q-95
 - Refs: H23
-- Status: open
+- Status: answered
 - Asked: 2026-12-21
 - Question: ¿Recorrido: subcarpetas sin seguir enlaces; desconocido es todo archivo de un almacén de archivos que no casa con el catálogo (también descargas a medias); en Ollama, los tags fuera del catálogo con la suma de sus capas y los blobs que ningún manifiesto cita?
 - Recommendation: Sí
+- Answer: ok
+- Answered: 2026-12-21
 
 ## Q-96
 - Refs: H23
-- Status: open
+- Status: answered
 - Asked: 2026-12-21
 - Question: ¿Almacenes iniciales: ollama ($OLLAMA_MODELS o ~/.ollama/models; gvc usa este), tarkor-ollama (el del instalador: $TARKOR_DATOS, ~/.local/share/tarkor/ia/modelos, en Windows %LOCALAPPDATA%\Tarkor\ia\modelos), gimg ($GVIG_MODELS_HOME, <data>/models con la carpeta gimg y la futura gvig, que gimg está renombrando) y gvoice ($GVOICE_MODELS_HOME o ~/.local/share/galivelop-voice/models); en Windows, gimg y gvoice bajo %USERPROFILE%\.local\share como hace grun?
 - Recommendation: Sí, y cada petición de adopción pide al repo que confirme su entrada
+- Answer: ok
+- Answered: 2026-12-21
 
 ## Q-97
 - Refs: H23
-- Status: open
+- Status: answered
 - Asked: 2026-12-21
 - Question: ¿catalog/stores.json es un artefacto gmod.stores/0 validado, en el manifiesto y en la exportación; cada almacén con id, layout (ollama o files) y una lista de candidatos por SO con variables de entorno, y se miran todos los candidatos que existan (sin contar dos veces la misma carpeta real) para encontrar también copias en una ubicación vieja?
 - Recommendation: Sí: se miran todos los candidatos que existan
+- Answer: ok
+- Answered: 2026-12-21
 
 ## Q-98
 - Refs: H23
-- Status: open
+- Status: answered
 - Asked: 2026-12-21
 - Question: ¿--want acepta solo ids de variante (no de modelo), y un id que no está en el catálogo es error de uso (salida 2)?
 - Recommendation: Sí: solo ids de variante; uno desconocido es error de uso (2)
+- Answer: ok
+- Answered: 2026-12-21
