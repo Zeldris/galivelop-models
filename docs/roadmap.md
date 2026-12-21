@@ -123,6 +123,12 @@ Rompe los esquemas (paso a `/1`), así que sube la menor.
 |---|---|---|
 | H21 | Barrido de `gmod/cli.py`: `OSError` al escribir en `manifest`, idioma de los errores de argparse con `--lang` no admitido, `UnicodeEncodeError` en los errores de uso (retro de la publicación de 0.7.0, P2; [spec](tasks/H21.md)) | hecho (2026-12-21) |
 
+## `0.11`
+
+| Id | Tarea | Estado |
+|---|---|---|
+| H22 | Barrido de `gmod/manifest.py`: `publish` con `catalog/models` ilegible, mensajes de `published.json` malformado, humo de catálogo de solo lectura y `gmod list` con el catálogo raíz ilegible (retro 0.7.1, P2; [spec](tasks/H22.md)) | pendiente |
+
 ## Después
 
 `1.0` se decide al cerrar `0.4`, con al menos un consumidor usando la copia vendorizada. La migración de cada
