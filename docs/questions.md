@@ -714,3 +714,39 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: dejarlo así: nombrar sin borrar es seguro y el mensaje dice qué borrar
 - Answer: ok
 - Answered: 2026-12-20
+
+## Q-80
+- Refs: H21
+- Status: answered
+- Asked: 2026-12-21
+- Question: Retro 0.7.1, P1: ¿añadir a .claude/gw/gw-opt-tokens.md que el encargo a gw-reviewer diga «revisa tú, sin la skill /code-review»?
+- Recommendation: sí
+- Answer: sí
+- Answered: 2026-12-21
+
+## Q-81
+- Refs: H21
+- Status: answered
+- Asked: 2026-12-21
+- Question: Retro 0.7.1, P2: ¿abrir H22, barrido de gmod/manifest.py (publish sale 0 con catalog/models ilegible)?
+- Recommendation: sí
+- Answer: sí
+- Answered: 2026-12-21
+
+## Q-82
+- Refs: H21
+- Status: answered
+- Asked: 2026-12-21
+- Question: Retro 0.7.1, P3: ¿crear .claude/gw/gw-orchestrate-dealer.md: un encargo que cierra una tarea lista docs/roadmap.md y CHANGELOG.md?
+- Recommendation: sí
+- Answer: sí
+- Answered: 2026-12-21
+
+## Q-83
+- Refs: H21
+- Status: answered
+- Asked: 2026-12-21
+- Question: ¿Publicar la 0.7.1 (H21) ahora, antes de H22?
+- Recommendation: publicar ahora; H22 después, en la 0.7.2
+- Answer: sí
+- Answered: 2026-12-21

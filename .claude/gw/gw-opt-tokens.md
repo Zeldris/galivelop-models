@@ -75,3 +75,6 @@ las crea una vez; desde entonces son del proyecto.
 - Revisión de fase 1: se lanza **una vez** por diff, con `gw-reviewer`; `/code-review` no se encadena dentro de otra
   revisión ni se repite sobre el mismo diff (en 0.6.0 corrieron dos con Opus: 559k + 475k de input, ~45 % del gasto de
   subagentes). (gw-opt-tokens 2026-12-20, P1.)
+- El encargo a `gw-reviewer` dice «revisa tú, sin la skill `/code-review`»: la skill abre otro revisor y cada revisión
+  se hace dos veces (678k de entrada de más en H21). El método lo dan `REVIEW.md` y el formato de hallazgos del encargo.
+  (Retro 0.7.1, P1.)
