@@ -129,6 +129,14 @@ Rompe los esquemas (paso a `/1`), así que sube la menor.
 |---|---|---|
 | H22 | Barrido de `gmod/manifest.py`: `publish` con `catalog/models` ilegible, mensajes de `published.json` malformado, humo de catálogo de solo lectura y `gmod list` con el catálogo raíz ilegible (retro 0.7.1, P2; [spec](tasks/H22.md)) | hecho (2026-12-21) |
 
+## `0.12` «Inventario»
+
+Capacidad nueva (contexto «Inventario», D-28): sube la menor.
+
+| Id | Tarea | Estado |
+|---|---|---|
+| H23 | `gmod inventory`: inventario de solo lectura de los almacenes de la máquina (Ollama, instalador, gimg, gvoice), `catalog/stores.json` (`gmod.stores/0`), salida `gmod.inventory/0`, invariante 13; primer consumidor gimg ([spec](tasks/H23.md)) | pendiente |
+
 ## Después
 
 `1.0` se decide al cerrar `0.4`, con al menos un consumidor usando la copia vendorizada. La migración de cada

@@ -59,6 +59,8 @@ Las medidas de rendimiento y calidad vienen de GVE: el atlas no mide, recoge las
 | Recomendación | `Recommendation` | Para una Tarea y una Máquina, la lista ordenada de variantes con veredicto `fits` o `tight`, con el motivo |
 | Catálogo | `Catalog` | Conjunto publicado de modelos, variantes, máquinas y medidas, con versión y manifiesto |
 | Manifiesto | `Manifest` | Lista de archivos del catálogo con su sha256 y la huella global de la versión (D-2) |
+| Almacén | `Store` | Carpeta donde una app guarda modelos (Ollama, gimg, gvoice…), con su forma (`ollama` o `files`) y sus ubicaciones posibles por sistema; se declara en `catalog/stores.json` (D-28) |
+| Inventario | `Inventory` | Lo que hay en los almacenes de esta máquina: variantes encontradas con su estado, desconocidos, repetidos, discos y encaje, leído del disco sin escribir nada (D-28) |
 
 **Notas:**
 - Los nombres de código y los campos de los artefactos están en inglés; los textos visibles se dan en es y en.
@@ -72,13 +74,16 @@ Las medidas de rendimiento y calidad vienen de GVE: el atlas no mide, recoge las
    contra los esquemas `gmod.*`. Los esquemas viven en este repo; `gart` solo da el validador que los carga y el formato
    `KindId` (D-10). Es puro: sin E/S ni red.
 2. **Máquinas:** perfiles de `Machine` y la detección local de `Hardware` (lee `/proc`, `sysfs` u otras fuentes del
-   sistema); la detección es la única parte con E/S de sistema.
+   sistema); con el inventario, es la única parte con E/S de sistema.
 3. **Encaje y recomendación:** `fit` y `recommend`. Funciones puras y deterministas; la estimación de memoria de la
    variante sale de la tabla de reglas del catálogo. La reserva de memoria (sistema, juego, margen) no es de gmod: la pone
    cada consumidor sobre la estimación (D-22).
 4. **Medidas:** recoge informes `gve.*` y los convierte en `Measurement`. GVE es el dueño de la medida; el atlas solo la
    cita y la agrega.
 5. **Publicación:** manifiesto, exportación para consumidores (copia vendorizada), página para el portal y CLI.
+6. **Inventario:** `Store` e `Inventory`. Lee los almacenes de la máquina en **solo lectura** (invariante 13) y cruza
+   lo que encuentra con el catálogo y con `fit`. No descarga, no borra y no tiene interfaz propia: su contrato es
+   `gmod inventory --json` (D-28).
 
 **Mapa con los demás repos:**
 
@@ -109,7 +114,8 @@ que compara la huella del manifiesto, igual que con `gart`. No hay servidor ni d
   - `recommend(task, machine_or_hardware, catalog, *, license_use=None) -> list[Recommendation]`;
   - `detect_hardware() -> Hardware`;
   - `ingest(gve_report) -> list[Measurement]`;
-  - `build_manifest(root, version) -> Manifest` y `check_published(root, version)` (invariante 4, H7).
+  - `build_manifest(root, version) -> Manifest` y `check_published(root, version)` (invariante 4, H7);
+  - `inventory(catalog, *, stores=None, want=(), verify=False, machine=None) -> Inventory` (D-28, H23).
 - **Eventos:** ninguno en la v1 (biblioteca y datos sin estado).
 
 **Artefactos** (esquemas en este repo, validados con `gart`):
@@ -120,6 +126,8 @@ que compara la huella del manifiesto, igual que con `gart`. No hay servidor ni d
 - `gmod.manifest/0` (`catalog/manifest.json`: versión, huella de cada archivo y huella global)
 - `gmod.published/0` (`catalog/published.json`: versión → huella de cada catálogo publicado)
 - `gmod.vendor/0` (`VENDOR.json` de la exportación para consumidores)
+- `gmod.stores/0` (`catalog/stores.json`: los almacenes y sus ubicaciones, D-28)
+- `gmod.inventory/0` (salida de `gmod inventory --json`, D-28)
 
 Todos son provisionales (`/0`) hasta H6; en H6 pasan a `/1`.
 
@@ -149,6 +157,8 @@ Todos son provisionales (`/0`) hasta H6; en H6 pasan a `/1`.
     no valida (`catalog.float`).
 11. Los catálogos es/en de textos tienen las mismas claves y los mismos marcadores.
 12. Sin dependencias fuera de stdlib y sin red en `gmod`; los tests no salen a la red.
+13. El inventario **solo lee**: tras `inventory` los almacenes quedan igual (rutas, bytes y fechas), y su código no
+    escribe, borra ni renombra nada (D-28, H23).
 
 ## 6. Alcance
 
@@ -169,10 +179,13 @@ Todos son provisionales (`/0`) hasta H6; en H6 pasan a `/1`.
   - `python3 scripts/bump_version.py X.Y.Z [--date F]` sube la versión de una vez: `pyproject.toml`, `CHANGELOG.md` (cierra `[Unreleased]`) y el manifiesto del catálogo con su alta en `published.json`
   - `gmod list`
   - `gmod show <id>`
+  - `gmod inventory [--want <variant> ...] [--machine <id>] [--store <id>=<dir> ...] [--verify] [--json]` (D-28)
   - el catálogo por defecto es el `catalog/` del árbol de fuentes (con su `pyproject.toml` al lado) y, si no, `./catalog`; `--catalog <dir>` manda sobre los dos
 
 **Fuera:**
-- descargar modelos: lo sigue haciendo cada consumidor, y el atlas solo da el origen y las huellas;
+- descargar y borrar modelos: lo sigue haciendo cada consumidor, y el atlas solo da el origen, las huellas y el
+  inventario de lo que hay (D-28);
+- una interfaz de escritorio (AppImage, deb, exe): quien la haga lee `gmod inventory --json` (D-28);
 - medir: lo hace GVE;
 - ejecutar modelos;
 - ajustes de ejecución, reservas de memoria y asignación de modelos por rol: son de cada consumidor (D-11, D-20, D-22);
@@ -236,3 +249,8 @@ Resueltas en F-1 (`docs/questions.md`, rondas 1 a 3) e integradas en el texto de
 - **D-25 (Q-25):** el tag de Ollama es solo un origen (con su digest); la cuantización real se apunta en la variante.
 - **D-26 (Q-59 a Q-63):** una sola versión, la del paquete; manifiesto `gmod.manifest/0` con sha256 por archivo y huella global; invariante 4 con `catalog/published.json`; exportación `python3 -m gmod.export` con `VENDOR.json` (`gmod.vendor/0`); sin `gmod.catalog/0`.
 - **D-27 (persona, 2026-12-08):** flujo de ramas: rama de trabajo → PR → rama de versión → PR → `main`. Cada tarea va en su rama y entra por PR en la rama de la versión; la versión entra en `main` por PR, tras las tres fases.
+- **D-28 (Q-84 a Q-98, 2026-12-21):** inventario de solo lectura de los modelos de la máquina (`gmod inventory`, H23),
+  contexto «Inventario» e invariante 13. Los almacenes se declaran en `catalog/stores.json` (`gmod.stores/0`) y
+  `--store` manda; los archivos se reconocen por nombre y bytes (sha256 con `--verify`) y en Ollama por el digest;
+  `--want` recibe ids de variante y lo que falta da salida 1; repetidos, discos y encaje en la salida
+  `gmod.inventory/0`. Sin interfaz de escritorio en gmod: se ofrece el JSON a galivelop-ade (A-g7qp4r).

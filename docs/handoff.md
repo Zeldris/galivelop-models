@@ -9,9 +9,9 @@
 | Campo | Valor |
 |---|---|
 | **Rama** | `claude/h23-inventory` |
-| **Fase / tarea** | H23 `gmod inventory`: diseño con la persona (grilling); ronda 1 (Q-84 a Q-90) respondida con las recomendaciones; ronda 2 (Q-91 a Q-98) respondida con las recomendaciones; falta que la persona confirme el resumen del diseño para escribir docs/tasks/H23.md, el DDD y el roadmap. Aviso A-g7qp4r a ADE: gmod sin interfaz propia. 0.7.2 publicada (PR #26, `v0.7.2`) |
+| **Fase / tarea** | H23 `gmod inventory`: diseño cerrado (Q-84 a Q-98, D-28), spec en `docs/tasks/H23.md`, roadmap `0.12`; sin código. 0.7.2 publicada (PR #26, `v0.7.2`) |
 | **Último punto estable** | `main` en `db6afc4` (PR #26) |
-| **Siguiente paso** | `gmod inventory` (propuesta aceptada, sin especificar: `docs/records/pending.md`), con gimg como primer consumidor: especificarlo y darlo de alta en el roadmap. Peticiones de adopción enviadas el 2026-12-21 (P-d4wrx4, P-x4ncn6, P-m890s2, P-ev859c, P-6vq9c6, P-xkyb5b); H6 bloqueado por Zeldris/galivelop-evaluator#17 |
+| **Siguiente paso** | H23, paso 1 de la spec: `gmod.stores/0`, `catalog/stores.json`, validación, manifiesto y `catalog/README.md`, repartido a un `gw-worker` (`gw-orchestrate-dealer`). Peticiones de adopción abiertas (P-d4wrx4, P-x4ncn6, P-m890s2, P-ev859c, P-6vq9c6, P-xkyb5b); H6 bloqueado por Zeldris/galivelop-evaluator#17 |
 | **Check** | `python3 .claude/gw/scripts/md-links.py`, `python3 .claude/gw/scripts/agent-map.py`, `python3 .claude/gw/scripts/ci-local.py --validate`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 -m unittest discover -s tests -t .`: verde (350 tests) |
 | **Presupuesto de compactaciones** | 1 (diseño de H23) |
 
