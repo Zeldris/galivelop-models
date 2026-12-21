@@ -6,6 +6,16 @@ new entries are written in English.
 
 ## [Unreleased]
 
+### Added
+
+- `gmod/schemas/gmod.detect.0.json`: the schema of the `gmod detect --json` output, which is unchanged and keeps `"schema": "gmod.machine/0"` (H20).
+
+### Fixed
+
+- `gmod --json`: usage errors are a problem list on stdout (`cli.usage_error`, `cli.missing_command`, `cli.manifest.publish_check`) with exit code 2, no longer text on stderr (H20).
+- `gmod`: an unsupported `--lang` is reported in the language of the environment (H20).
+- `gmod`: a catalog or `page` destination that cannot be read is reported (`cli.catalog_unreadable`, `cli.dest_unreadable`) instead of a traceback (H20).
+
 ## [0.6.0] - 2026-12-21
 
 First release since 0.5.0; it sweeps `scripts/bump_version.py` (H17), `gmod export` and the manifest checks (H18, H19).

@@ -2,7 +2,7 @@
 
 Texts come from `gmod.i18n`; `--json` writes codes and parameters only, never translated texts. Exit codes: 0 fine,
 1 a negative result or a problem (does not fit, unknown id, stale manifest, invalid catalog), 2 incorrect usage
-(argparse, unknown task or license use). Docs: docs/tasks/H8.md.
+(argparse, unknown task or license use); with `--json`, usage errors are a problem list too. Docs: docs/tasks/H8.md.
 """
 from __future__ import annotations
 
@@ -20,7 +20,7 @@ from gmod import page as page_mod
 from gmod.catalog import Catalog, CatalogError, Problem, load_catalog, validate_catalog
 from gmod.fit import fit_runtimes
 from gmod.hardware import detect_hardware
-from gmod.i18n import available, default_lang, normalise, t
+from gmod.i18n import FALLBACK, available, default_lang, normalise, t
 from gmod.manifest import check_published, publish_version, write_manifest
 from gmod.recommend import TASKS, recommend
 
@@ -40,7 +40,13 @@ LIST_KINDS = ("models", "machines", "licenses")
 
 
 class _Usage(Exception):
-    """argparse found incorrect usage; the message is argparse's own."""
+    """Incorrect usage: the message for the text output and the code and params for `--json` (by default,
+    `cli.usage_error` with argparse's own message as `error`)."""
+
+    def __init__(self, message: str, code: str = "cli.usage_error", params: Optional[dict] = None):
+        super().__init__(message)
+        self.code = code
+        self.params = {"error": message} if params is None else params
 
 
 class _Parser(argparse.ArgumentParser):
@@ -173,12 +179,30 @@ def _pre_lang(argv: list[str]) -> str:
     return normalise(value) if value else default_lang()
 
 
+def _wants_json(argv: list[str]) -> bool:
+    """Whether `argv` asks for `--json` (or an abbreviation argparse accepts), read without parsing: a usage error
+    leaves no parsed arguments."""
+    options = argv[:argv.index("--")] if "--" in argv else argv
+    return any(a.startswith("--j") and "--json".startswith(a.split("=", 1)[0]) for a in options)
+
+
+def _usage_failure(exc: _Usage, lang: str, as_json: bool) -> int:
+    if as_json:
+        print(_dump([_problem_dict(Problem("", "", exc.code, exc.params))]))
+    else:
+        print(t("cli.usage_error", lang, error=str(exc)), file=sys.stderr)
+    return 2
+
+
 def _load(out: _Out, root: Path) -> Optional[Catalog]:
     if not root.is_dir():
         out.fail("cli.no_catalog", path=str(root))
         return None
     try:
         return load_catalog(root)
+    except OSError as exc:
+        out.fail("cli.catalog_unreadable", path=str(root), reason=str(exc))
+        return None
     except CatalogError as exc:
         out.problems(exc.problems)
         if not out.json:
@@ -303,7 +327,7 @@ def _version(out: _Out, root: Path) -> Optional[str]:
 
 def _cmd_manifest(out: _Out, args, root: Path) -> int:
     if args.publish and args.check:
-        raise _Usage(out.t("cli.manifest.publish_check"))
+        raise _Usage(out.t("cli.manifest.publish_check"), "cli.manifest.publish_check", {})
     if not root.is_dir():
         out.fail("cli.no_catalog", path=str(root))
         return 1
@@ -318,7 +342,11 @@ def _cmd_manifest(out: _Out, args, root: Path) -> int:
             return 1
     if not args.check:
         written = write_manifest(root, version)
-    problems = check_published(root, version)
+    try:
+        problems = check_published(root, version)
+    except OSError as exc:
+        out.fail("cli.catalog_unreadable", path=str(root), reason=str(exc))
+        return 1
     if problems:
         out.problems(problems)
         return 1
@@ -402,15 +430,24 @@ def _cmd_page(out: _Out, args, root: Path) -> int:
     version = _version(out, root)
     if version is None:
         return 1
-    problems = validate_catalog(root) + check_published(root, version)
+    try:
+        problems = validate_catalog(root) + check_published(root, version)
+        manifest_doc = None if problems else json.loads((root / "manifest.json").read_text(encoding="utf-8"))
+    except OSError as exc:
+        out.fail("cli.catalog_unreadable", path=str(root), reason=str(exc))
+        return 1
     if problems:
         out.problems(problems)
         return 1
     dest = Path(args.dest)
-    if dest.is_symlink() or (dest.exists() and (not dest.is_dir() or any(dest.iterdir()))):
+    try:
+        taken = dest.is_symlink() or (dest.exists() and (not dest.is_dir() or any(dest.iterdir())))
+    except OSError as exc:
+        out.fail("cli.dest_unreadable", dest=str(dest), reason=str(exc))
+        return 1
+    if taken:
         out.fail("cli.dest_not_empty", dest=str(dest))
         return 2
-    manifest_doc = json.loads((root / "manifest.json").read_text(encoding="utf-8"))
     try:
         page_mod.write_page(dest, page_mod.build_page(load_catalog(root), manifest_doc))
     except OSError as exc:
@@ -442,15 +479,20 @@ def main(argv: list[str] | None = None) -> int:
     try:
         args = parser.parse_args(args_in)
         if args.command is None:
-            raise _Usage(t("cli.missing_command", lang))
+            raise _Usage(t("cli.missing_command", lang), "cli.missing_command", {})
     except _Usage as exc:
-        print(t("cli.usage_error", lang, error=str(exc)), file=sys.stderr)
-        return 2
+        as_json = _wants_json(args_in)
+        if as_json:  # argparse quotes the translated `<command>` metavar: take the message of the fallback parser
+            try:
+                _parser(FALLBACK).parse_args(args_in)
+            except _Usage as fallback:
+                exc = fallback
+        return _usage_failure(exc, lang, as_json)
     except SystemExit as exc:  # --help
         return exc.code if isinstance(exc.code, int) else 0
     given = getattr(args, "lang", None)
     if given is not None and given.strip().lower() not in available():
-        message = t("cli.unknown_lang", lang).format(lang=given, available=", ".join(sorted(available())))
+        message = t("cli.unknown_lang", default_lang()).format(lang=given, available=", ".join(sorted(available())))
         if getattr(args, "json", False):
             print(_dump([_problem_dict(Problem("", "", "cli.unknown_lang",
                                                {"lang": given, "available": sorted(available())}))]))
@@ -463,8 +505,7 @@ def main(argv: list[str] | None = None) -> int:
     try:
         return COMMANDS[args.command](out, args, root)
     except _Usage as exc:
-        print(t("cli.usage_error", lang, error=str(exc)), file=sys.stderr)
-        return 2
+        return _usage_failure(exc, lang, out.json)
 
 
 if __name__ == "__main__":

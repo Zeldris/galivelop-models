@@ -113,7 +113,7 @@ Rompe los esquemas (paso a `/1`), así que sube la menor.
 
 | Id | Tarea | Estado |
 |---|---|---|
-| H20 | Barrido de `gmod/cli.py`: errores de argparse con `--json`, idioma de `cli.unknown_lang`, `detect --json` contra su esquema, `OSError` en `_cmd_page` (retro de la publicación de 0.6.0, P2; [spec](tasks/H20.md)) | pendiente |
+| H20 | Barrido de `gmod/cli.py`: errores de argparse con `--json`, idioma de `cli.unknown_lang`, `detect --json` contra su esquema, `OSError` en `_cmd_page` (retro de la publicación de 0.6.0, P2; [spec](tasks/H20.md)) | hecho (2026-12-21) |
 
 ## Después
 

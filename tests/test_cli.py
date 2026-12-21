@@ -12,8 +12,8 @@ from unittest import mock
 
 import gmod
 from gmod import fit_runtimes
-from gart.schema import validate
-from gmod.catalog import load_schema
+from gart.schema import check_schema, validate
+from gmod.catalog import SCHEMAS_DIR, load_schema
 from gmod.cli import default_catalog, main
 from gmod.hardware import Cpu, Gpu, Hardware
 from tests.test_fit import gpu, machine, rule, rules_doc, variant
@@ -84,20 +84,28 @@ class DetectTest(unittest.TestCase):
         self.assertEqual(es, en)
         self.assertEqual(json.loads(es[1]), {"schema": "gmod.machine/0", **HW.to_dict()})
 
-    def test_json_validates_against_the_machine_schema(self):
-        # H13: a detected machine has no kind, id, name, provenance or notes; the schema is the catalog one with only
-        # the hardware fields required and `schema` in place of `kind`.
-        schema = load_schema("gmod.machine/0")
-        hardware = [k for k in schema["required"] if k not in ("kind", "id", "name", "provenance", "notes")]
-        schema["properties"] = {**{k: v for k, v in schema["properties"].items() if k in hardware},
-                                "schema": {"const": "gmod.machine/0"}}
-        schema["required"] = ["schema", *hardware]
-        self.assertEqual(sorted(hardware), ["computeApis", "cpu", "gpus", "os", "ramMiB"])
+    def test_json_validates_against_the_detect_schema(self):
+        # H20: the output has its own schema file; it is read as shipped, not rewritten in memory
+        schema = json.loads((SCHEMAS_DIR / "gmod.detect.0.json").read_text(encoding="utf-8"))
+        check_schema(schema)
         for hw in (HW, Hardware(cpu=None, ram_mib=None, gpus=(), compute_apis=(), os=None)):
             with mock.patch("gmod.cli.detect_hardware", return_value=hw):
                 doc = json.loads(run("detect", "--json")[1])
             self.assertEqual(validate(doc, schema), [], doc)
-        self.assertNotEqual(validate({**doc, "ramMiB": 1.5}, schema), [])
+        self.assertEqual([(e.path, e.code) for e in validate({**doc, "ramMiB": 1.5}, schema)], [("/ramMiB", "type")])
+        self.assertEqual([(e.code, e.params) for e in validate({**doc, "kind": "x"}, schema)],
+                         [("additionalProperties", {"name": "kind"})])
+
+    def test_detect_schema_shares_its_definitions_with_the_machine_schema(self):
+        schema = json.loads((SCHEMAS_DIR / "gmod.detect.0.json").read_text(encoding="utf-8"))
+        machine = load_schema("gmod.machine/0")
+        hardware = ["computeApis", "cpu", "gpus", "os", "ramMiB"]
+        self.assertEqual(sorted(schema["required"]), sorted([*hardware, "schema"]))
+        self.assertEqual(sorted(schema["properties"]), sorted([*hardware, "schema"]))
+        self.assertEqual(schema["properties"]["schema"], {"const": "gmod.machine/0"})
+        self.assertIs(schema["additionalProperties"], False)
+        for name in hardware:
+            self.assertEqual(schema["properties"][name], machine["properties"][name], name)
 
 
 class FitTest(unittest.TestCase):
@@ -642,6 +650,93 @@ class H11ReviewFixesTest(TempRepo):
         return page_mod.build_page(load_catalog(self.catalog), manifest)
 
 
+class H20UsageJsonTest(unittest.TestCase):
+    def assert_usage(self, argv, code, **params):
+        status, out, err = run(*argv)
+        self.assertEqual((status, err), (2, ""), argv)
+        self.assertEqual(json.loads(out), [{"file": "", "pointer": "", "code": code, "params": params}], argv)
+
+    def assert_argparse(self, argv, fragment):
+        status, out, err = run(*argv)
+        self.assertEqual((status, err), (2, ""), argv)
+        [problem] = json.loads(out)
+        self.assertEqual((problem["file"], problem["pointer"], problem["code"]), ("", "", "cli.usage_error"), argv)
+        self.assertEqual(list(problem["params"]), ["error"], argv)
+        self.assertIn(fragment, problem["params"]["error"], argv)
+
+    def test_argparse_errors_are_json(self):
+        self.assert_argparse(["--json", "bogus"], "bogus")
+        self.assert_argparse(["bogus", "--json"], "bogus")
+        self.assert_argparse(["--json", "fit"], "variant")
+        self.assert_argparse(["fit", "--json"], "variant")
+        self.assert_argparse(["list", "planets", "--json"], "planets")
+        self.assert_argparse(["list", "--nope", "--json"], "--nope")
+        self.assert_argparse(["list", "--json", "--catalog"], "--catalog")
+        self.assert_argparse(["--json", "--lang"], "--lang")
+        self.assert_argparse(["--js", "bogus"], "bogus")
+        self.assert_argparse(["--json=1", "list"], "--json")
+        self.assert_argparse(["--lang", "es", "--json", "bogus"], "bogus")
+        self.assertEqual(run("--json", "--lang", "es", "bogus"), run("--json", "--lang", "en", "bogus"))
+
+    def test_our_usage_errors_have_their_own_codes(self):
+        self.assert_usage(["--json"], "cli.missing_command")
+        self.assert_usage(["manifest", "--publish", "--check", "--json", "--lang", "es"], "cli.manifest.publish_check")
+
+    def test_without_json_stays_text(self):
+        for argv in (["bogus"], ["list", "--", "--json"]):
+            status, out, err = run("--lang", "en", *argv)
+            self.assertEqual((status, out), (2, ""), argv)
+            self.assertTrue(err.startswith("Incorrect usage: "), err)
+
+
+class H20UnknownLangTest(unittest.TestCase):
+    def test_answers_in_the_default_language(self):
+        with mock.patch.dict("os.environ", {"LANG": "es_ES.UTF-8"}, clear=True):
+            self.assertEqual(run("--lang", "fr", "list"), (2, "", "Idioma no admitido: fr (disponibles: en, es).\n"))
+            code, out, err = run("--lang", "fr", "list", "--json")
+        self.assertEqual((code, err), (2, ""))
+        self.assertEqual([(p["code"], p["params"]) for p in json.loads(out)],
+                         [("cli.unknown_lang", {"lang": "fr", "available": ["en", "es"]})])
+
+
+class H20UnreadableTest(TempRepo):
+    def assert_unreadable(self, argv, target, code, params):
+        with mock.patch(target, side_effect=OSError("denied")):
+            status, out, err = run(*argv, "--json")
+            self.assertEqual((status, err), (1, ""), target)
+            self.assertEqual(json.loads(out), [{"file": "", "pointer": "", "code": code, "params": params}], target)
+            for lang, text in (("es", "No se pudo leer el catálogo de "), ("en", "Could not read the catalog at ")):
+                status, out, err = run(*argv, "--lang", lang)
+                self.assertEqual((status, out), (1, ""), target)
+                self.assertEqual(err, f"{text}{params['path']}: denied.\n")
+
+    def test_page_and_the_other_catalog_reads(self):
+        dest, cat = str(self.repo.parent / "p"), ["--catalog", str(self.catalog)]
+        params = {"path": str(self.catalog), "reason": "denied"}
+        for argv, target in ((["page", dest], "gmod.cli.validate_catalog"), (["page", dest], "gmod.cli.check_published"),
+                             (["list"], "gmod.cli.load_catalog"), (["manifest", "--check"], "gmod.cli.check_published")):
+            self.assert_unreadable([*argv, *cat], target, "cli.catalog_unreadable", params)
+        self.assertFalse(Path(dest).exists())
+
+    def test_page_unreadable_destination(self):
+        dest = self.repo.parent / "locked"
+        dest.mkdir()
+        real = Path.iterdir
+
+        def iterdir(path):
+            if path == dest:
+                raise OSError("denied")
+            return real(path)
+        argv = ["page", str(dest), "--catalog", str(self.catalog)]
+        with mock.patch.object(Path, "iterdir", iterdir):
+            status, out, err = run(*argv, "--json")
+            self.assertEqual((status, err), (1, ""))
+            self.assertEqual(json.loads(out), [{"file": "", "pointer": "", "code": "cli.dest_unreadable",
+                                                "params": {"dest": str(dest), "reason": "denied"}}])
+            self.assertEqual(run(*argv, "--lang", "es"), (1, "", f"No se pudo leer el destino {dest}: denied.\n"))
+            self.assertEqual(run(*argv, "--lang", "en"), (1, "", f"Could not read the destination {dest}: denied.\n"))
+
+
 class UsageTest(unittest.TestCase):
     def test_no_command_and_bad_options_exit_2_with_our_text(self):
         self.assertEqual(run("--lang", "es"), (2, "", "Uso incorrecto: falta la orden\n"))
@@ -652,7 +747,8 @@ class UsageTest(unittest.TestCase):
         code, _, err = run("fit", "--lang", "es")
         self.assertEqual(code, 2)
         self.assertTrue(err.startswith("Uso incorrecto: "), err)
-        code, _, err = run("--lang", "fr", "list")
+        with mock.patch.dict("os.environ", {"GALIVELOP_LANG": "en"}, clear=True):
+            code, _, err = run("--lang", "fr", "list")
         self.assertEqual(code, 2)
         self.assertEqual(err, "Unsupported language: fr (available: en, es).\n")
         self.assertNotIn("invalid choice", err)
