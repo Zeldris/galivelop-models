@@ -114,3 +114,6 @@ creada.
 ## Reglas del proyecto
 
 <!-- Las rellena el proyecto: lo que nunca se publica, reglas del dominio, accesibilidad, rendimiento, seguridad. -->
+
+- Un cambio en `gmod/` o `scripts/` que la persona usuaria nota trae su línea en `[Unreleased]` de `CHANGELOG.md`, en
+  inglés y en el mismo PR. (criterio)

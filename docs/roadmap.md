@@ -109,6 +109,12 @@ Rompe los esquemas (paso a `/1`), así que sube la menor.
 |---|---|---|
 | H19 | Barrido de `gmod/export.py`: aviso ante `KeyboardInterrupt` en `_undo`, enlace roto como destino, `rmtree` con `onexc`, `shown` en `export.cleanup_failed`, motivo de `_write_copy` con código (retro de 0.6.0, P1; [spec](tasks/H19.md)) | hecho |
 
+## `0.9`
+
+| Id | Tarea | Estado |
+|---|---|---|
+| H20 | Barrido de `gmod/cli.py`: errores de argparse con `--json`, idioma de `cli.unknown_lang`, `detect --json` contra su esquema, `OSError` en `_cmd_page` (retro de la publicación de 0.6.0, P2; [spec](tasks/H20.md)) | pendiente |
+
 ## Después
 
 `1.0` se decide al cerrar `0.4`, con al menos un consumidor usando la copia vendorizada. La migración de cada
