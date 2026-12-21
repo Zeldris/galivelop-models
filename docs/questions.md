@@ -753,49 +753,119 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-84
 - Refs: H23
-- Status: open
+- Status: answered
 - Asked: 2026-12-21
 - Question: ¿gmod da solo biblioteca, CLI (gmod inventory) y esquema, y la interfaz de escritorio (AppImage/deb/exe) se saca de gmod y se ofrece a galivelop-ade, que ya propone un gmod picker (A-9knfb0)?
 - Recommendation: Sí: gmod da biblioteca, CLI y esquema; la pantalla de escritorio (AppImage/deb/exe) sale de gmod y se ofrece a galivelop-ade en el hilo A-9knfb0
+- Answer: ok
+- Answered: 2026-12-21
 
 ## Q-85
 - Refs: H23
-- Status: open
+- Status: answered
 - Asked: 2026-12-21
 - Question: ¿El inventario es un contexto acotado nuevo del DDD («Inventario»): lee el disco en solo lectura, sin red, nunca escribe ni borra, con una invariante nueva y su test?
 - Recommendation: Sí: contexto «Inventario» en el DDD, con invariante nueva y su test: solo lee el disco, sin red, nunca escribe ni borra
+- Answer: ok
+- Answered: 2026-12-21
 
 ## Q-86
 - Refs: H23
-- Status: open
+- Status: answered
 - Asked: 2026-12-21
 - Question: ¿Cómo se reconoce un archivo del disco como variante del catálogo? a) sha256 siempre (exacto; varios minutos en la Deck con decenas de GB); b) nombre y bytes (rápido, puede confundir); c) nombre y bytes por defecto y --verify con sha256; en Ollama, siempre el digest del manifiesto (exacto y sin coste)
 - Recommendation: c: nombre y bytes por defecto; --verify calcula sha256; en Ollama, el digest del manifiesto
+- Answer: c
+- Answered: 2026-12-21
 
 ## Q-87
 - Refs: H23
-- Status: open
+- Status: answered
 - Asked: 2026-12-21
 - Question: ¿Cómo se responde «qué falta por repo», si las asignaciones por rol son de cada consumidor (D-20)? a) el llamante pasa los ids que quiere (--want / required=) y gmod dice cuáles faltan; b) gmod solo lista lo presente y cada app resta; c) gmod lee un archivo de necesidades de cada repo
 - Recommendation: a: el llamante pasa los ids de variante que quiere (--want / required=) y gmod dice cuáles faltan; las asignaciones por rol siguen en cada repo (D-20)
+- Answer: a
+- Answered: 2026-12-21
 
 ## Q-88
 - Refs: H23
-- Status: open
+- Status: answered
 - Asked: 2026-12-21
 - Question: ¿Por cada variante encontrada, el inventario da ubicaciones, bytes, repetidos (la misma variante en dos o más sitios) y el veredicto de fit con el hardware detectado; además, el espacio libre de cada disco y los archivos que no casan con el catálogo, como desconocidos con ruta y bytes?
 - Recommendation: Sí todo: ubicaciones, bytes, repetidos, veredicto de fit con el hardware detectado, espacio libre por disco y archivos desconocidos con ruta y bytes
+- Answer: ok
+- Answered: 2026-12-21
 
 ## Q-89
 - Refs: H23
-- Status: open
+- Status: answered
 - Asked: 2026-12-21
 - Question: ¿Va como H23 en una sección 0.12 «Inventario» del roadmap (capacidad nueva: sube la menor), con spec docs/tasks/H23.md, esquema gmod.inventory/0 y gmod inventory [--json]?
 - Recommendation: Sí: H23 en la sección 0.12 «Inventario», spec docs/tasks/H23.md, esquema gmod.inventory/0 y gmod inventory [--json]
+- Answer: ok
+- Answered: 2026-12-21
 
 ## Q-90
 - Refs: H23
-- Status: open
+- Status: answered
 - Asked: 2026-12-21
 - Question: ¿De dónde saca gmod las carpetas donde mirar? a) ubicaciones conocidas por app (Ollama: $OLLAMA_MODELS o ~/.ollama/models; gimg: $GIMG_MODELS_HOME, $XDG_DATA_HOME/gvig/models o ~/.local/share/gvig/models; gvoice: $GVOICE_MODELS_HOME o ~/.local/share/galivelop-voice/models); b) solo las que pasa el llamante (--store <app>=<dir>); c) las dos: tabla de ubicaciones como dato del catálogo y --store, que manda
 - Recommendation: c: tabla de ubicaciones conocidas como dato (catalog/stores.json, con sus variables de entorno) y --store <app>=<dir> que manda sobre ella
+- Answer: c
+- Answered: 2026-12-21
+
+## Q-91
+- Refs: H23
+- Status: open
+- Asked: 2026-12-21
+- Question: ¿Estados por variante: complete; partial (nombra los archivos que faltan); bad_size; con --verify, bad_sha256. En Ollama: complete si el manifiesto del tag existe, su digest coincide con el del catálogo y están todas sus capas; other_digest si el tag apunta a otro manifiesto; partial si faltan capas?
+- Recommendation: Sí
+
+## Q-92
+- Refs: H23
+- Status: open
+- Asked: 2026-12-21
+- Question: ¿Repetido es el mismo archivo (nombre y bytes; sha256 con --verify) en dos o más sitios, con los bytes recuperables (las copias de más)? Un archivo que comparten dos variantes del mismo almacén (el Qwen3-4B de texto de flux2-klein y z-image en gimg) no es repetido, ni las capas que Ollama ya comparte entre tags
+- Recommendation: Sí
+
+## Q-93
+- Refs: H23
+- Status: open
+- Asked: 2026-12-21
+- Question: ¿fit usa el hardware detectado y --machine <id> como fit y recommend, y se calcula para las variantes encontradas (completas o no) y para las de --want que faltan (si vale la pena bajarlas)?
+- Recommendation: Sí
+
+## Q-94
+- Refs: H23
+- Status: open
+- Asked: 2026-12-21
+- Question: ¿Códigos de salida: 0 sin problemas (o sin --want); 1 si una variante de --want falta o no está complete; 2 errores de uso o de catálogo?
+- Recommendation: Sí
+
+## Q-95
+- Refs: H23
+- Status: open
+- Asked: 2026-12-21
+- Question: ¿Recorrido: subcarpetas sin seguir enlaces; desconocido es todo archivo de un almacén de archivos que no casa con el catálogo (también descargas a medias); en Ollama, los tags fuera del catálogo con la suma de sus capas y los blobs que ningún manifiesto cita?
+- Recommendation: Sí
+
+## Q-96
+- Refs: H23
+- Status: open
+- Asked: 2026-12-21
+- Question: ¿Almacenes iniciales: ollama ($OLLAMA_MODELS o ~/.ollama/models; gvc usa este), tarkor-ollama (el del instalador: $TARKOR_DATOS, ~/.local/share/tarkor/ia/modelos, en Windows %LOCALAPPDATA%\Tarkor\ia\modelos), gimg ($GVIG_MODELS_HOME, <data>/models con la carpeta gimg y la futura gvig, que gimg está renombrando) y gvoice ($GVOICE_MODELS_HOME o ~/.local/share/galivelop-voice/models); en Windows, gimg y gvoice bajo %USERPROFILE%\.local\share como hace grun?
+- Recommendation: Sí, y cada petición de adopción pide al repo que confirme su entrada
+
+## Q-97
+- Refs: H23
+- Status: open
+- Asked: 2026-12-21
+- Question: ¿catalog/stores.json es un artefacto gmod.stores/0 validado, en el manifiesto y en la exportación; cada almacén con id, layout (ollama o files) y una lista de candidatos por SO con variables de entorno, y se miran todos los candidatos que existan (sin contar dos veces la misma carpeta real) para encontrar también copias en una ubicación vieja?
+- Recommendation: Sí: se miran todos los candidatos que existan
+
+## Q-98
+- Refs: H23
+- Status: open
+- Asked: 2026-12-21
+- Question: ¿--want acepta solo ids de variante (no de modelo), y un id que no está en el catálogo es error de uso (salida 2)?
+- Recommendation: Sí: solo ids de variante; uno desconocido es error de uso (2)
