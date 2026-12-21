@@ -9,7 +9,7 @@
 | Campo | Valor |
 |---|---|
 | **Rama** | `claude/release-v0.7.1` |
-| **Fase / tarea** | 0.7.0 (H20) publicada: PR #24, etiqueta `v0.7.0`, 2026-12-21; H21 hecha en la rama, sin revisar |
+| **Fase / tarea** | 0.7.0 (H20) publicada: PR #24, etiqueta `v0.7.0`, 2026-12-21; H21 hecha en la rama, revisada (fase 1); retro 0.7.1 sin decidir |
 | **Último punto estable** | `main` en `c017ab1` (PR #24) |
 | **Siguiente paso** | La persona decide la retro 0.7.1 (`docs/records/retro-2026-12-21-v0.7.1-h21.md`) y si se publica la 0.7.1; después, versión, `reviewed.sh` y PR a `main`; H6 bloqueado por Zeldris/galivelop-evaluator#17 (abierto el 2026-12-21) |
 | **Check** | `python3 .claude/gw/scripts/md-links.py`, `python3 .claude/gw/scripts/agent-map.py`, `python3 .claude/gw/scripts/ci-local.py --validate`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 -m unittest discover -s tests -t .`: verde (344 tests) |
