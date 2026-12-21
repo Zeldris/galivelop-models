@@ -1,5 +1,5 @@
-"""H23 steps 2 and 3: `inventory` over `files` and `ollama` stores (criteria 2, library side, 3 and 4).
-Every tree is a temporary one."""
+"""H23 steps 2 to 4: `inventory` over `files` and `ollama` stores (criteria 2, library side, and 3 to 6).
+Every tree is a temporary one, and the hardware is always given."""
 import builtins
 import hashlib
 import json
@@ -12,12 +12,17 @@ from unittest import mock
 
 import gmod
 from gmod.catalog import Catalog, load_catalog
+from gmod.hardware import Gpu, Hardware
 from gmod.inventory import Location
 
 ROOT = Path(__file__).resolve().parent.parent
 DIFFUSION = b"diffusion-weights"
 TEXT = b"shared-text-encoder"
 VAE = b"vae"
+RULES = {"rules": [{"runtime": "r", "formats": ["gguf"], "quantizations": ["q"], "computeApis": ["cpu"],
+                    "weightsFactorPermille": 1000, "overheadMiB": 100, "marginMiB": 10}]}
+MACHINE = {"ramMiB": 1000, "gpus": [], "computeApis": ["cpu"]}
+FITTABLE = {"bytes": 1, "format": "gguf", "quantization": "q", "runtimes": [{"id": "r"}]}
 
 
 def _file(name, data, role="model"):
@@ -28,13 +33,13 @@ def _catalog(candidates=({"os": ["linux"], "env": "MODELS"},), layout="files"):
     image = [_file("flux.gguf", DIFFUSION), _file("qwen.gguf", TEXT), _file("ae.safetensors", VAE)]
     other = [_file("z.gguf", b"z-image"), _file("qwen.gguf", TEXT)]
     models = (
-        {"id": "flux", "variants": [{"id": "flux:gguf-q8_0", "files": image}]},
-        {"id": "olm", "variants": [{"id": "olm:gguf-q4_0", "files": []}]},
-        {"id": "z", "variants": [{"id": "z:gguf-q6_k", "files": other}]},
+        {"id": "flux", "variants": [{"id": "flux:gguf-q8_0", "files": image, **FITTABLE}]},
+        {"id": "olm", "variants": [{"id": "olm:gguf-q4_0", "files": [], **FITTABLE}]},
+        {"id": "z", "variants": [{"id": "z:gguf-q6_k", "files": other, **FITTABLE}]},
     )
     stores = ({"id": "app", "layout": layout, "candidates": list(candidates)},
               {"id": "second", "layout": "files", "candidates": [{"os": ["linux"], "env": "SECOND"}]})
-    return Catalog(models, {}, {}, {}, stores)
+    return Catalog(models, {}, {"small": MACHINE}, RULES, stores)
 
 
 class Tree(unittest.TestCase):
@@ -44,6 +49,12 @@ class Tree(unittest.TestCase):
         self.tmp = Path(os.path.realpath(tmp.name))
         self.home = self.tmp / "home"
         self.home.mkdir()
+        patch = mock.patch.dict(gmod.inventory.__globals__, {"detect_hardware": self.fail_detect})
+        patch.start()
+        self.addCleanup(patch.stop)
+
+    def fail_detect(self):
+        self.fail("the test reads the real hardware")
 
     def write(self, rel, data):
         path = self.tmp / rel
@@ -60,6 +71,7 @@ class Tree(unittest.TestCase):
     def run_inventory(self, catalog=None, environ=None, **kw):
         environ = {"MODELS": str(self.tmp / "store")} if environ is None else environ
         kw.setdefault("system", "linux")
+        kw.setdefault("machine", MACHINE)
         return gmod.inventory(catalog or _catalog(), environ=environ, home=self.home, **kw)
 
     def locations(self, result, variant="flux:gguf-q8_0"):
@@ -227,10 +239,10 @@ SIZE = len(CONFIG + WEIGHTS + PARAMS)
 
 def _ollama_catalog(*variants):
     """(id, name, tag, manifest bytes) per variant; one model each."""
-    models = tuple({"id": i, "variants": [{"id": i, "files": [], "source": {
+    models = tuple({"id": i, "variants": [{"id": i, "files": [], **FITTABLE, "source": {
         "type": "ollama", "name": name, "tag": tag, "digest": _digest(manifest)}}]}
                    for i, name, tag, manifest in variants)
-    return Catalog(models, {}, {}, {}, ({"id": "ol", "layout": "ollama",
+    return Catalog(models, {}, {}, RULES, ({"id": "ol", "layout": "ollama",
                                          "candidates": [{"os": ["linux"], "env": "MODELS"}]},))
 
 
@@ -314,7 +326,8 @@ class OllamaTest(Tree):
 
     def test_missing_folders(self):
         (self.tmp / "store").mkdir()
-        self.assertEqual(self.run_ollama().to_dict(), {"variants": [], "unknown": [], "problems": []})
+        empty = self.run_ollama().to_dict()
+        self.assertEqual([empty[k] for k in ("variants", "unknown", "problems", "duplicates")], [[], [], [], []])
         self.manifest()
         result = self.run_ollama()
         self.assertEqual((self.only(result).state, self.only(result).bytes), ("partial", 0))
@@ -418,6 +431,187 @@ class OllamaTest(Tree):
         self.blobs(store="other")
         other = str(self.tmp / "other")
         self.assertEqual(self.only(self.run_ollama(stores={"ol": other})).path, other)
+
+def _both(candidates_ol=({"os": ["linux"], "env": "OL"},)):
+    """The `app` and `second` files stores plus an `ollama` one, `ol`."""
+    base = _catalog()
+    extra = {"id": "ol", "layout": "ollama", "candidates": list(candidates_ol)}
+    return Catalog(base.models, {}, base.machines, base.rules, (*base.stores, extra))
+
+
+class DuplicatesTest(Tree):
+    def environ(self):
+        return {name: str(self.tmp / rel) for name, rel in (("MODELS", "store"), ("SECOND", "second"), ("OL", "ol"))}
+
+    def run_both(self, **kw):
+        return self.run_inventory(_both(), self.environ(), **kw)
+
+    def blob(self, data, rel="ol"):
+        return self.write(f"{rel}/blobs/{_digest(data).replace(':', '-')}", data)
+
+    def pairs(self, result):
+        return [(d.name, d.reclaimable_bytes, [c[0] for c in d.copies]) for d in result.duplicates]
+
+    def test_the_same_file_in_gimg_and_gvig_but_not_a_file_shared_by_two_variants(self):
+        first = self.write("home/.local/share/gimg/models/diffusion/flux.gguf", DIFFUSION)
+        second = self.write("home/.local/share/gvig/models/diffusion/flux.gguf", DIFFUSION)
+        self.write("home/.local/share/gimg/models/text/qwen.gguf", TEXT)  # flux and z use it
+        catalog = _catalog([{"os": ["linux"], "home": [".local", "share", name, "models"]}
+                            for name in ("gimg", "gvig")])
+        result = self.run_inventory(catalog, {})
+        self.assertEqual(result.to_dict()["duplicates"], [
+            {"name": "flux.gguf", "bytes": len(DIFFUSION), "sha256": None, "reclaimableBytes": len(DIFFUSION),
+             "copies": [{"store": "app", "path": str(first)}, {"store": "app", "path": str(second)}]}])
+
+    def test_three_copies_and_empty_files(self):
+        for rel in ("store/a", "store/b", "second"):
+            self.write(f"{rel}/x.bin", b"1234")
+            self.write(f"{rel}/empty", b"")
+        self.assertEqual(self.pairs(self.run_both()), [("x.bin", 8, ["app", "app", "second"])])
+
+    def test_one_real_file_is_one_copy(self):
+        first = self.write("store/x.bin", b"1234")
+        (self.tmp / "second").mkdir()
+        os.link(first, self.tmp / "second" / "x.bin")  # hard link
+        blob = self.blob(b"linked")
+        (self.tmp / "other").mkdir()
+        (self.tmp / "other" / "blobs").symlink_to(blob.parent, target_is_directory=True)
+        for verify in (False, True):
+            catalog = _both([{"os": ["linux"], "env": "OL"}, {"os": ["linux"], "env": "OTHER"}])
+            result = self.run_inventory(catalog, dict(self.environ(), OTHER=str(self.tmp / "other")), verify=verify)
+            self.assertEqual(result.duplicates, (), verify)
+
+    def test_overlapping_stores(self):
+        self.write("store/x.bin", b"1234")
+        result = self.run_inventory(_both(), dict(self.environ(), SECOND=str(self.tmp / "store")))
+        self.assertEqual(result.duplicates, ())
+
+    def test_the_same_blob_in_two_ollama_stores(self):
+        self.blob(WEIGHTS)
+        self.blob(WEIGHTS, "other")
+        catalog = _both([{"os": ["linux"], "env": "OL"}, {"os": ["linux"], "env": "OTHER"}])
+        result = self.run_inventory(catalog, dict(self.environ(), OTHER=str(self.tmp / "other")))
+        self.assertEqual([d.reclaimable_bytes for d in result.duplicates], [len(WEIGHTS)])
+
+    def test_verify_crosses_a_loose_file_with_a_blob_without_hashing_it(self):
+        loose = self.write("store/weights.gguf", WEIGHTS)
+        self.write("store/same-size.gguf", WEIGHTS.upper())
+        self.write("store/alone.gguf", b"a size of its own, no other")
+        blob = self.blob(WEIGHTS)
+        self.assertEqual(self.run_both().duplicates, ())
+        opened = []
+
+        def spy(path, *args, **kw):
+            opened.append(str(path))
+            return builtins.open(path, *args, **kw)
+
+        with mock.patch.dict(gmod.inventory.__globals__, {"open": spy}):
+            result = self.run_both(verify=True)
+        (dup,) = result.duplicates
+        self.assertEqual((dup.sha256, dup.reclaimable_bytes, dup.copies),
+                         (_digest(WEIGHTS)[7:], len(WEIGHTS), (("app", str(loose)), ("ol", str(blob)))))
+        self.assertNotIn(str(blob), opened)
+        self.assertNotIn(str(self.tmp / "store" / "alone.gguf"), opened)
+
+    def test_verify_tells_apart_two_files_with_the_same_name_and_bytes(self):
+        self.write("store/x.bin", b"1234")
+        self.write("second/x.bin", b"5678")
+        self.assertEqual(len(self.run_both().duplicates), 1)
+        self.assertEqual(self.run_both(verify=True).duplicates, ())
+
+    def test_unreadable_file_while_hashing(self):
+        self.write("store/a.bin", b"1234")
+        self.write("second/b.bin", b"1234")
+        locked = str(self.write("second/c.bin", b"1234"))
+
+        def guarded(path, *args, **kw):
+            if str(path) == locked:
+                raise PermissionError(13, "denied", locked)
+            return builtins.open(path, *args, **kw)
+
+        with mock.patch.dict(gmod.inventory.__globals__, {"open": guarded}):
+            result = self.run_both(verify=True)
+        self.assertEqual([(p.store, p.code, p.path) for p in result.problems],
+                         [("second", "inventory.unreadable", locked)])
+        self.assertEqual(self.pairs(result), [("a.bin", 4, ["app", "second"])])
+
+
+class DisksTest(Tree):
+    def test_one_entry_per_filesystem_with_its_stores(self):
+        first, second = self.full(), self.full("second")
+        result = self.run_inventory(environ={"MODELS": first, "SECOND": second})
+        (disk,) = result.disks
+        self.assertEqual((disk.path, disk.stores), (first, ("app", "second")))
+        self.assertEqual(disk.total_bytes, shutil.disk_usage(first).total)
+        self.assertEqual(sorted(result.to_dict()["disks"][0]), ["freeBytes", "path", "stores", "totalBytes"])
+
+    def test_no_store_folder_no_disk(self):
+        self.assertEqual(self.run_inventory(environ={}).disks, ())
+
+    def test_an_error_is_a_problem(self):
+        root = self.full()
+        with mock.patch("shutil.disk_usage", side_effect=PermissionError(13, "denied")):
+            result = self.run_inventory()
+        self.assertEqual(result.disks, ())
+        self.assertEqual([(p.store, p.code, p.path) for p in result.problems], [("app", "inventory.unreadable", root)])
+
+
+class FitTest(Tree):
+    def test_steam_deck_and_a_missing_wanted_variant(self):
+        catalog = load_catalog(ROOT / "catalog")
+        ident = "qwen3.5-2b:gguf-q8_0"
+        result = gmod.inventory(catalog, want=[ident], machine="steam-deck", environ={}, home=self.home,
+                                system="linux")
+        (wanted,) = result.want
+        variant = next(v for m in catalog.models for v in m["variants"] if v["id"] == ident)
+        self.assertEqual((wanted.state, result.variants), ("missing", ()))
+        self.assertEqual(wanted.fit, gmod.fit.fit(variant, catalog.machines["steam-deck"], catalog.rules))
+        self.assertEqual(wanted.fit.verdict, "fits")
+
+    def test_injected_hardware(self):
+        self.full()
+        hardware = Hardware(None, 100, (Gpu("g", "AMD", True, None, True),), ("cpu",), "linux")
+        result = self.run_inventory(machine=hardware)
+        got = result.variants[0].fit
+        self.assertEqual((got.verdict, got.estimate_mib, got.available_mib, got.reason),
+                         ("no", 101, 100, "fit.too_big"))
+        self.assertEqual(result.to_dict()["variants"][0]["fit"], got.to_dict())
+
+    def test_a_machine_id_of_the_catalog(self):
+        self.full()
+        self.assertEqual(self.run_inventory(machine="small").variants[0].fit.verdict, "fits")
+
+    def test_without_machine_detects_only_if_there_is_something_to_fit(self):
+        self.assertEqual(self.run_inventory(machine=None).variants, ())  # `fail_detect` is not called
+        self.full()
+        detected = Hardware(None, 1000, (), ("cpu",), "linux")
+        with mock.patch.dict(gmod.inventory.__globals__, {"detect_hardware": lambda: detected}):
+            result = self.run_inventory(machine=None)
+        self.assertEqual(result.variants[0].fit.available_mib, 1000)
+
+    def test_want_gives_the_best_state_once(self):
+        first = self.full()
+        self.write("second/ae.safetensors", b"v")
+        result = self.run_inventory(environ={"MODELS": first, "SECOND": str(self.tmp / "second")},
+                                    want=["olm:gguf-q4_0", "flux:gguf-q8_0", "olm:gguf-q4_0"])
+        self.assertEqual([(w.id, w.state, w.fit.verdict) for w in result.want],
+                         [("olm:gguf-q4_0", "missing", "fits"), ("flux:gguf-q8_0", "complete", "fits")])
+        self.assertEqual(result.to_dict()["want"][0], {"id": "olm:gguf-q4_0", "state": "missing",
+                                                       "fit": result.want[0].fit.to_dict()})
+
+    def test_want_prefers_partial_to_bad_size(self):
+        self.write("store/vae/ae.safetensors", b"v")
+        self.write("second/vae/ae.safetensors", VAE)
+        result = self.run_inventory(environ={"MODELS": str(self.tmp / "store"), "SECOND": str(self.tmp / "second")},
+                                    want=["flux:gguf-q8_0"])
+        self.assertEqual(result.want[0].state, "partial")
+
+    def test_unknown_ids(self):
+        for kw, args in (({"want": ["flux"]}, ("inventory.unknown_variant", {"id": "flux"})),
+                         ({"machine": "nope"}, ("recommend.unknown_machine", {"machine": "nope"}))):
+            with self.assertRaises(ValueError) as caught:
+                self.run_inventory(**kw)
+            self.assertEqual(caught.exception.args, args)
 
 
 if __name__ == "__main__":

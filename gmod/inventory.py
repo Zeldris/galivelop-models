@@ -1,8 +1,10 @@
 """`inventory` (H23): which models are in the stores of this computer. Read only (invariant 13), no network.
 
 A file of a `files` store matches a catalog file by name and bytes (and sha256 with `verify`). A variant of an `ollama`
-store is found by the manifest of its `name:tag`, whose sha256 is compared with the catalog digest. Docs:
-docs/tasks/H23.md.
+store is found by the manifest of its `name:tag`, whose sha256 is compared with the catalog digest.
+
+Also: the files (loose files and Ollama blobs, not manifests) that are in two or more real places, the filesystems of the
+store folders, the `fit` of every found or wanted variant and the state of the wanted ones. Docs: docs/tasks/H23.md.
 """
 from __future__ import annotations
 
@@ -11,17 +13,21 @@ import json
 import os
 import platform
 import re
+import shutil
 import stat
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Iterator, Mapping, Optional, Sequence, Union
 
 from gmod.catalog import Catalog
-from gmod.hardware import Hardware
+from gmod.fit import Fit, fit
+from gmod.hardware import Hardware, detect_hardware
 
 _CHUNK = 1 << 20
 _DIGEST = re.compile(r"sha256:[0-9a-f]{64}")
 _JUNCTION = getattr(stat, "IO_REPARSE_TAG_MOUNT_POINT", 0xA0000003)
+_BLOB = re.compile(r"sha256-([0-9a-f]{64})")
+_BEST_STATE = ("complete", "partial", "other_digest", "bad_sha256", "bad_size")  # best first
 
 
 @dataclass(frozen=True)
@@ -41,9 +47,11 @@ class Location:
 class FoundVariant:
     id: str
     locations: tuple  # of Location
+    fit: Optional[Fit] = None
 
     def to_dict(self) -> dict:
-        return {"id": self.id, "locations": [loc.to_dict() for loc in self.locations]}
+        return {"id": self.id, "locations": [loc.to_dict() for loc in self.locations],
+                "fit": self.fit.to_dict() if self.fit else None}
 
 
 @dataclass(frozen=True)
@@ -68,14 +76,58 @@ class InventoryProblem:
 
 
 @dataclass(frozen=True)
+class WantedVariant:
+    id: str
+    state: str  # the best state of its locations, or `missing`
+    fit: Fit
+
+    def to_dict(self) -> dict:
+        return {"id": self.id, "state": self.state, "fit": self.fit.to_dict()}
+
+
+@dataclass(frozen=True)
+class Duplicate:
+    name: str  # of the first copy
+    bytes: int  # of one copy
+    sha256: Optional[str]  # None without `verify`
+    copies: tuple  # of (store id, path), one per real file
+
+    @property
+    def reclaimable_bytes(self) -> int:
+        return self.bytes * (len(self.copies) - 1)
+
+    def to_dict(self) -> dict:
+        return {"name": self.name, "bytes": self.bytes, "sha256": self.sha256,
+                "copies": [{"store": store, "path": path} for store, path in self.copies],
+                "reclaimableBytes": self.reclaimable_bytes}
+
+
+@dataclass(frozen=True)
+class Disk:
+    path: str  # the first store folder found on this filesystem
+    free_bytes: int
+    total_bytes: int
+    stores: tuple  # ids
+
+    def to_dict(self) -> dict:
+        return {"path": self.path, "freeBytes": self.free_bytes, "totalBytes": self.total_bytes,
+                "stores": list(self.stores)}
+
+
+@dataclass(frozen=True)
 class Inventory:
     variants: tuple  # of FoundVariant, sorted by id
     unknown: tuple  # of UnknownFile
     problems: tuple  # of InventoryProblem
+    duplicates: tuple = ()  # of Duplicate
+    disks: tuple = ()  # of Disk
+    want: tuple = ()  # of WantedVariant, in the order asked
 
     def to_dict(self) -> dict:
         return {"variants": [v.to_dict() for v in self.variants], "unknown": [u.to_dict() for u in self.unknown],
-                "problems": [p.to_dict() for p in self.problems]}
+                "problems": [p.to_dict() for p in self.problems],
+                "duplicates": [d.to_dict() for d in self.duplicates], "disks": [d.to_dict() for d in self.disks],
+                "want": [w.to_dict() for w in self.want]}
 
 
 def _unreadable(problems: list, store: str, path: str, exc: OSError) -> None:
@@ -162,9 +214,21 @@ def _sha256(path: str) -> str:
     return digest.hexdigest()
 
 
+def _hash(store: str, path: str, hashes: dict, problems: list) -> Optional[str]:
+    """`_sha256`, once per path; None (and a problem, the first time) if the file cannot be read."""
+    if path not in hashes:
+        try:
+            hashes[path] = _sha256(path)
+        except OSError as exc:
+            _unreadable(problems, store, path, exc)
+            hashes[path] = None
+    return hashes[path]
+
+
 def _scan_files(store: str, root: str, catalog: Catalog, verify: bool, found: dict, unknown: list,
-                problems: list) -> None:
-    """Add to `found` (variant id -> locations) and `unknown` what the `files` store folder `root` holds."""
+                problems: list, files: list, hashes: dict) -> None:
+    """Add to `found` (variant id -> locations) and `unknown` what the `files` store folder `root` holds, and to `files`
+    every file, as `(store, path, name, bytes)`."""
     variants = [v for model in catalog.models for v in model["variants"] if v["files"]]
     wanted: dict = {}  # (name, bytes) -> sha256 values of the catalog files
     for variant in variants:
@@ -174,15 +238,14 @@ def _scan_files(store: str, root: str, catalog: Catalog, verify: bool, found: di
     stray: dict = {}  # catalog name -> [(bytes, why)] of the files with that name that match no catalog file
     names = {name for name, _ in wanted}
     for path, name, size in _walk(store, root, problems):
+        files.append((store, path, name, size))
         shas = wanted.get((name, size))
         if shas is not None:
             if not verify:
                 exact.add((name, size, None))
                 continue
-            try:
-                sha = _sha256(path)
-            except OSError as exc:  # neither matched nor unknown: what it holds is not known
-                _unreadable(problems, store, path, exc)
+            sha = _hash(store, path, hashes, problems)
+            if sha is None:  # neither matched nor unknown: what it holds is not known
                 continue
             if sha in shas:
                 exact.add((name, size, sha))
@@ -267,7 +330,7 @@ def _manifest_key(name: str, tag: str) -> str:
 
 
 def _scan_ollama(store: str, root: str, catalog: Catalog, verify: bool, found: dict, unknown: list,
-                 problems: list) -> None:
+                 problems: list, files: list, hashes: dict) -> None:
     """Like `_scan_files`, for an `ollama` store folder. `verify` changes nothing: blobs are matched by name and size."""
     wanted: dict = {}  # manifest key -> catalog variants with that name:tag
     for model in catalog.models:
@@ -288,8 +351,9 @@ def _scan_ollama(store: str, root: str, catalog: Catalog, verify: bool, found: d
     # An unread manifest may cite any blob, so then none is known to be an orphan.
     all_read = len(problems) == before
     folder = os.path.join(root, "blobs")
-    files = _subfolder(store, root, "blobs", problems, "files")
-    sizes = {name: size for path, name, size in files if os.path.dirname(path) == folder}
+    held = _subfolder(store, root, "blobs", problems, "files")
+    files.extend((store, *f) for f in held)
+    sizes = {name: size for path, name, size in held if os.path.dirname(path) == folder}
     cited: set = set()  # blob file names
     for path, key, digest, blobs in manifests:
         cited.update(d.replace(":", "-") for d in blobs)
@@ -304,7 +368,7 @@ def _scan_ollama(store: str, root: str, catalog: Catalog, verify: bool, found: d
                      "partial" if missing else "complete")
             found.setdefault(variant["id"], []).append(Location(store, root, state, total, missing))
     if all_read:
-        unknown.extend(UnknownFile(store, path, size) for path, name, size in files
+        unknown.extend(UnknownFile(store, path, size) for path, name, size in held
                        if os.path.dirname(path) != folder or name not in cited)
 
 
@@ -312,28 +376,121 @@ def _scan_ollama(store: str, root: str, catalog: Catalog, verify: bool, found: d
 _SCANNERS = {"files": _scan_files, "ollama": _scan_ollama}
 
 
+def _groups(files: list, key) -> list:
+    """The files that share a `key`, two or more at a time."""
+    groups: dict = {}
+    for f in files:
+        groups.setdefault(key(f), []).append(f)
+    return [group for group in groups.values() if len(group) > 1]
+
+
+def _real_files(files: list, problems: list) -> list:
+    """`files` with each real file once (hard link, linked folder, overlapping stores)."""
+    real: dict = {}
+    for f in files:
+        store, path = f[:2]
+        try:
+            info = os.stat(path)
+        except OSError as exc:
+            _unreadable(problems, store, path, exc)
+            continue
+        real.setdefault((info.st_dev, info.st_ino) if info.st_ino else os.path.realpath(path), f)
+    return list(real.values())
+
+
+def _duplicates(files: list, blobs: set, verify: bool, hashes: dict, problems: list) -> tuple:
+    """The same file, by name and bytes (by sha256 with `verify`), in two or more real places. `blobs` are the paths
+    whose sha256 is their name, which are not read."""
+    out: list = []
+    candidates = [f for f in files if f[3]]  # empty files free nothing
+    for group in _groups(candidates, (lambda f: f[3]) if verify else (lambda f: f[2:])):
+        group = _real_files(group, problems)
+        if len(group) < 2:
+            continue
+        if not verify:
+            out.append(Duplicate(group[0][2], group[0][3], None, tuple(f[:2] for f in group)))
+            continue
+        hashed: list = []  # (store, path, name, bytes, sha256)
+        for store, path, name, size in group:
+            named = _BLOB.fullmatch(name) if path in blobs else None
+            sha = named[1] if named else _hash(store, path, hashes, problems)
+            if sha is not None:
+                hashed.append((store, path, name, size, sha))
+        out.extend(Duplicate(same[0][2], same[0][3], same[0][4], tuple(f[:2] for f in same))
+                   for same in _groups(hashed, lambda f: f[4]))
+    return tuple(sorted(out, key=lambda d: (-d.reclaimable_bytes, d.name, d.copies)))
+
+
+def _disks(roots: list, problems: list) -> tuple:
+    """One `Disk` per filesystem holding some folder of `roots` (`(store id, folder)`)."""
+    disks: dict = {}  # st_dev -> (folder, usage, store ids)
+    for store, root in roots:
+        try:
+            device = os.stat(root).st_dev
+            if device not in disks:
+                disks[device] = (root, shutil.disk_usage(root), [])
+        except OSError as exc:
+            _unreadable(problems, store, root, exc)
+            continue
+        if store not in disks[device][2]:
+            disks[device][2].append(store)
+    return tuple(Disk(root, usage.free, usage.total, tuple(ids)) for root, usage, ids in disks.values())
+
+
 def inventory(catalog: Catalog, *, stores: Optional[Mapping[str, Union[str, os.PathLike]]] = None,
               want: Sequence[str] = (), verify: bool = False, machine: Union[str, dict, Hardware, None] = None,
               environ: Optional[Mapping[str, str]] = None, home: Union[str, os.PathLike, None] = None,
               system: Optional[str] = None) -> Inventory:
-    """The catalog variants and unknown files of the model stores. Reads only.
+    """The catalog variants, unknown files, duplicates and disks of the model stores. Reads only.
 
-    `stores` (store id -> folder) replaces the candidates of those stores; an unknown id raises `ValueError`.
-    `want` and `machine` are not evaluated yet (H23 step 4).
+    `stores` (store id -> folder) replaces the candidates of those stores. `want` (variant ids) gets the best state and
+    the fit of each, found or `missing`. `machine` (a catalog machine id, a `gmod.machine/0` dict or a `Hardware`) is
+    what the fit is for; None detects this computer, only if there is something to fit. An unknown store, variant or
+    machine id raises `ValueError`.
     """
     overrides = dict(stores or {})
     known = {s["id"] for s in catalog.stores}
     for store_id in overrides:
         if store_id not in known:
             raise ValueError("inventory.unknown_store", {"store": store_id})
+    variants = {v["id"]: v for model in catalog.models for v in model["variants"]}
+    want = tuple(dict.fromkeys(want))
+    for variant_id in want:
+        if variant_id not in variants:
+            raise ValueError("inventory.unknown_variant", {"id": variant_id})
+    if isinstance(machine, str):
+        if machine not in catalog.machines:
+            raise ValueError("recommend.unknown_machine", {"machine": machine})
+        machine = catalog.machines[machine]
     environ = os.environ if environ is None else environ
     home = Path.home() if home is None else Path(home)
     system = (system or platform.system()).lower()
     found: dict = {}
     unknown: list = []
     problems: list = []
+    roots: list = []  # (store id, folder)
+    files: list = []  # (store id, path, name, bytes)
+    blobs: set = set()  # paths of the files of the `ollama` stores
+    hashes: dict = {}  # path -> sha256, or None if unreadable
     for store in catalog.stores:
         scan = _SCANNERS[store["layout"]]
         for root in _roots(store, overrides.get(store["id"]), environ, home, system, problems):
-            scan(store["id"], root, catalog, verify, found, unknown, problems)
-    return Inventory(tuple(FoundVariant(i, tuple(found[i])) for i in sorted(found)), tuple(unknown), tuple(problems))
+            roots.append((store["id"], root))
+            before = len(files)
+            scan(store["id"], root, catalog, verify, found, unknown, problems, files, hashes)
+            if store["layout"] == "ollama":
+                blobs.update(f[1] for f in files[before:])
+    duplicates = _duplicates(files, blobs, verify, hashes, problems)
+    disks = _disks(roots, problems)
+    fits: dict = {}
+    to_fit = dict.fromkeys([*sorted(found), *want])
+    if to_fit:
+        if machine is None:
+            machine = detect_hardware()
+        if isinstance(machine, Hardware):
+            machine = machine.to_dict()
+        fits = {i: fit(variants[i], machine, catalog.rules) for i in to_fit}
+    wanted = tuple(WantedVariant(i, min((loc.state for loc in found.get(i, ())), key=_BEST_STATE.index,
+                                        default="missing"), fits[i]) for i in want)
+    return Inventory(tuple(FoundVariant(i, tuple(found[i]), fits[i]) for i in sorted(found)), tuple(unknown),
+                     tuple(problems), duplicates, disks, wanted)
