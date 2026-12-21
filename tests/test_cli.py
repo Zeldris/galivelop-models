@@ -2,6 +2,7 @@
 import contextlib
 import io
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -11,11 +12,12 @@ from pathlib import Path
 from unittest import mock
 
 import gmod
-from gmod import fit_runtimes
+from gmod import build_manifest, check_published, fit_runtimes, validate_catalog, write_manifest
 from gart.schema import check_schema, validate
 from gmod.catalog import SCHEMAS_DIR, load_schema
 from gmod.cli import default_catalog, main
 from gmod.hardware import Cpu, Gpu, Hardware
+from gmod.manifest import publish_version
 from tests.test_fit import gpu, machine, rule, rules_doc, variant
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -803,6 +805,77 @@ class H21WriteFailureTest(TempRepo):
         self.assertEqual((status, err), (1, ""))
         self.assertEqual([(p["code"], p["params"]) for p in json.loads(out)],
                          [("cli.catalog_unreadable", {"path": str(CATALOG), "reason": "denied"})])
+
+
+@unittest.skipIf(not hasattr(os, "geteuid") or os.geteuid() == 0, "needs POSIX permissions, as a user that is not root")
+class H22PermissionTest(TempRepo):
+    def lock(self, path, mode=0o000):
+        before = path.stat().st_mode
+        path.chmod(mode)
+        self.addCleanup(path.chmod, before)
+
+    def problems(self, *argv):
+        status, out, err = run(*argv, "--catalog", str(self.catalog), "--json")
+        self.assertEqual((status, err), (1, ""), argv)
+        return json.loads(out)
+
+    def unchanged(self):
+        return {name: (self.catalog / name).read_bytes() for name in ("manifest.json", "published.json")}
+
+    def test_unreadable_covered_directory_is_never_fingerprinted_without_its_files(self):
+        before = self.unchanged()
+        for sub in ("models", "machines"):
+            for mode in (0o000, 0o400, 0o100):
+                with self.subTest(sub=sub, mode=oct(mode)):
+                    path = self.catalog / sub
+                    old = path.stat().st_mode
+                    path.chmod(mode)
+                    try:
+                        for argv, code in ((["manifest", "--publish"], "cli.manifest.write_failed"),
+                                           (["manifest"], "cli.manifest.write_failed"),
+                                           (["manifest", "--check"], "cli.catalog_unreadable"),
+                                           (["page", str(self.repo.parent / "p")], "cli.catalog_unreadable")):
+                            got = self.problems(*argv)
+                            self.assertEqual([(p["code"], p["params"]["path"]) for p in got], [(code, str(self.catalog))], argv)
+                            self.assertIn("Permission denied", got[0]["params"]["reason"])
+                        self.assertEqual(self.unchanged(), before)
+                        for call in (build_manifest, write_manifest, publish_version, check_published):
+                            with self.assertRaises(PermissionError, msg=call.__name__):
+                                call(self.catalog, "9.9.9")
+                    finally:
+                        path.chmod(old)
+
+    def test_validate_catalog_reports_the_unreadable_directory_alone(self):
+        for sub in ("models", "machines"):
+            with self.subTest(sub=sub):
+                old = (self.catalog / sub).stat().st_mode
+                (self.catalog / sub).chmod(0o000)
+                try:
+                    found = validate_catalog(self.catalog)
+                finally:
+                    (self.catalog / sub).chmod(old)
+                self.assertEqual([(p.file, p.code, list(p.params)) for p in found], [(sub, "catalog.read", ["reason"])])
+
+    def test_publish_on_a_read_only_catalog(self):
+        before = self.unchanged()
+        self.lock(self.catalog, 0o555)
+        got = self.problems("manifest", "--publish")
+        self.assertEqual([(p["code"], p["params"]["path"]) for p in got], [("cli.manifest.write_failed", str(self.catalog))])
+        self.assertIn("Permission denied", got[0]["params"]["reason"])
+        self.assertEqual(self.unchanged(), before)
+
+    def assert_unreadable(self):
+        got = self.problems("list")
+        self.assertEqual([(p["code"], p["params"]["path"]) for p in got], [("cli.catalog_unreadable", str(self.catalog))])
+        self.assertIn("Permission denied", got[0]["params"]["reason"])
+
+    def test_list_with_an_unreadable_catalog_root(self):
+        self.lock(self.catalog)
+        self.assert_unreadable()
+
+    def test_list_with_a_catalog_that_cannot_be_reached(self):
+        self.lock(self.repo)
+        self.assert_unreadable()
 
 
 class H21LangTest(unittest.TestCase):

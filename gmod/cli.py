@@ -211,7 +211,10 @@ def _catalog_dir(out: _Out, root: Path, failure: str = "cli.catalog_unreadable")
     try:
         if root.is_dir():
             return True
-    except OSError as exc:  # PermissionError before Python 3.14
+        root.stat()  # Python 3.14 answers False where it cannot look: tell that apart from "not there"
+    except (FileNotFoundError, NotADirectoryError):
+        pass
+    except OSError as exc:  # PermissionError, from `is_dir` too before Python 3.14
         out.fail(failure, path=str(root), reason=str(exc))
         return False
     out.fail("cli.no_catalog", path=str(root))

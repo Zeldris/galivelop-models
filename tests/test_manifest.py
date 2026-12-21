@@ -111,14 +111,21 @@ class AdditionsOnlyTest(TempCatalog):
 
     def test_missing_file_removes_everything(self):
         (self.root / "published.json").unlink()
-        self.assertEqual([(p.code, p.params) for p in check_additions_only(self.root, {"versions": {"1.0.0": self.OLD}})],
+        base = {"kind": "gmod.published/0", "versions": {"1.0.0": self.OLD}}
+        self.assertEqual([(p.code, p.params) for p in check_additions_only(self.root, base)],
                          [("manifest.published_removed", {"version": "1.0.0"})])
 
     def test_malformed_base_fails_closed(self):
-        for base in ({"versions": []}, [], {"kind": "gmod.published/0"}):
+        ours = "gmod.published/0"
+        for base, code, pointer, params in (
+                ([], "manifest.base_object", "", {}), (None, "manifest.base_object", "", {}),
+                ({"versions": {}}, "manifest.base_kind", "/kind", {"found": "None"}),
+                ({"kind": "other/0", "versions": {}}, "manifest.base_kind", "/kind", {"found": "'other/0'"}),
+                ({"kind": ours, "versions": []}, "manifest.base_versions", "/versions", {}),
+                ({"kind": ours}, "manifest.base_versions", "/versions", {})):
             with self.subTest(base=base):
-                self.assertEqual([(p.code, p.pointer, p.params) for p in check_additions_only(self.root, base)],
-                                 [("manifest.published_versions", "/versions", {})])
+                self.assertEqual([(p.file, p.pointer, p.code, p.params) for p in check_additions_only(self.root, base)],
+                                 [("origin/main:catalog/published.json", pointer, code, params)])
 
     def test_repo_only_adds_to_the_protected_branch(self):
         out = subprocess.run(["git", "show", "origin/main:catalog/published.json"], cwd=ROOT, capture_output=True, timeout=30)
@@ -238,9 +245,12 @@ class PublishVersionTest(TempCatalog):
         return found
 
     def test_foreign_or_missing_kind_is_refused(self):
-        for doc, shown in (({"kind": "other/0", "versions": {}}, "'other/0'"), ({"versions": {}}, "None"), ([], "'list'")):
+        for doc, shown in (({"kind": "other/0", "versions": {}}, "'other/0'"), ({"versions": {}}, "None")):
             with self.subTest(doc=doc):
                 self.assertEqual(self.reasons(doc), [("manifest.published_kind", "/kind", {"found": shown})])
+        for doc in ([], None):
+            with self.subTest(doc=doc):
+                self.assertEqual(self.reasons(doc), [("manifest.published_object", "", {})])
 
     def test_versions_not_an_object_says_so(self):
         self.assertEqual(self.reasons({"kind": "gmod.published/0", "versions": []}),
@@ -254,20 +264,22 @@ class PublishVersionTest(TempCatalog):
 
 class ForeignPublishedKindTest(TempCatalog):
     """H18, point 5: `check_published` and `check_additions_only` refuse a `published.json` of another `kind`, as `publish_version` does."""
-    DOCS = (({"kind": "other/0", "versions": {}}, "'other/0'"), ({"versions": {}}, "None"), ([], "'list'"))
+    DOCS = (({"kind": "other/0", "versions": {}}, "/kind", "manifest.published_kind", {"found": "'other/0'"}),
+            ({"versions": {}}, "/kind", "manifest.published_kind", {"found": "None"}),
+            ([], "", "manifest.published_object", {}), (None, "", "manifest.published_object", {}))
 
     def test_check_published(self):
-        for doc, shown in self.DOCS:
+        for doc, _, code, params in self.DOCS:
             with self.subTest(doc=doc):
                 dump(self.root / "published.json", doc)
-                self.assertEqual(self.codes(), [("manifest.published_kind", {"found": shown})])
+                self.assertEqual(self.codes(), [(code, params)])
 
     def test_check_additions_only(self):
-        for doc, shown in self.DOCS:
+        for doc, pointer, code, params in self.DOCS:
             with self.subTest(doc=doc):
                 dump(self.root / "published.json", doc)
-                found = check_additions_only(self.root, {"versions": {}})
-                self.assertEqual([(p.code, p.pointer, p.params) for p in found], [("manifest.published_kind", "/kind", {"found": shown})])
+                found = check_additions_only(self.root, {"kind": "gmod.published/0", "versions": {}})
+                self.assertEqual([(p.file, p.pointer, p.code, p.params) for p in found], [("published.json", pointer, code, params)])
 
 
 if __name__ == "__main__":
