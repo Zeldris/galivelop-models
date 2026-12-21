@@ -8,16 +8,16 @@
 
 | Campo | Valor |
 |---|---|
-| **Rama** | `claude/release-v0.7.1` |
-| **Fase / tarea** | Publicando 0.7.1 (H21): versión cerrada y retro aplicada; falta `reviewed.sh`, PR a `main` y etiqueta `v0.7.1`; `0.7.0` es la anterior (PR #24) |
-| **Último punto estable** | `main` en `c017ab1` (PR #24) |
-| **Siguiente paso** | Publicar la 0.7.1 (confirmado por la persona, Q-83): PR a `main`, fusionar con el CI en verde y etiqueta; después H22 ([spec](tasks/H22.md)) en la 0.7.2; H6 bloqueado por Zeldris/galivelop-evaluator#17 (abierto el 2026-12-21) |
-| **Check** | `python3 .claude/gw/scripts/md-links.py`, `python3 .claude/gw/scripts/agent-map.py`, `python3 .claude/gw/scripts/ci-local.py --validate`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 -m unittest discover -s tests -t .`: verde (344 tests) |
+| **Rama** | `claude/release-v0.7.2` |
+| **Fase / tarea** | 0.7.2 preparada y revisada (`SHIP`), retro aprobada, PR a `main` confirmado por la persona, 2026-12-21 |
+| **Último punto estable** | `de48a3a` en la rama; `main` en `883d45f` (PR #25) |
+| **Siguiente paso** | PR de `claude/release-v0.7.2` a `main` y fusión con el CI en verde; después, `gmod inventory` (gimg primero, sin especificar: `pending.md`). Peticiones de adopción enviadas el 2026-12-21 (P-d4wrx4, P-x4ncn6, P-m890s2, P-ev859c, P-6vq9c6, P-xkyb5b); H6 bloqueado por Zeldris/galivelop-evaluator#17 |
+| **Check** | `python3 .claude/gw/scripts/md-links.py`, `python3 .claude/gw/scripts/agent-map.py`, `python3 .claude/gw/scripts/ci-local.py --validate`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 -m unittest discover -s tests -t .`: verde (350 tests) |
 | **Presupuesto de compactaciones** | 0 |
 
 ## Para la próxima publicación
 
-0.7.1: H21 (`CHANGELOG`). Después, 0.7.2: H22.
+0.7.2: H22.
 
 ## Hecho (5 últimas)
 

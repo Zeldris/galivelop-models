@@ -6,6 +6,15 @@ new entries are written in English.
 
 ## [Unreleased]
 
+## [0.7.2] - 2026-12-21
+
+### Fixed
+
+- `gmod manifest` and `gmod page`: an unreadable `models`, `machines` or other part of the catalog is reported instead of being left out of the fingerprint; `--publish` writes nothing (H22).
+- `published.json` that is not an object, or is `null`, is reported as such (`manifest.published_object`), not as a foreign `kind`; a malformed `origin/main` base is named as the base and its `kind` is checked (`manifest.base_object`, `manifest.base_kind`, `manifest.base_versions`) (H22).
+- `gmod list` and the other commands: an unreadable catalog root is `cli.catalog_unreadable` on Python 3.14, not a missing `licenses.json` or catalog (H22).
+- `gmod manifest`: a `models` or `machines` that is not a directory is reported (`catalog.read`) instead of publishing a fingerprint without its files (H22).
+
 ## [0.7.1] - 2026-12-21
 
 ### Fixed

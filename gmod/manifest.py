@@ -8,17 +8,19 @@ from __future__ import annotations
 
 import json
 import os
+import stat
 from dataclasses import dataclass, field
 from pathlib import Path
 
 from gart.canon import CanonError, content_hash, file_hash, loads_strict
 
-from gmod.catalog import Problem
+from gmod.catalog import Problem, exists, json_files
 
 MANIFEST_KIND = "gmod.manifest/0"
 MANIFEST_FILE = "manifest.json"
 PUBLISHED_FILE = "published.json"
 PUBLISHED_KIND = "gmod.published/0"
+BASE_PUBLISHED = f"origin/main:catalog/{PUBLISHED_FILE}"  # what `check_additions_only` compares against
 COVERED_TOP = ("licenses.json", "memory-rules.json")
 COVERED_DIRS = ("models", "machines")
 
@@ -36,22 +38,37 @@ class Manifest:
 
 def catalog_files(root: str | Path) -> list[str]:
     """Posix paths (relative to `root`) of the files the manifest covers, sorted: `licenses.json`, `memory-rules.json`,
-    `models/*.json` and `machines/*.json`, exactly what `validate_catalog` reads (nothing nested, nothing else)."""
+    `models/*.json` and `machines/*.json`, exactly what `validate_catalog` reads (nothing nested, nothing else).
+    Raises `OSError` if one of them cannot be looked at."""
     root = Path(root)
     found = [p for name in COVERED_TOP for p in [root / name]]
     for sub in COVERED_DIRS:
         if not (root / sub).is_symlink():
-            found.extend((root / sub).glob("*.json"))
-    return sorted({p.relative_to(root).as_posix() for p in found if p.is_file() and not p.is_symlink()})
+            found.extend(json_files(root / sub))
+    return sorted({p.relative_to(root).as_posix() for p in found if stat.S_ISREG(_mode(p))})
+
+
+def _mode(path: str | Path) -> int:
+    """The `lstat` mode of `path`, 0 if it is not there; any other `OSError` is raised."""
+    try:
+        return os.lstat(path).st_mode
+    except (FileNotFoundError, NotADirectoryError):
+        return 0
+
+
+def _walk_error(exc: OSError) -> None:
+    if not isinstance(exc, (FileNotFoundError, NotADirectoryError)):
+        raise exc
 
 
 def symlinks(root: str | Path) -> list[str]:
-    """Posix paths (relative to `root`) of every symbolic link, file or directory, under `root`, sorted."""
+    """Posix paths (relative to `root`) of every symbolic link, file or directory, under `root`, sorted.
+    Raises `OSError` if part of the tree cannot be read."""
     root = Path(root)
     found = []
-    for base, dirs, names in os.walk(root, followlinks=False):
+    for base, dirs, names in os.walk(root, onerror=_walk_error, followlinks=False):
         for name in dirs + names:
-            if os.path.islink(os.path.join(base, name)):
+            if stat.S_ISLNK(_mode(os.path.join(base, name))):
                 found.append((Path(base) / name).relative_to(root).as_posix())
     return sorted(found)
 
@@ -79,11 +96,23 @@ def _read(path: Path, rel: str, problems: list[Problem]):
 
 
 def _published_kind(pub) -> Problem | None:
-    """`manifest.published_kind` if `pub` (the parsed `published.json`) is not a `gmod.published/0` document."""
-    if isinstance(pub, dict) and pub.get("kind") == PUBLISHED_KIND:
+    """The problem of `pub` (the parsed `published.json`) not being a `gmod.published/0` document, if it is not one."""
+    if not isinstance(pub, dict):
+        return Problem(PUBLISHED_FILE, "", "manifest.published_object", {})
+    if pub.get("kind") == PUBLISHED_KIND:
         return None
-    found = pub.get("kind") if isinstance(pub, dict) else type(pub).__name__
-    return Problem(PUBLISHED_FILE, "/kind", "manifest.published_kind", {"found": repr(found)})
+    return Problem(PUBLISHED_FILE, "/kind", "manifest.published_kind", {"found": repr(pub.get("kind"))})
+
+
+def _base_problem(base) -> Problem | None:
+    """The same for the base of `check_additions_only`, which must also have an object as `versions`."""
+    if not isinstance(base, dict):
+        return Problem(BASE_PUBLISHED, "", "manifest.base_object", {})
+    if base.get("kind") != PUBLISHED_KIND:
+        return Problem(BASE_PUBLISHED, "/kind", "manifest.base_kind", {"found": repr(base.get("kind"))})
+    if not isinstance(base.get("versions"), dict):
+        return Problem(BASE_PUBLISHED, "/versions", "manifest.base_versions", {})
+    return None
 
 
 def check_published(root: str | Path, version: str) -> list[Problem]:
@@ -91,7 +120,7 @@ def check_published(root: str | Path, version: str) -> list[Problem]:
     root = Path(root)
     problems: list[Problem] = [Problem(link, "", "manifest.symlink", {"path": link}) for link in symlinks(root)]
     path = root / MANIFEST_FILE
-    if not path.exists():
+    if not exists(path):
         return problems + [Problem(MANIFEST_FILE, "", "manifest.missing", {})]
     doc = _read(path, MANIFEST_FILE, problems)
     if doc is None:
@@ -110,9 +139,10 @@ def check_published(root: str | Path, version: str) -> list[Problem]:
         problems.append(Problem(MANIFEST_FILE, "/catalogVersion", "manifest.version",
                                 {"manifest": doc.get("catalogVersion") if isinstance(doc, dict) else None, "project": version}))
     pub_path = root / PUBLISHED_FILE
-    if pub_path.exists():
+    if exists(pub_path):
+        before = len(problems)
         pub = _read(pub_path, PUBLISHED_FILE, problems)
-        if pub is not None and (wrong := _published_kind(pub)):
+        if len(problems) == before and (wrong := _published_kind(pub)):
             return problems + [wrong]
         versions = pub.get("versions") if isinstance(pub, dict) else None
         if isinstance(versions, dict) and version in versions and versions[version] != built.digest:
@@ -125,14 +155,16 @@ def check_additions_only(root: str | Path, base: dict) -> list[Problem]:
     """The problems of `published.json` being "additions only" against `base` (its document in the protected branch):
     `manifest.published_removed` for a version that is gone and `manifest.published_changed` (`published` is the old
     digest, `digest` the new one) for one that changed."""
-    old = base.get("versions") if isinstance(base, dict) else None
-    if not isinstance(old, dict):
-        # Fail closed: a malformed base would otherwise let any removal or rewrite through.
-        return [Problem(PUBLISHED_FILE, "/versions", "manifest.published_versions", {})]
+    # Fail closed: a malformed base would otherwise let any removal or rewrite through.
+    if wrong := _base_problem(base):
+        return [wrong]
+    old = base["versions"]
     problems: list[Problem] = []
-    pub = _read(Path(root) / PUBLISHED_FILE, PUBLISHED_FILE, problems) if (Path(root) / PUBLISHED_FILE).exists() else None
-    if pub is not None and (wrong := _published_kind(pub)):
-        return problems + [wrong]
+    pub = None
+    if exists(Path(root) / PUBLISHED_FILE):
+        pub = _read(Path(root) / PUBLISHED_FILE, PUBLISHED_FILE, problems)
+        if not problems and (wrong := _published_kind(pub)):
+            return [wrong]
     new = pub.get("versions") if isinstance(pub, dict) else None
     if not isinstance(new, dict):
         new = {}
@@ -158,7 +190,7 @@ def publish_version(root: str | Path, version: str) -> list[Problem]:
     digest = build_manifest(root, version).digest
     path = root / PUBLISHED_FILE
     doc = {"kind": PUBLISHED_KIND, "versions": {}}
-    if path.exists():
+    if exists(path):
         doc = _read(path, PUBLISHED_FILE, problems)
         if problems:
             return problems

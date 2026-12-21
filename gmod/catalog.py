@@ -7,7 +7,9 @@ is checked here, with codes prefixed `catalog.` (docs/ddd.md section 5, invarian
 from __future__ import annotations
 
 import copy
+import os
 from dataclasses import dataclass
+from fnmatch import fnmatch
 from pathlib import Path
 from typing import Any, NamedTuple
 
@@ -155,8 +157,28 @@ def validate_file(path: str | Path, schemas_dir: str | Path | None = None) -> li
     return problems
 
 
+def exists(path: Path) -> bool:
+    """Like `path.exists()`, but it raises the `OSError` that Python 3.14 swallows."""
+    try:
+        os.stat(path)
+    except (FileNotFoundError, NotADirectoryError):
+        return False
+    return True
+
+
+def json_files(directory: Path) -> list[Path]:
+    """The `*.json` entries of `directory`, sorted, none if it is not there; unlike `glob`, an unreadable one
+    (or one that is not a directory) raises."""
+    try:
+        names = os.listdir(directory)
+    except FileNotFoundError:
+        return []
+    return sorted(directory / name for name in names if fnmatch(name, "*.json"))
+
+
 def validate_catalog(root: str | Path, schemas_dir: str | Path | None = None) -> list[Problem]:
-    """Validate `root/{models,machines}/*.json`, `root/licenses.json` and `root/memory-rules.json`; return every problem found."""
+    """Validate `root/{models,machines}/*.json`, `root/licenses.json` and `root/memory-rules.json`; return every problem found.
+    An unreadable `models` or `machines` is a `catalog.read` problem; a root that cannot be searched raises `OSError`."""
     return _scan(Path(root), schemas_dir)[0]
 
 
@@ -164,8 +186,10 @@ def _scan(root: Path, schemas_dir: str | Path | None = None) -> tuple[list[Probl
     """The problems of the catalog in `root` and, if there are none, the `Catalog` of the documents just read."""
     sdir = Path(schemas_dir) if schemas_dir else None
     problems: list[Problem] = []
-    licenses = _read(root / "licenses.json", "licenses.json", "gmod.licenses/0", problems, sdir) if (root / "licenses.json").exists() else None
-    if licenses is None and not (root / "licenses.json").exists():
+    licenses = None
+    if exists(root / "licenses.json"):
+        licenses = _read(root / "licenses.json", "licenses.json", "gmod.licenses/0", problems, sdir)
+    else:
         problems.append(Problem("licenses.json", "", "catalog.missing", {}))
     license_ids: set[str] = set()
     if licenses:
@@ -177,7 +201,7 @@ def _scan(root: Path, schemas_dir: str | Path | None = None) -> tuple[list[Probl
                 problems.append(Problem("licenses.json", f"/licenses/{i}/uses", "catalog.unconfirmed_uses", {}))
     rules = None
     rules_path = root / "memory-rules.json"
-    if not rules_path.exists():
+    if not exists(rules_path):
         problems.append(Problem("memory-rules.json", "", "catalog.missing", {}))
     else:
         rules = _read(rules_path, "memory-rules.json", "gmod.memory_rules/0", problems, sdir)
@@ -192,13 +216,23 @@ def _scan(root: Path, schemas_dir: str | Path | None = None) -> tuple[list[Probl
                         if item in rule[key][:j]:
                             problems.append(Problem("memory-rules.json", f"/rules/{i}/{key}/{j}", "catalog.duplicate", {"id": item}))
     for name, kind in (("manifest.json", "gmod.manifest/0"), ("published.json", "gmod.published/0")):
-        if (root / name).exists():
+        if exists(root / name):
             _read(root / name, name, kind, problems, sdir)
     runtime_ids = None if rules is None else {rule["runtime"] for rule in rules["rules"]}
     models: dict[str, tuple[str, dict]] = {}
     invalid_models: set[str] = set()
     variant_ids: dict[str, str] = {}
-    for path in sorted((root / "models").glob("*.json")):
+    unreadable: set[str] = set()
+
+    def listing(sub: str) -> list[Path]:
+        try:
+            return json_files(root / sub)
+        except OSError as exc:
+            unreadable.add(sub)
+            problems.append(Problem(sub, "", "catalog.read", {"reason": str(exc)}))
+            return []
+
+    for path in listing("models"):
         rel = f"models/{path.name}"
         doc = _read(path, rel, "gmod.model/0", problems, sdir, invalid_models)
         if doc is None:
@@ -231,7 +265,7 @@ def _scan(root: Path, schemas_dir: str | Path | None = None) -> tuple[list[Probl
             problems.append(Problem(rel, "/base", "catalog.base_chain", {"base": doc["base"]}))
     machines: dict[str, dict] = {}
     invalid_machines: set[str] = set()
-    for path in sorted((root / "machines").glob("*.json")):
+    for path in listing("machines"):
         rel = f"machines/{path.name}"
         doc = _read(path, rel, "gmod.machine/0", problems, sdir, invalid_machines)
         if doc is None:
@@ -241,7 +275,7 @@ def _scan(root: Path, schemas_dir: str | Path | None = None) -> tuple[list[Probl
         if doc["id"] in machines:
             problems.append(Problem(rel, "/id", "catalog.duplicate", {"id": doc["id"]}))
         machines.setdefault(doc["id"], doc)
-    if "steam-deck" not in machines and "steam-deck" not in invalid_machines:
+    if "steam-deck" not in machines and "steam-deck" not in invalid_machines and "machines" not in unreadable:
         problems.append(Problem("machines", "", "catalog.missing_machine", {"id": "steam-deck"}))
     if problems:
         return problems, None
