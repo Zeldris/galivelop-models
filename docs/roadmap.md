@@ -28,6 +28,8 @@ descartada se queda con su id y estado `descartada`.
   (Keep a Changelog): cada viñeta con la ruta, los ids y qué cambia.
 - La versión vive en **un único sitio** cuando haya código (`pyproject.toml`); hasta entonces, aquí y en el CHANGELOG.
 - Se publica con un tag `vX.Y.Z` sobre `main`.
+- El número de sección de este archivo ordena el trabajo y **no es la versión**: la publicada es la siguiente semver al
+  publicar, y la rama de versión se nombra con ella.
 - Una versión se cierra cuando todas sus tareas están `hecho` o `descartada`, o se mueven a otra versión diciéndolo.
 - **Orden por dependencias:** lo que espera a otro repo (el validador de `gart`, D-9; los informes de GVE, D-19) no
   bloquea una versión entera; lo que no depende de nadie va antes.
@@ -114,6 +116,12 @@ Rompe los esquemas (paso a `/1`), así que sube la menor.
 | Id | Tarea | Estado |
 |---|---|---|
 | H20 | Barrido de `gmod/cli.py`: errores de argparse con `--json`, idioma de `cli.unknown_lang`, `detect --json` contra su esquema, `OSError` en `_cmd_page` (retro de la publicación de 0.6.0, P2; [spec](tasks/H20.md)) | hecho (2026-12-21) |
+
+## `0.10`
+
+| Id | Tarea | Estado |
+|---|---|---|
+| H21 | Barrido de `gmod/cli.py`: `OSError` al escribir en `manifest`, idioma de los errores de argparse con `--lang` no admitido, `UnicodeEncodeError` en los errores de uso (retro de la publicación de 0.7.0, P2; [spec](tasks/H21.md)) | pendiente |
 
 ## Después
 
