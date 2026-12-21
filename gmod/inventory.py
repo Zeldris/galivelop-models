@@ -1,12 +1,16 @@
 """`inventory` (H23): which models are in the stores of this computer. Read only (invariant 13), no network.
 
-A file of a `files` store matches a catalog file by name and bytes (and sha256 with `verify`). Docs: docs/tasks/H23.md.
+A file of a `files` store matches a catalog file by name and bytes (and sha256 with `verify`). A variant of an `ollama`
+store is found by the manifest of its `name:tag`, whose sha256 is compared with the catalog digest. Docs:
+docs/tasks/H23.md.
 """
 from __future__ import annotations
 
 import hashlib
+import json
 import os
 import platform
+import re
 import stat
 from dataclasses import dataclass
 from pathlib import Path
@@ -16,6 +20,7 @@ from gmod.catalog import Catalog
 from gmod.hardware import Hardware
 
 _CHUNK = 1 << 20
+_DIGEST = re.compile(r"sha256:[0-9a-f]{64}")
 _JUNCTION = getattr(stat, "IO_REPARSE_TAG_MOUNT_POINT", 0xA0000003)
 
 
@@ -23,9 +28,9 @@ _JUNCTION = getattr(stat, "IO_REPARSE_TAG_MOUNT_POINT", 0xA0000003)
 class Location:
     store: str  # store id
     path: str  # the store folder
-    state: str  # complete, partial, bad_size or bad_sha256
-    bytes: int  # on disk, one file per catalog file of the variant found here
-    missing: tuple = ()  # names of the catalog files that are not here
+    state: str  # complete, partial, bad_size or bad_sha256; in an `ollama` store also other_digest
+    bytes: int  # on disk: one file per catalog file of the variant, or the blobs its manifest cites
+    missing: tuple = ()  # names of the catalog files, or digests of the blobs (absent or wrong size), not here
 
     def to_dict(self) -> dict:
         return {"store": self.store, "path": self.path, "state": self.state, "bytes": self.bytes,
@@ -203,8 +208,98 @@ def _scan_files(store: str, root: str, catalog: Catalog, verify: bool, found: di
         found.setdefault(variant["id"], []).append(Location(store, root, state, total, tuple(missing)))
 
 
-# One scanner per layout; a layout without one is skipped (`ollama`: H23 step 3).
-_SCANNERS = {"files": _scan_files}
+def _subfolder(store: str, root: str, name: str, problems: list) -> list:
+    """`_walk` of `root/name`, empty if it is not there or is a link or junction."""
+    path = os.path.join(root, name)
+    try:
+        info = os.lstat(path)
+    except (FileNotFoundError, NotADirectoryError):
+        return []
+    except OSError as exc:
+        _unreadable(problems, store, path, exc)
+        return []
+    if not stat.S_ISDIR(info.st_mode) or getattr(info, "st_reparse_tag", 0) == _JUNCTION:
+        return []
+    return _walk(store, path, problems)
+
+
+def _manifest(path: str) -> tuple:
+    """`(digest, blobs)` of the manifest file: its own sha256 and `{digest: size}` of its config and layers.
+    Raises `OSError`, or `ValueError` if it is not a manifest."""
+    with open(path, "rb") as handle:
+        data = handle.read()
+    try:
+        doc = json.loads(data)
+    except RecursionError as exc:
+        raise ValueError("JSON nested too deep") from exc
+    layers = doc.get("layers") if isinstance(doc, dict) else None
+    if not isinstance(layers, list):
+        raise ValueError("not an Ollama manifest")
+    blobs: dict = {}
+    for entry in [doc.get("config"), *layers]:
+        digest = entry.get("digest") if isinstance(entry, dict) else None
+        size = entry.get("size") if isinstance(entry, dict) else None
+        if not isinstance(digest, str) or not _DIGEST.fullmatch(digest) or type(size) is not int or size < 0:
+            raise ValueError("not an Ollama manifest")
+        blobs[digest] = size
+    return "sha256:" + hashlib.sha256(data).hexdigest(), blobs
+
+
+def _manifest_key(name: str, tag: str) -> str:
+    """Where the manifest of `name:tag` is under `manifests/`; a first segment with a dot is a host."""
+    parts = name.split("/")
+    if len(parts) == 1:
+        parts = ["registry.ollama.ai", "library", *parts]
+    elif "." not in parts[0]:
+        parts = ["registry.ollama.ai", *parts]
+    return "/".join([*parts, tag])
+
+
+def _scan_ollama(store: str, root: str, catalog: Catalog, verify: bool, found: dict, unknown: list,
+                 problems: list) -> None:
+    """Like `_scan_files`, for an `ollama` store folder. `verify` changes nothing: blobs are matched by name and size."""
+    wanted: dict = {}  # manifest key -> catalog variants with that name:tag
+    for model in catalog.models:
+        for variant in model["variants"]:
+            source = variant.get("source", {})
+            if source.get("type") == "ollama":
+                wanted.setdefault(_manifest_key(source["name"], source["tag"]), []).append(variant)
+    before = len(problems)
+    manifests: list = []  # (path, key, digest, blobs)
+    for path, _, _ in _subfolder(store, root, "manifests", problems):
+        try:
+            digest, blobs = _manifest(path)
+        except (OSError, ValueError) as exc:
+            _unreadable(problems, store, path, exc)
+            continue
+        key = os.path.relpath(path, os.path.join(root, "manifests")).replace(os.sep, "/")
+        manifests.append((path, key, digest, blobs))
+    # An unread manifest may cite any blob, so then none is known to be an orphan.
+    all_read = len(problems) == before
+    folder = os.path.join(root, "blobs")
+    files = _subfolder(store, root, "blobs", problems)
+    sizes = {name: size for path, name, size in files if os.path.dirname(path) == folder}
+    cited: set = set()  # blob file names
+    for path, key, digest, blobs in manifests:
+        cited.update(d.replace(":", "-") for d in blobs)
+        if key not in wanted:
+            unknown.append(UnknownFile(store, path, sum(blobs.values())))
+            continue
+        here = {d: sizes.get(d.replace(":", "-")) for d in blobs}
+        total = sum(size for size in here.values() if size is not None)
+        missing = tuple(d for d in blobs if here[d] != blobs[d])
+        for variant in wanted[key]:
+            state = ("other_digest" if digest != variant["source"]["digest"] else
+                     "partial" if missing else "complete")
+            found.setdefault(variant["id"], []).append(Location(store, root, state, total, missing))
+    if all_read:
+        # A link has a citable name but is not in `files`: it is skipped, not unknown.
+        unknown.extend(UnknownFile(store, path, size) for path, name, size in files
+                       if os.path.dirname(path) != folder or name not in cited)
+
+
+# One scanner per layout.
+_SCANNERS = {"files": _scan_files, "ollama": _scan_ollama}
 
 
 def inventory(catalog: Catalog, *, stores: Optional[Mapping[str, Union[str, os.PathLike]]] = None,
@@ -228,9 +323,7 @@ def inventory(catalog: Catalog, *, stores: Optional[Mapping[str, Union[str, os.P
     unknown: list = []
     problems: list = []
     for store in catalog.stores:
-        scan = _SCANNERS.get(store["layout"])
-        if scan is None:
-            continue
+        scan = _SCANNERS[store["layout"]]
         for root in _roots(store, overrides.get(store["id"]), environ, home, system, problems):
             scan(store["id"], root, catalog, verify, found, unknown, problems)
     return Inventory(tuple(FoundVariant(i, tuple(found[i])) for i in sorted(found)), tuple(unknown), tuple(problems))

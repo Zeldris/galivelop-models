@@ -1,6 +1,8 @@
-"""H23 step 2: `inventory` over `files` stores (criteria 2, library side, and 3). Every tree is a temporary one."""
+"""H23 steps 2 and 3: `inventory` over `files` and `ollama` stores (criteria 2, library side, 3 and 4).
+Every tree is a temporary one."""
 import builtins
 import hashlib
+import json
 import os
 import tempfile
 import unittest
@@ -111,11 +113,6 @@ class CandidateTest(Tree):
         result = gmod.inventory(catalog, environ={}, home=self.home, system="linux")
         self.assertEqual([(u.store, u.bytes) for u in result.unknown], [("gimg", 1)])
 
-    def test_an_ollama_store_is_skipped(self):
-        self.full()
-        self.assertEqual(self.run_inventory(_catalog(layout="ollama")).to_dict(),
-                         {"variants": [], "unknown": [], "problems": []})
-
 
 class FilesTest(Tree):
     def test_complete_and_partial_with_a_shared_file(self):
@@ -207,6 +204,187 @@ class FilesTest(Tree):
         self.assertEqual([(p.code, p.path) for p in result.problems], [("inventory.unreadable", locked)])
         self.assertEqual(self.locations(result)[0].state, "partial")
         self.assertEqual(result.unknown, ())
+
+
+def _digest(data):
+    return "sha256:" + hashlib.sha256(data).hexdigest()
+
+
+CONFIG = b"config"
+WEIGHTS = b"ollama-weights"
+PARAMS = b"params"
+
+
+def _manifest(layers, config=CONFIG):
+    entry = lambda data: {"digest": _digest(data), "size": len(data)}
+    return json.dumps({"schemaVersion": 2, "config": entry(config), "layers": [entry(d) for d in layers]}).encode()
+
+
+MANIFEST = _manifest([WEIGHTS, PARAMS])
+SIZE = len(CONFIG + WEIGHTS + PARAMS)
+
+
+def _ollama_catalog(*variants):
+    """(id, name, tag, manifest bytes) per variant; one model each."""
+    models = tuple({"id": i, "variants": [{"id": i, "files": [], "source": {
+        "type": "ollama", "name": name, "tag": tag, "digest": _digest(manifest)}}]}
+                   for i, name, tag, manifest in variants)
+    return Catalog(models, {}, {}, {}, ({"id": "ol", "layout": "ollama",
+                                         "candidates": [{"os": ["linux"], "env": "MODELS"}]},))
+
+
+QWEN = ("qwen:2b", "qwen3.5", "2b", MANIFEST)
+
+
+class OllamaTest(Tree):
+    def manifest(self, data=MANIFEST, key="registry.ollama.ai/library/qwen3.5/2b", store="store"):
+        return self.write(f"{store}/manifests/{key}", data)
+
+    def blob(self, data, store="store"):
+        return self.write(f"{store}/blobs/{_digest(data).replace(':', '-')}", data)
+
+    def blobs(self, *items, store="store"):
+        for data in items or (CONFIG, WEIGHTS, PARAMS):
+            self.blob(data, store)
+
+    def run_ollama(self, *variants, **kw):
+        return self.run_inventory(_ollama_catalog(*(variants or (QWEN,))), **kw)
+
+    def only(self, result, variant="qwen:2b"):
+        (loc,) = self.locations(result, variant)
+        return loc
+
+    def test_complete(self):
+        self.manifest()
+        self.blobs()
+        result = self.run_ollama()
+        self.assertEqual(self.only(result), Location("ol", str(self.tmp / "store"), "complete", SIZE))
+        self.assertEqual((result.unknown, result.problems), ((), ()))
+
+    def test_other_digest(self):
+        self.manifest(_manifest([WEIGHTS]))
+        self.blobs(CONFIG, WEIGHTS)
+        loc = self.only(self.run_ollama())
+        self.assertEqual((loc.state, loc.bytes, loc.missing), ("other_digest", len(CONFIG + WEIGHTS), ()))
+
+    def test_partial_with_an_absent_and_a_wrong_size_blob(self):
+        self.manifest()
+        self.blobs(CONFIG)
+        self.write(f"store/blobs/{_digest(WEIGHTS).replace(':', '-')}", b"cut")
+        result = self.run_ollama()
+        loc = self.only(result)
+        self.assertEqual((loc.state, loc.bytes), ("partial", len(CONFIG) + 3))
+        self.assertEqual(loc.missing, (_digest(WEIGHTS), _digest(PARAMS)))
+        self.assertEqual(result.unknown, ())
+
+    def test_namespace_and_host_names(self):
+        self.manifest(key="registry.ollama.ai/me/mine/latest")
+        self.manifest(key="hf.co/org/repo/Q4")
+        self.blobs()
+        result = self.run_ollama(("a", "me/mine", "latest", MANIFEST), ("b", "hf.co/org/repo", "Q4", MANIFEST))
+        self.assertEqual([(v.id, v.locations[0].state) for v in result.variants], [("a", "complete"), ("b", "complete")])
+        self.assertEqual(result.unknown, ())
+
+    def test_tags_outside_the_catalog_and_orphan_blobs_are_unknown(self):
+        extra = self.manifest(_manifest([WEIGHTS]), "other.host/x/y/z")
+        self.blobs(CONFIG, WEIGHTS)
+        orphan = self.blob(b"orphan")
+        half = self.write("store/blobs/sha256-abc-partial", b"half")
+        result = self.run_ollama()
+        self.assertEqual(result.variants, ())
+        self.assertEqual({(u.path, u.bytes) for u in result.unknown},
+                         {(str(extra), len(CONFIG + WEIGHTS)), (str(orphan), 6), (str(half), 4)})
+
+    def test_a_layer_shared_by_two_tags_is_not_unknown(self):
+        self.manifest()
+        other = self.manifest(_manifest([WEIGHTS]), "registry.ollama.ai/library/qwen3.5/other")
+        self.blobs()
+        result = self.run_ollama()
+        self.assertEqual(self.only(result).state, "complete")
+        self.assertEqual([(u.path, u.bytes) for u in result.unknown], [(str(other), len(CONFIG + WEIGHTS))])
+
+    def test_two_variants_with_the_same_name_and_tag(self):
+        self.manifest()
+        self.blobs()
+        result = self.run_ollama(QWEN, ("qwen:old", "qwen3.5", "2b", b"older manifest"))
+        self.assertEqual([(v.id, v.locations[0].state) for v in result.variants],
+                         [("qwen:2b", "complete"), ("qwen:old", "other_digest")])
+        self.assertEqual(result.unknown, ())
+
+    def test_missing_folders(self):
+        (self.tmp / "store").mkdir()
+        self.assertEqual(self.run_ollama().to_dict(), {"variants": [], "unknown": [], "problems": []})
+        self.manifest()
+        result = self.run_ollama()
+        self.assertEqual((self.only(result).state, self.only(result).bytes), ("partial", 0))
+        self.assertEqual(result.problems, ())
+
+    def test_blobs_without_manifests_are_unknown(self):
+        path = self.blob(WEIGHTS)
+        result = self.run_ollama()
+        self.assertEqual([u.path for u in result.unknown], [str(path)])
+        self.assertEqual(result.problems, ())
+
+    def test_a_bad_manifest_is_a_problem_and_hides_the_orphans(self):
+        self.manifest()
+        self.blobs()
+        self.blob(b"maybe cited")
+        good = {"digest": _digest(CONFIG), "size": len(CONFIG)}
+        cases = [b"not json", b"\xff\xfe\x00", b"[" * 100000, b"[]", b"{}", json.dumps({"config": good}).encode(),
+                 json.dumps({"config": good, "layers": [1]}).encode(),
+                 json.dumps({"config": good, "layers": [{"digest": "sha256:../x", "size": 1}]}).encode(),
+                 json.dumps({"config": good, "layers": [dict(good, size="6")]}).encode()]
+        for data in cases:
+            path = self.manifest(data, "registry.ollama.ai/library/bad/latest")
+            result = self.run_ollama()
+            self.assertEqual([(p.store, p.code, p.path) for p in result.problems],
+                             [("ol", "inventory.unreadable", str(path))], data[:60])
+            self.assertEqual(self.only(result).state, "complete")
+            self.assertEqual(result.unknown, (), data[:60])
+
+    def test_an_unreadable_manifests_folder_hides_the_orphans(self):
+        self.manifest()
+        self.blobs()
+        locked = str(self.tmp / "store" / "manifests" / "registry.ollama.ai")
+        real = os.scandir
+
+        def scandir(path):
+            if str(path) == locked:
+                raise PermissionError(13, "denied", locked)
+            return real(path)
+
+        with mock.patch("os.scandir", scandir):
+            result = self.run_ollama()
+        self.assertEqual([p.path for p in result.problems], [locked])
+        self.assertEqual(result.unknown, ())
+
+    def test_links_are_not_followed(self):
+        self.manifest(store="outside")
+        self.blobs(store="outside")
+        self.manifest()
+        self.blobs(CONFIG, PARAMS)
+        name = _digest(WEIGHTS).replace(":", "-")
+        (self.tmp / "store" / "blobs" / name).symlink_to(self.tmp / "outside" / "blobs" / name)
+        link = self.tmp / "store" / "manifests" / "registry.ollama.ai" / "library" / "qwen3.5" / "linked"
+        link.symlink_to(self.tmp / "outside" / "manifests" / "registry.ollama.ai" / "library" / "qwen3.5" / "2b")
+        result = self.run_ollama(QWEN, ("linked", "qwen3.5", "linked", MANIFEST))
+        self.assertEqual([v.id for v in result.variants], ["qwen:2b"])
+        self.assertEqual((self.only(result).state, self.only(result).missing), ("partial", (_digest(WEIGHTS),)))
+        self.assertEqual(result.unknown, ())
+
+    def test_linked_manifests_and_blobs_folders_are_not_followed(self):
+        self.manifest(store="outside")
+        self.blobs(store="outside")
+        (self.tmp / "store").mkdir()
+        for name in ("manifests", "blobs"):
+            (self.tmp / "store" / name).symlink_to(self.tmp / "outside" / name, target_is_directory=True)
+        self.assertEqual(self.run_ollama().to_dict(), {"variants": [], "unknown": [], "problems": []})
+
+    def test_override_replaces_the_candidates(self):
+        self.manifest(store="other")
+        self.blobs(store="other")
+        other = str(self.tmp / "other")
+        self.assertEqual(self.only(self.run_ollama(stores={"ol": other})).path, other)
 
 
 if __name__ == "__main__":
