@@ -9,15 +9,15 @@
 | Campo | Valor |
 |---|---|
 | **Rama** | `claude/release-v0.7.2` |
-| **Fase / tarea** | 0.7.2 preparada y revisada (`SHIP`), retro aprobada, PR a `main` confirmado por la persona, 2026-12-21 |
-| **Último punto estable** | `de48a3a` en la rama; `main` en `883d45f` (PR #25) |
-| **Siguiente paso** | PR de `claude/release-v0.7.2` a `main` y fusión con el CI en verde; después, `gmod inventory` (gimg primero, sin especificar: `pending.md`). Peticiones de adopción enviadas el 2026-12-21 (P-d4wrx4, P-x4ncn6, P-m890s2, P-ev859c, P-6vq9c6, P-xkyb5b); H6 bloqueado por Zeldris/galivelop-evaluator#17 |
+| **Fase / tarea** | 0.7.2 (H22) publicada: PR #26, etiqueta `v0.7.2`, 2026-12-21 |
+| **Último punto estable** | `main` en `db6afc4` (PR #26) |
+| **Siguiente paso** | `gmod inventory` (propuesta aceptada, sin especificar: `docs/records/pending.md`), con gimg como primer consumidor: especificarlo y darlo de alta en el roadmap. Peticiones de adopción enviadas el 2026-12-21 (P-d4wrx4, P-x4ncn6, P-m890s2, P-ev859c, P-6vq9c6, P-xkyb5b); H6 bloqueado por Zeldris/galivelop-evaluator#17 |
 | **Check** | `python3 .claude/gw/scripts/md-links.py`, `python3 .claude/gw/scripts/agent-map.py`, `python3 .claude/gw/scripts/ci-local.py --validate`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 -m unittest discover -s tests -t .`: verde (350 tests) |
 | **Presupuesto de compactaciones** | 0 |
 
 ## Para la próxima publicación
 
-0.7.2: H22.
+Sin tareas cerradas desde la 0.7.2.
 
 ## Hecho (5 últimas)
 
