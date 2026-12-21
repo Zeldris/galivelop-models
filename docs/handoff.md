@@ -9,15 +9,15 @@
 | Campo | Valor |
 |---|---|
 | **Rama** | `claude/release-v0.8.0` |
-| **Fase / tarea** | Publicando 0.7.0 (H20): versión cerrada en `claude/release-v0.8.0`; retro aplicada; PR a `main`; `0.6.0` es la última publicada (PR #22, etiqueta `v0.6.0`, 2026-12-21) |
-| **Último punto estable** | `main` en `57405a7` (PR #22) |
-| **Siguiente paso** | Fusionar el PR de 0.7.0 a `main` con CI verde y confirmación de la persona, y etiqueta `v0.7.0`; después H21; H6 bloqueado por Zeldris/galivelop-evaluator#17 (abierto el 2026-12-21) |
+| **Fase / tarea** | 0.7.0 (H20) publicada: PR #24, etiqueta `v0.7.0`, 2026-12-21; H21 planificada, sin empezar |
+| **Último punto estable** | `main` en `c017ab1` (PR #24) |
+| **Siguiente paso** | H21 (`docs/tasks/H21.md`) en `claude/release-v0.7.1`, creada desde `claude/release-v0.8.0` (lleva esta bitácora); H6 bloqueado por Zeldris/galivelop-evaluator#17 (abierto el 2026-12-21) |
 | **Check** | `python3 .claude/gw/scripts/md-links.py`, `python3 .claude/gw/scripts/agent-map.py`, `python3 .claude/gw/scripts/ci-local.py --validate`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 -m unittest discover -s tests -t .`: verde (337 tests) |
 | **Presupuesto de compactaciones** | 0 |
 
 ## Para la próxima publicación
 
-0.7.0: H20 (`CHANGELOG`).
+Nada todavía.
 
 ## Hecho (5 últimas)
 
