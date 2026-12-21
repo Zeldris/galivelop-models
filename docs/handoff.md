@@ -17,7 +17,7 @@
 
 ## Para la próxima publicación
 
-Nada todavía.
+0.7.1: H21 (`CHANGELOG`).
 
 ## Hecho (5 últimas)
 
