@@ -445,3 +445,4 @@
 {"agent":"main","branch":"claude/h19-export-sweep","cacheRead":115316,"cacheWrite":1754,"date":"2026-12-20","input":4,"model":"claude-sonnet-5-5","output":577,"recorded":"2026-12-20T23:40:44Z","refs":[],"session":"3f87c988"}
 {"agent":"main","branch":"claude/release-v0.8.0","cacheRead":754697,"cacheWrite":70499,"date":"2026-12-21","input":30,"model":"claude-sonnet-5-5","output":7295,"recorded":"2026-12-21T07:09:01Z","refs":[],"session":"b5ba706a"}
 {"agent":"main","branch":"claude/release-v0.8.0","cacheRead":194379,"cacheWrite":1931,"date":"2026-12-21","input":4,"model":"claude-sonnet-5-5","output":267,"recorded":"2026-12-21T07:10:02Z","refs":[],"session":"b5ba706a"}
+{"agent":"main","branch":"claude/release-v0.8.0","cacheRead":1181041,"cacheWrite":15205,"date":"2026-12-21","input":28,"model":"claude-sonnet-5-5","output":5973,"recorded":"2026-12-21T07:53:26Z","refs":[],"session":"b5ba706a"}
