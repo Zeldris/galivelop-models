@@ -127,7 +127,7 @@ Rompe los esquemas (paso a `/1`), así que sube la menor.
 
 | Id | Tarea | Estado |
 |---|---|---|
-| H22 | Barrido de `gmod/manifest.py`: `publish` con `catalog/models` ilegible, mensajes de `published.json` malformado, humo de catálogo de solo lectura y `gmod list` con el catálogo raíz ilegible (retro 0.7.1, P2; [spec](tasks/H22.md)) | pendiente |
+| H22 | Barrido de `gmod/manifest.py`: `publish` con `catalog/models` ilegible, mensajes de `published.json` malformado, humo de catálogo de solo lectura y `gmod list` con el catálogo raíz ilegible (retro 0.7.1, P2; [spec](tasks/H22.md)) | hecho (2026-12-21) |
 
 ## Después
 
