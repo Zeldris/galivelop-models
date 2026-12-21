@@ -6,6 +6,8 @@ new entries are written in English.
 
 ## [Unreleased]
 
+## [0.7.2] - 2026-12-21
+
 ### Fixed
 
 - `gmod manifest` and `gmod page`: an unreadable `models`, `machines` or other part of the catalog is reported instead of being left out of the fingerprint; `--publish` writes nothing (H22).
