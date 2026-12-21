@@ -267,6 +267,22 @@ class OllamaTest(Tree):
         (loc,) = self.locations(result, variant)
         return loc
 
+    def test_blobs_on_another_filesystem_are_their_own_disk(self):
+        self.manifest()
+        self.blobs()
+        moved = str(self.tmp / "store" / "blobs")
+        real = os.stat
+
+        def elsewhere(path, *args, **kw):
+            info = real(path, *args, **kw)
+            if str(path) != moved:
+                return info
+            return os.stat_result((info.st_mode, info.st_ino, info.st_dev + 1, *info[3:10]))
+
+        with mock.patch("os.stat", side_effect=elsewhere):
+            disks = self.run_ollama().disks
+        self.assertEqual([(d.path, d.stores) for d in disks], [(str(self.tmp / "store"), ("ol",)), (moved, ("ol",))])
+
     def test_complete(self):
         self.manifest()
         self.blobs()

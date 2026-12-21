@@ -480,6 +480,9 @@ def inventory(catalog: Catalog, *, stores: Optional[Mapping[str, Union[str, os.P
             scan(store["id"], root, catalog, verify, found, unknown, problems, files, hashes)
             if store["layout"] == "ollama":
                 blobs.update(f[1] for f in files[before:])
+                # `blobs/` or `manifests/` may link to another disk.
+                roots.extend((store["id"], sub) for sub in (os.path.join(root, n) for n in ("blobs", "manifests"))
+                             if os.path.isdir(sub))
     duplicates = _duplicates(files, blobs, verify, hashes, problems)
     disks = _disks(roots, problems)
     fits: dict = {}
