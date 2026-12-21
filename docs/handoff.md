@@ -8,16 +8,16 @@
 
 | Campo | Valor |
 |---|---|
-| **Rama** | `claude/release-v0.7.1` |
-| **Fase / tarea** | Publicando 0.7.1 (H21): versión cerrada y retro aplicada; falta `reviewed.sh`, PR a `main` y etiqueta `v0.7.1`; `0.7.0` es la anterior (PR #24) |
-| **Último punto estable** | `main` en `c017ab1` (PR #24) |
-| **Siguiente paso** | Publicar la 0.7.1 (confirmado por la persona, Q-83): PR a `main`, fusionar con el CI en verde y etiqueta; después H22 ([spec](tasks/H22.md)) en la 0.7.2; H6 bloqueado por Zeldris/galivelop-evaluator#17 (abierto el 2026-12-21) |
+| **Rama** | `claude/release-v0.7.2` |
+| **Fase / tarea** | 0.7.1 (H21) publicada: PR #25, etiqueta `v0.7.1`, 2026-12-21; H22 sin empezar |
+| **Último punto estable** | `main` en `883d45f` (PR #25) |
+| **Siguiente paso** | H22: barrido de `gmod/manifest.py` ([spec](tasks/H22.md)), para la 0.7.2; H6 bloqueado por Zeldris/galivelop-evaluator#17 (abierto el 2026-12-21) |
 | **Check** | `python3 .claude/gw/scripts/md-links.py`, `python3 .claude/gw/scripts/agent-map.py`, `python3 .claude/gw/scripts/ci-local.py --validate`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 -m unittest discover -s tests -t .`: verde (344 tests) |
 | **Presupuesto de compactaciones** | 0 |
 
 ## Para la próxima publicación
 
-0.7.1: H21 (`CHANGELOG`). Después, 0.7.2: H22.
+0.7.2: H22.
 
 ## Hecho (5 últimas)
 
