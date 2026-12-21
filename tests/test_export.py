@@ -47,6 +47,7 @@ class ExportTest(unittest.TestCase):
         self.assertEqual(vendor["source"]["repo"], "galivelop-models")
         self.assertIn("catalog/manifest.json", vendor["files"])
         self.assertIn("catalog/licenses.json", vendor["files"])
+        self.assertIn("catalog/stores.json", vendor["files"])
         self.assertFalse(any(k.startswith(("gmod/", "gart/")) for k in vendor["files"]))
         self.assertFalse((self.dest / "catalog" / "published.json").exists())
 

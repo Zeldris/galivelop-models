@@ -1,7 +1,7 @@
 """Manifest of the catalog files and the published-versions registry (H7; stdlib plus the vendored `gart`, no network).
 
 `build_manifest(root, version)` fingerprints what `validate_catalog` reads (`COVERED_TOP` and `COVERED_DIRS`: `licenses.json`,
-`memory-rules.json`, `models/*.json`, `machines/*.json`), not every `*.json`; `check_published` reports what breaks
+`memory-rules.json`, `stores.json`, `models/*.json`, `machines/*.json`), not every `*.json`; `check_published` reports what breaks
 invariant 4 (a published catalog does not change without a version bump), with the stable codes `manifest.*`.
 """
 from __future__ import annotations
@@ -21,7 +21,7 @@ MANIFEST_FILE = "manifest.json"
 PUBLISHED_FILE = "published.json"
 PUBLISHED_KIND = "gmod.published/0"
 BASE_PUBLISHED = f"origin/main:catalog/{PUBLISHED_FILE}"  # what `check_additions_only` compares against
-COVERED_TOP = ("licenses.json", "memory-rules.json")
+COVERED_TOP = ("licenses.json", "memory-rules.json", "stores.json")
 COVERED_DIRS = ("models", "machines")
 
 
@@ -37,7 +37,7 @@ class Manifest:
 
 
 def catalog_files(root: str | Path) -> list[str]:
-    """Posix paths (relative to `root`) of the files the manifest covers, sorted: `licenses.json`, `memory-rules.json`,
+    """Posix paths (relative to `root`) of the files the manifest covers, sorted: `licenses.json`, `memory-rules.json`, `stores.json`,
     `models/*.json` and `machines/*.json`, exactly what `validate_catalog` reads (nothing nested, nothing else).
     Raises `OSError` if one of them cannot be looked at."""
     root = Path(root)

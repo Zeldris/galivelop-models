@@ -316,6 +316,10 @@ class StoresTest(CatalogCase):
         self.assertEqual([(s["id"], s["layout"]) for s in doc["stores"]],
                          [("gimg", "files"), ("gvoice", "files"), ("ollama", "ollama"), ("tarkor-ollama", "ollama")])
 
+    def test_stores_must_exist(self):
+        (self.tmp / "stores.json").unlink()
+        self.assertEqual(self.problems(), [("stores.json", "", "catalog.missing", {})])
+
     def test_unknown_layout(self):
         self.edit("stores.json", lambda d: d["stores"][0].update(layout="zip"))
         self.assertEqual([p[:3] for p in self.problems()], [("stores.json", "/stores/0/layout", "enum")])

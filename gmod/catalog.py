@@ -237,7 +237,9 @@ def _scan(root: Path, schemas_dir: str | Path | None = None) -> tuple[list[Probl
                     for j, item in enumerate(rule[key]):
                         if item in rule[key][:j]:
                             problems.append(Problem("memory-rules.json", f"/rules/{i}/{key}/{j}", "catalog.duplicate", {"id": item}))
-    if exists(root / "stores.json"):  # required once the manifest covers it (H23 step 1, pending)
+    if not exists(root / "stores.json"):
+        problems.append(Problem("stores.json", "", "catalog.missing", {}))
+    else:
         stores = _read(root / "stores.json", "stores.json", "gmod.stores/0", problems, sdir)
         if stores:
             problems.extend(Problem("stores.json", p, c, d) for p, c, d in _store_checks(stores))

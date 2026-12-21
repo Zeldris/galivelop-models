@@ -1,6 +1,6 @@
 {
-  "catalogVersion": "0.7.2",
-  "digest": "sha256:d2dd5bb6925dd13e32d962c4ff3a5402298d3311064148ea29b1103e2cf7f435",
+  "catalogVersion": "0.8.0",
+  "digest": "sha256:78b1000de598e91d5495b7e2a8749008a54e02f16b7663eb3326a59e3c61219c",
   "files": {
     "licenses.json": "sha256:a97c2b391743ccd5e7da3ddd33c91a4b15f10ccd68d5b9b8f01fd32855e9dea8",
     "machines/gpu-12gb.json": "sha256:2b2ec157814e1c92eb216dd34bf58261f4f1c88b351020dc5125f6ec7abd0de9",
@@ -20,7 +20,8 @@
     "models/qwen3.5-9b.json": "sha256:885f1bc337ef9579106524352f2adbf83b8cbbf13010df0ed478410ea32adda8",
     "models/whisper-large-v3-turbo.json": "sha256:7f544509ec7cee93680a47a501e38f4cd16767ced9c2461fb2ca1348861792fc",
     "models/whisper-small.json": "sha256:5dc371c77b73e808aa1ebc63df3e6fe085e8bbdf27edd6ea3303e3def73f8e57",
-    "models/z-image-turbo.json": "sha256:b3bb1b17437c8db88a5550c413d6302e65f9d4f804b673954786400f086df9e4"
+    "models/z-image-turbo.json": "sha256:b3bb1b17437c8db88a5550c413d6302e65f9d4f804b673954786400f086df9e4",
+    "stores.json": "sha256:99b745340c3b405cf2869d47dea9754b28b49900c195a0eba1123d9964195f73"
   },
   "kind": "gmod.manifest/0"
 }

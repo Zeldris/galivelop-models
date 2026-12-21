@@ -48,7 +48,7 @@ class BuildTest(TempCatalog):
     def test_deterministic_and_covers_the_json_files(self):
         first = build_manifest(self.root, "1.2.3")
         self.assertEqual(first, build_manifest(self.root, "1.2.3"))
-        expected = sorted(["licenses.json", "memory-rules.json"] + [p.relative_to(self.root).as_posix()
+        expected = sorted(["licenses.json", "memory-rules.json", "stores.json"] + [p.relative_to(self.root).as_posix()
                           for sub in ("models", "machines") for p in (self.root / sub).glob("*.json")])
         self.assertEqual(list(first.files), expected)
         self.assertIn("licenses.json", first.files)
