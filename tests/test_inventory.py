@@ -4,6 +4,7 @@ import builtins
 import hashlib
 import json
 import os
+import shutil
 import tempfile
 import unittest
 from pathlib import Path
@@ -358,27 +359,59 @@ class OllamaTest(Tree):
         self.assertEqual([p.path for p in result.problems], [locked])
         self.assertEqual(result.unknown, ())
 
-    def test_links_are_not_followed(self):
-        self.manifest(store="outside")
-        self.blobs(store="outside")
+    def move_and_link(self, path):
+        real = self.tmp / "moved" / path.name
+        real.parent.mkdir(exist_ok=True)
+        path.rename(real)
+        path.symlink_to(real, target_is_directory=real.is_dir())
+
+    def test_links_are_followed(self):
+        store = self.tmp / "store"
+        for case in ("manifests", "manifests/registry.ollama.ai/library",
+                     "manifests/registry.ollama.ai/library/qwen3.5/2b", "blobs",
+                     f"blobs/{_digest(WEIGHTS).replace(':', '-')}"):
+            with self.subTest(case=case):
+                self.manifest()
+                self.blobs()
+                self.move_and_link(store / case)
+                result = self.run_ollama()
+                self.assertEqual(self.only(result), Location("ol", str(store), "complete", SIZE))
+                self.assertEqual((result.unknown, result.problems), ((), ()))
+                shutil.rmtree(store)
+                shutil.rmtree(self.tmp / "moved")
+
+    def test_a_link_cycle_ends_and_an_aliased_folder_is_read_under_both_names(self):
+        library = self.manifest().parent.parent
+        self.blobs()
+        (library / "qwen3.5" / "loop").symlink_to(self.tmp / "store" / "manifests", target_is_directory=True)
+        (library / "alias").symlink_to(library / "qwen3.5", target_is_directory=True)
+        result = self.run_ollama(QWEN, ("alias", "alias", "2b", MANIFEST))
+        self.assertEqual([(v.id, v.locations[0].state) for v in result.variants],
+                         [("alias", "complete"), ("qwen:2b", "complete")])
+        self.assertEqual((result.unknown, result.problems), ((), ()))
+
+    def test_a_broken_link_under_manifests_is_a_problem_and_hides_the_orphans(self):
+        self.blobs()
+        for rel in ("manifests", "manifests/registry.ollama.ai", "manifests/registry.ollama.ai/library/q/1"):
+            with self.subTest(rel=rel):
+                link = self.tmp / "store" / rel
+                link.parent.mkdir(parents=True, exist_ok=True)
+                link.symlink_to(self.tmp / "gone")
+                result = self.run_ollama()
+                self.assertEqual([(p.code, p.path) for p in result.problems], [("inventory.unreadable", str(link))])
+                self.assertEqual(result.unknown, ())
+                link.unlink()
+                shutil.rmtree(self.tmp / "store" / "manifests", ignore_errors=True)
+
+    def test_a_broken_blob_link_is_a_problem(self):
         self.manifest()
         self.blobs(CONFIG, PARAMS)
-        name = _digest(WEIGHTS).replace(":", "-")
-        (self.tmp / "store" / "blobs" / name).symlink_to(self.tmp / "outside" / "blobs" / name)
-        link = self.tmp / "store" / "manifests" / "registry.ollama.ai" / "library" / "qwen3.5" / "linked"
-        link.symlink_to(self.tmp / "outside" / "manifests" / "registry.ollama.ai" / "library" / "qwen3.5" / "2b")
-        result = self.run_ollama(QWEN, ("linked", "qwen3.5", "linked", MANIFEST))
-        self.assertEqual([v.id for v in result.variants], ["qwen:2b"])
+        link = self.tmp / "store" / "blobs" / _digest(WEIGHTS).replace(":", "-")
+        link.symlink_to(self.tmp / "gone")
+        result = self.run_ollama()
         self.assertEqual((self.only(result).state, self.only(result).missing), ("partial", (_digest(WEIGHTS),)))
+        self.assertEqual([p.path for p in result.problems], [str(link)])
         self.assertEqual(result.unknown, ())
-
-    def test_linked_manifests_and_blobs_folders_are_not_followed(self):
-        self.manifest(store="outside")
-        self.blobs(store="outside")
-        (self.tmp / "store").mkdir()
-        for name in ("manifests", "blobs"):
-            (self.tmp / "store" / name).symlink_to(self.tmp / "outside" / name, target_is_directory=True)
-        self.assertEqual(self.run_ollama().to_dict(), {"variants": [], "unknown": [], "problems": []})
 
     def test_override_replaces_the_candidates(self):
         self.manifest(store="other")

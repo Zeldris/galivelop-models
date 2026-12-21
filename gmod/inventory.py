@@ -118,12 +118,16 @@ def _roots(store: dict, override, environ, home, system, problems: list) -> list
     return roots
 
 
-def _walk(store: str, root: str, problems: list) -> list:
-    """`(path, name, bytes)` of every regular file under `root`, by path; no link (or Windows junction) is followed."""
+def _walk(store: str, root: str, problems: list, links: str = "skip") -> list:
+    """`(path, name, bytes)` of every regular file under `root`, by path. `links`: "skip" follows no link (or Windows
+    junction); "files" follows links to files only; "all" also enters linked folders, except back into an ancestor.
+    A followed link that is broken goes to `problems`."""
     files: list = []
-    pending = [root]
+    pending = [(root, frozenset())]  # folder, real paths of the folders above it
     while pending:
-        folder = pending.pop()
+        folder, above = pending.pop()
+        if links == "all":
+            above = above | {os.path.realpath(folder)}
         try:
             with os.scandir(folder) as it:
                 entries = list(it)
@@ -132,15 +136,19 @@ def _walk(store: str, root: str, problems: list) -> list:
             continue
         for entry in entries:
             try:
-                if entry.is_symlink():
+                linked = entry.is_symlink()
+                if linked and links == "skip":
                     continue
-                info = entry.stat(follow_symlinks=False)
+                info = entry.stat(follow_symlinks=linked)
             except OSError as exc:
                 _unreadable(problems, store, entry.path, exc)
                 continue
             if stat.S_ISDIR(info.st_mode):
-                if getattr(info, "st_reparse_tag", 0) != _JUNCTION:
-                    pending.append(entry.path)
+                if links == "all":
+                    if os.path.realpath(entry.path) not in above:
+                        pending.append((entry.path, above))
+                elif not linked and getattr(info, "st_reparse_tag", 0) != _JUNCTION:
+                    pending.append((entry.path, above))
             elif stat.S_ISREG(info.st_mode):
                 files.append((entry.path, entry.name, info.st_size))
     return sorted(files)
@@ -208,19 +216,22 @@ def _scan_files(store: str, root: str, catalog: Catalog, verify: bool, found: di
         found.setdefault(variant["id"], []).append(Location(store, root, state, total, tuple(missing)))
 
 
-def _subfolder(store: str, root: str, name: str, problems: list) -> list:
-    """`_walk` of `root/name`, empty if it is not there or is a link or junction."""
+def _subfolder(store: str, root: str, name: str, problems: list, links: str) -> list:
+    """`_walk` of `root/name`, following it if it is a link; empty if it is not there. Ollama opens by path, so its
+    store is read through links."""
     path = os.path.join(root, name)
     try:
-        info = os.lstat(path)
-    except (FileNotFoundError, NotADirectoryError):
+        info = os.stat(path)
+    except (FileNotFoundError, NotADirectoryError) as exc:
+        if os.path.islink(path):  # there, but it leads nowhere
+            _unreadable(problems, store, path, exc)
         return []
     except OSError as exc:
         _unreadable(problems, store, path, exc)
         return []
-    if not stat.S_ISDIR(info.st_mode) or getattr(info, "st_reparse_tag", 0) == _JUNCTION:
+    if not stat.S_ISDIR(info.st_mode):
         return []
-    return _walk(store, path, problems)
+    return _walk(store, path, problems, links)
 
 
 def _manifest(path: str) -> tuple:
@@ -266,7 +277,7 @@ def _scan_ollama(store: str, root: str, catalog: Catalog, verify: bool, found: d
                 wanted.setdefault(_manifest_key(source["name"], source["tag"]), []).append(variant)
     before = len(problems)
     manifests: list = []  # (path, key, digest, blobs)
-    for path, _, _ in _subfolder(store, root, "manifests", problems):
+    for path, _, _ in _subfolder(store, root, "manifests", problems, "all"):
         try:
             digest, blobs = _manifest(path)
         except (OSError, ValueError) as exc:
@@ -277,7 +288,7 @@ def _scan_ollama(store: str, root: str, catalog: Catalog, verify: bool, found: d
     # An unread manifest may cite any blob, so then none is known to be an orphan.
     all_read = len(problems) == before
     folder = os.path.join(root, "blobs")
-    files = _subfolder(store, root, "blobs", problems)
+    files = _subfolder(store, root, "blobs", problems, "files")
     sizes = {name: size for path, name, size in files if os.path.dirname(path) == folder}
     cited: set = set()  # blob file names
     for path, key, digest, blobs in manifests:
@@ -293,7 +304,6 @@ def _scan_ollama(store: str, root: str, catalog: Catalog, verify: bool, found: d
                      "partial" if missing else "complete")
             found.setdefault(variant["id"], []).append(Location(store, root, state, total, missing))
     if all_read:
-        # A link has a citable name but is not in `files`: it is skipped, not unknown.
         unknown.extend(UnknownFile(store, path, size) for path, name, size in files
                        if os.path.dirname(path) != folder or name not in cited)
 
