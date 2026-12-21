@@ -9,9 +9,9 @@
 | Campo | Valor |
 |---|---|
 | **Rama** | `claude/release-v0.7.2` |
-| **Fase / tarea** | H22 hecha y fusionada en la rama (`de48a3a`); 0.7.2 sin publicar, 2026-12-21 |
+| **Fase / tarea** | 0.7.2 preparada y revisada (`SHIP`), retro pendiente de la persona, 2026-12-21 |
 | **Último punto estable** | `de48a3a` en la rama; `main` en `883d45f` (PR #25) |
-| **Siguiente paso** | Versión 0.7.2, revisión pre-PR, `gw-opt-tokens` y retro (presentarla antes del PR); el leve de `catalog/models` como archivo ya está arreglado. Peticiones de adopción enviadas el 2026-12-21 (P-d4wrx4, P-x4ncn6, P-m890s2, P-ev859c, P-6vq9c6, P-xkyb5b); H6 bloqueado por Zeldris/galivelop-evaluator#17 |
+| **Siguiente paso** | La persona decide `docs/records/retro-2026-12-21-v0.7.2-h22.md` (P1, P2); después `reviewed.sh` y PR a `main` con su confirmación. Peticiones de adopción enviadas el 2026-12-21 (P-d4wrx4, P-x4ncn6, P-m890s2, P-ev859c, P-6vq9c6, P-xkyb5b); H6 bloqueado por Zeldris/galivelop-evaluator#17 |
 | **Check** | `python3 .claude/gw/scripts/md-links.py`, `python3 .claude/gw/scripts/agent-map.py`, `python3 .claude/gw/scripts/ci-local.py --validate`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 -m unittest discover -s tests -t .`: verde (350 tests) |
 | **Presupuesto de compactaciones** | 0 |
 
