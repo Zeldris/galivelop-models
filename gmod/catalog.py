@@ -27,6 +27,7 @@ SCHEMA_FILES = {
     "gmod.published/0": "gmod.published.0.json",
     "gmod.vendor/0": "gmod.vendor.0.json",
     "gmod.page/0": "gmod.page.0.json",
+    "gmod.stores/0": "gmod.stores.0.json",
 }
 
 
@@ -120,6 +121,26 @@ def _model_checks(doc: dict) -> list[tuple[str, str, dict]]:
     return out
 
 
+def _store_checks(doc: dict) -> list[tuple[str, str, dict]]:
+    """Checks of a schema-valid stores document: unique ids; each candidate has `env` or `home`, not both, and `join`
+    only goes with `env`."""
+    out: list[tuple[str, str, dict]] = []
+    seen: set[str] = set()
+    for i, store in enumerate(doc["stores"]):
+        if store["id"] in seen:
+            out.append((f"/stores/{i}/id", "catalog.duplicate", {"id": store["id"]}))
+        seen.add(store["id"])
+        for j, candidate in enumerate(store["candidates"]):
+            cp = f"/stores/{i}/candidates/{j}"
+            if "env" not in candidate and "home" not in candidate:
+                out.append((cp, "required", {"name": "env | home"}))
+            elif "env" in candidate and "home" in candidate:
+                out.append((f"{cp}/home", "additionalProperties", {"name": "home"}))
+            if "join" in candidate and "env" not in candidate:
+                out.append((f"{cp}/join", "additionalProperties", {"name": "join"}))
+    return out
+
+
 def _read(path: Path, rel: str, kind: str, problems: list[Problem], schemas_dir: Path | None,
           invalid: set[str] | None = None) -> Any:
     """The document of `path`, or None if it does not validate: then its problems go to `problems`, and its file name
@@ -177,7 +198,8 @@ def json_files(directory: Path) -> list[Path]:
 
 
 def validate_catalog(root: str | Path, schemas_dir: str | Path | None = None) -> list[Problem]:
-    """Validate `root/{models,machines}/*.json`, `root/licenses.json` and `root/memory-rules.json`; return every problem found.
+    """Validate `root/{models,machines}/*.json`, `root/licenses.json`, `root/memory-rules.json` and
+    `root/stores.json`; return every problem found.
     An unreadable `models` or `machines` is a `catalog.read` problem; a root that cannot be searched raises `OSError`."""
     return _scan(Path(root), schemas_dir)[0]
 
@@ -215,6 +237,10 @@ def _scan(root: Path, schemas_dir: str | Path | None = None) -> tuple[list[Probl
                     for j, item in enumerate(rule[key]):
                         if item in rule[key][:j]:
                             problems.append(Problem("memory-rules.json", f"/rules/{i}/{key}/{j}", "catalog.duplicate", {"id": item}))
+    if exists(root / "stores.json"):  # required once the manifest covers it (H23 step 1, pending)
+        stores = _read(root / "stores.json", "stores.json", "gmod.stores/0", problems, sdir)
+        if stores:
+            problems.extend(Problem("stores.json", p, c, d) for p, c, d in _store_checks(stores))
     for name, kind in (("manifest.json", "gmod.manifest/0"), ("published.json", "gmod.published/0")):
         if exists(root / name):
             _read(root / name, name, kind, problems, sdir)

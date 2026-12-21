@@ -108,6 +108,7 @@ class CatalogCase(unittest.TestCase):
             (self.tmp / sub).mkdir()
         shutil.copy(ROOT / "catalog" / "licenses.json", self.tmp / "licenses.json")
         shutil.copy(ROOT / "catalog" / "memory-rules.json", self.tmp / "memory-rules.json")
+        shutil.copy(ROOT / "catalog" / "stores.json", self.tmp / "stores.json")
         shutil.copy(ROOT / "catalog" / "machines" / "steam-deck.json", self.tmp / "machines")
         shutil.copy(FIXTURES / "valid" / "model-ollama.json", self.tmp / "models" / "llama3.1-8b-instruct.json")
         shutil.copy(FIXTURES / "valid" / "model-lora.json", self.tmp / "models" / "llama3.1-8b-lora.json")
@@ -300,6 +301,52 @@ class NoRuleTest(CatalogCase):
         self.assertEqual(self.problems(), [("memory-rules.json", "", "required", {"name": "rules"})])
         (self.tmp / "memory-rules.json").unlink()
         self.assertEqual(self.problems(), [("memory-rules.json", "", "catalog.missing", {})])
+
+
+class StoresTest(CatalogCase):
+    """H23: `stores.json` (gmod.stores/0)."""
+
+    def candidate(self, change):
+        self.edit("stores.json", lambda d: change(d["stores"][0]["candidates"][0]))
+        return [p[:3] for p in self.problems()]
+
+    def test_starting_stores(self):
+        self.assertEqual(self.problems(), [])
+        doc = json.loads((ROOT / "catalog" / "stores.json").read_text(encoding="utf-8"))
+        self.assertEqual([(s["id"], s["layout"]) for s in doc["stores"]],
+                         [("gimg", "files"), ("gvoice", "files"), ("ollama", "ollama"), ("tarkor-ollama", "ollama")])
+
+    def test_unknown_layout(self):
+        self.edit("stores.json", lambda d: d["stores"][0].update(layout="zip"))
+        self.assertEqual([p[:3] for p in self.problems()], [("stores.json", "/stores/0/layout", "enum")])
+
+    def test_candidate_without_env_nor_home(self):
+        self.assertEqual(self.candidate(lambda c: c.pop("env")),
+                         [("stores.json", "/stores/0/candidates/0", "required")])
+        self.assertEqual(self.problems()[0][3], {"name": "env | home"})
+
+    def test_candidate_with_env_and_home(self):
+        self.assertEqual(self.candidate(lambda c: c.update(home=["x"])),
+                         [("stores.json", "/stores/0/candidates/0/home", "additionalProperties")])
+
+    def test_join_needs_env(self):
+        def change(c):
+            del c["env"]
+            c.update(home=["x"], join=["y"])
+        self.assertEqual(self.candidate(change), [("stores.json", "/stores/0/candidates/0/join", "additionalProperties")])
+
+    def test_unknown_os(self):
+        self.assertEqual(self.candidate(lambda c: c.update(os=["darwin"])),
+                         [("stores.json", "/stores/0/candidates/0/os/0", "enum")])
+
+    def test_parent_directory_is_not_a_segment(self):
+        self.assertEqual(self.candidate(lambda c: c.update(join=[".."])),
+                         [("stores.json", "/stores/0/candidates/0/join/0", "pattern")])
+
+    def test_duplicate_store_id(self):
+        doc = self.edit("stores.json", lambda d: d["stores"].append(d["stores"][0]))
+        self.assertEqual([p[:3] for p in self.problems()],
+                         [("stores.json", f"/stores/{len(doc['stores']) - 1}/id", "catalog.duplicate")])
 
 
 class SchemaLoadTest(unittest.TestCase):

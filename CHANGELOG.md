@@ -6,6 +6,10 @@ new entries are written in English.
 
 ## [Unreleased]
 
+### Added
+
+- `catalog/stores.json` (`gmod.stores/0`): the model stores of the machine, checked by `validate_catalog`; not yet part of the manifest or the export (H23).
+
 ## [0.7.2] - 2026-12-21
 
 ### Fixed

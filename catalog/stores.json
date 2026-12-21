@@ -1,0 +1,41 @@
+{
+  "kind": "gmod.stores/0",
+  "stores": [
+    {
+      "id": "gimg",
+      "layout": "files",
+      "candidates": [
+        { "os": ["linux", "windows"], "env": "GVIG_MODELS_HOME" },
+        { "os": ["linux"], "env": "XDG_DATA_HOME", "join": ["gimg", "models"] },
+        { "os": ["linux", "windows"], "home": [".local", "share", "gimg", "models"] },
+        { "os": ["linux", "windows"], "home": [".local", "share", "gvig", "models"] }
+      ]
+    },
+    {
+      "id": "gvoice",
+      "layout": "files",
+      "candidates": [
+        { "os": ["linux", "windows"], "env": "GVOICE_MODELS_HOME" },
+        { "os": ["linux"], "env": "XDG_DATA_HOME", "join": ["galivelop-voice", "models"] },
+        { "os": ["linux", "windows"], "home": [".local", "share", "galivelop-voice", "models"] }
+      ]
+    },
+    {
+      "id": "ollama",
+      "layout": "ollama",
+      "candidates": [
+        { "os": ["linux", "windows"], "env": "OLLAMA_MODELS" },
+        { "os": ["linux", "windows"], "home": [".ollama", "models"] }
+      ]
+    },
+    {
+      "id": "tarkor-ollama",
+      "layout": "ollama",
+      "candidates": [
+        { "os": ["linux"], "env": "XDG_DATA_HOME", "join": ["tarkor", "ia", "modelos"] },
+        { "os": ["linux"], "home": [".local", "share", "tarkor", "ia", "modelos"] },
+        { "os": ["windows"], "env": "LOCALAPPDATA", "join": ["Tarkor", "ia", "modelos"] }
+      ]
+    }
+  ]
+}

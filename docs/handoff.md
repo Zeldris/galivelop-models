@@ -9,10 +9,10 @@
 | Campo | Valor |
 |---|---|
 | **Rama** | `claude/h23-inventory` |
-| **Fase / tarea** | H23 `gmod inventory`: diseño cerrado (Q-84 a Q-98, D-28), spec en `docs/tasks/H23.md`, roadmap `0.12`; sin código. 0.7.2 publicada (PR #26, `v0.7.2`) |
+| **Fase / tarea** | H23 `gmod inventory`: diseño cerrado (Q-84 a Q-98, D-28), spec en `docs/tasks/H23.md`, roadmap `0.12`; paso 1 a medias: esquema `gmod.stores/0`, `catalog/stores.json` (sin `$TARKOR_DATOS`, P-ev859c), validación y README hechos. 0.7.2 publicada (PR #26, `v0.7.2`) |
 | **Último punto estable** | `main` en `db6afc4` (PR #26) |
-| **Siguiente paso** | H23, paso 1 de la spec: `gmod.stores/0`, `catalog/stores.json`, validación, manifiesto y `catalog/README.md`, repartido a un `gw-worker` (`gw-orchestrate-dealer`). Peticiones de adopción abiertas (P-d4wrx4, P-x4ncn6, P-m890s2, P-ev859c, P-6vq9c6, P-xkyb5b); H6 bloqueado por Zeldris/galivelop-evaluator#17 |
-| **Check** | `python3 .claude/gw/scripts/md-links.py`, `python3 .claude/gw/scripts/agent-map.py`, `python3 .claude/gw/scripts/ci-local.py --validate`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 -m unittest discover -s tests -t .`: verde (350 tests) |
+| **Siguiente paso** | H23, cerrar el paso 1 de la spec: decidir la versión (la huella cambia y 0.7.2 ya está publicada: subir `pyproject.toml`, p. ej. 0.8.0, y publicar en `catalog/published.json`); después `stores.json` en `COVERED_TOP` (manifiesto y exportación), obligatorio en `validate_catalog`, y `manifest.json` regenerado. Luego el paso 2 (núcleo de `gmod/inventory.py` para `files`). Peticiones de adopción abiertas (P-d4wrx4, P-x4ncn6, P-m890s2, P-ev859c, P-6vq9c6, P-xkyb5b); H6 bloqueado por Zeldris/galivelop-evaluator#17 |
+| **Check** | `python3 .claude/gw/scripts/md-links.py`, `python3 .claude/gw/scripts/agent-map.py`, `python3 .claude/gw/scripts/ci-local.py --validate`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 -m unittest discover -s tests -t .`: verde (358 tests) |
 | **Presupuesto de compactaciones** | 1 (diseño de H23) |
 
 ## Para la próxima publicación

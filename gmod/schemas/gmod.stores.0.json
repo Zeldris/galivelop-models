@@ -1,0 +1,84 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "gmod.stores/0",
+  "description": "Almacenes: carpetas donde una app guarda modelos (H23, D-28). Que cada candidato tenga env o home (no los dos), join solo con env e ids sin repetir lo comprueba gmod/catalog.py.",
+  "type": "object",
+  "required": [
+    "kind",
+    "stores"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "kind": {
+      "const": "gmod.stores/0"
+    },
+    "stores": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "layout",
+          "candidates"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9._-]*$"
+          },
+          "layout": {
+            "enum": [
+              "ollama",
+              "files"
+            ]
+          },
+          "candidates": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "required": [
+                "os"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "os": {
+                  "type": "array",
+                  "minItems": 1,
+                  "items": {
+                    "enum": [
+                      "linux",
+                      "windows"
+                    ]
+                  }
+                },
+                "env": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+                },
+                "join": {
+                  "type": "array",
+                  "minItems": 1,
+                  "items": {
+                    "type": "string",
+                    "pattern": "^\\.?[A-Za-z0-9_-][A-Za-z0-9._-]*$"
+                  }
+                },
+                "home": {
+                  "type": "array",
+                  "minItems": 1,
+                  "items": {
+                    "type": "string",
+                    "pattern": "^\\.?[A-Za-z0-9_-][A-Za-z0-9._-]*$"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
