@@ -1,5 +1,6 @@
-"""H23 steps 2 to 4: `inventory` over `files` and `ollama` stores (criteria 2, library side, and 3 to 6).
+"""H23 steps 2 to 5: `inventory` over `files` and `ollama` stores (criteria 2, library side, and 3 to 6).
 Every tree is a temporary one, and the hardware is always given."""
+import ast
 import builtins
 import hashlib
 import json
@@ -113,6 +114,20 @@ class CandidateTest(Tree):
         other = self.full("other")
         result = self.run_inventory(stores={"app": other})
         self.assertEqual([loc.path for loc in self.locations(result)], [other])
+
+    def test_empty_override_is_rejected(self):
+        with self.assertRaises(ValueError) as caught:
+            self.run_inventory(stores={"app": ""})
+        self.assertEqual(caught.exception.args, ("inventory.empty_store", {"store": "app"}))
+
+    def test_override_that_is_not_a_folder_is_a_problem(self):
+        gone, plain = self.tmp / "gone", self.write("plain", b"x")
+        for folder in (gone, plain):
+            result = self.run_inventory(stores={"app": folder})
+            self.assertEqual([(p.store, p.code, p.path) for p in result.problems],
+                             [("app", "inventory.store_missing", str(folder))])
+        # a default candidate that is not there stays silent
+        self.assertEqual(self.run_inventory(environ={"MODELS": str(gone)}).problems, ())
 
     def test_unknown_store_id(self):
         with self.assertRaises(ValueError) as caught:
@@ -623,11 +638,78 @@ class FitTest(Tree):
         self.assertEqual(result.want[0].state, "partial")
 
     def test_unknown_ids(self):
-        for kw, args in (({"want": ["flux"]}, ("inventory.unknown_variant", {"id": "flux"})),
+        for kw, args in (({"want": ["flux"]}, ("cli.fit.unknown_variant", {"id": "flux"})),
                          ({"machine": "nope"}, ("recommend.unknown_machine", {"machine": "nope"}))):
             with self.assertRaises(ValueError) as caught:
                 self.run_inventory(**kw)
             self.assertEqual(caught.exception.args, args)
+
+
+def _snapshot(root):
+    """Every path under `root` with its content (or link target) and mtime."""
+    out = {}
+    for folder, dirs, files in os.walk(root):
+        for name in [".", *dirs, *files]:
+            path = os.path.normpath(os.path.join(folder, name))
+            if os.path.islink(path):
+                content = os.readlink(path)
+            elif os.path.isdir(path):
+                content = None
+            else:
+                content = Path(path).read_bytes()
+            out[os.path.relpath(path, root)] = (content, os.lstat(path).st_mtime_ns)
+    return out
+
+
+WRITERS = {"remove", "unlink", "rmtree", "rename", "renames", "replace", "rmdir", "removedirs", "write", "write_text",
+           "write_bytes", "writelines", "mkdir", "makedirs", "touch", "truncate", "chmod", "utime", "symlink", "link",
+           "symlink_to", "hardlink_to", "copy", "copy2", "copyfile", "copytree", "move", "dump"}
+
+
+def _writes(source):
+    """The calls of `source` that open for writing, delete or rename. `text.replace(old, new)` takes two arguments and
+    is not one; `os.replace` and `Path.replace` are."""
+    found = []
+    for node in ast.walk(ast.parse(source)):
+        if not isinstance(node, ast.Call):
+            continue
+        func = node.func
+        name = func.attr if isinstance(func, ast.Attribute) else getattr(func, "id", None)
+        if name == "open":
+            modes = node.args[1:2] + [k.value for k in node.keywords if k.arg == "mode"]
+            read = not modes or (isinstance(modes[0], ast.Constant) and modes[0].value in ("r", "rb"))
+            if isinstance(func, ast.Attribute) or not read:  # os.open and Path.open take other arguments
+                found.append(name)
+        elif name in WRITERS:
+            if not (name == "replace" and isinstance(func, ast.Attribute) and len(node.args) == 2
+                    and not (isinstance(func.value, ast.Name) and func.value.id == "os")):
+                found.append(name)
+    return found
+
+
+class ReadOnlyTest(Tree):
+    """Invariant 13."""
+
+    def test_the_tree_is_left_as_it_was(self):
+        self.full()
+        self.full("second")
+        self.write("store/leftover.part", b"half")
+        self.write("store/vae2/ae.safetensors", b"wrong size")
+        (self.tmp / "store" / "link").symlink_to(self.tmp / "second", target_is_directory=True)
+        environ = {"MODELS": str(self.tmp / "store"), "SECOND": str(self.tmp / "second")}
+        before = _snapshot(self.tmp)
+        for verify in (False, True):
+            self.run_inventory(environ=environ, verify=verify, want=["olm:gguf-q4_0"], machine="small")
+            self.run_inventory(_catalog(layout="ollama"), environ, verify=verify, machine="small")
+        self.assertEqual(_snapshot(self.tmp), before)
+
+    def test_the_code_does_not_write(self):
+        self.assertEqual(_writes((ROOT / "gmod" / "inventory.py").read_text(encoding="utf-8")), [])
+
+    def test_the_scan_sees_a_write(self):
+        source = ('open(p, "w")\nos.replace(a, b)\np.replace(b)\nshutil.rmtree(p)\np.unlink()\nos.open(p, 0)\n'
+                  'open(p, "rb")\ns.replace("a", "b")')
+        self.assertEqual(sorted(_writes(source)), ["open", "open", "replace", "replace", "rmtree", "unlink"])
 
 
 if __name__ == "__main__":

@@ -1,0 +1,324 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "gmod.inventory/0",
+  "description": "La salida de `gmod inventory --json` (docs/tasks/H23.md): códigos y parámetros, sin textos traducidos.",
+  "type": "object",
+  "required": [
+    "schema",
+    "variants",
+    "unknown",
+    "problems",
+    "duplicates",
+    "disks",
+    "want"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schema": {
+      "const": "gmod.inventory/0"
+    },
+    "variants": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "locations",
+          "fit"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "locations": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "store",
+                "path",
+                "state",
+                "bytes",
+                "missing"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "store": {
+                  "type": "string"
+                },
+                "path": {
+                  "type": "string"
+                },
+                "state": {
+                  "enum": [
+                    "complete",
+                    "partial",
+                    "other_digest",
+                    "bad_sha256",
+                    "bad_size"
+                  ]
+                },
+                "bytes": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "missing": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          "fit": {
+            "$ref": "#/$defs/fit"
+          }
+        }
+      }
+    },
+    "unknown": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "store",
+          "path",
+          "bytes"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "store": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          },
+          "bytes": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      }
+    },
+    "problems": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "store",
+          "code",
+          "path",
+          "reason"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "store": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "duplicates": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "name",
+          "bytes",
+          "sha256",
+          "copies",
+          "reclaimableBytes"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "bytes": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "sha256": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "copies": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "store",
+                "path"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "store": {
+                  "type": "string"
+                },
+                "path": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "reclaimableBytes": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      }
+    },
+    "disks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "path",
+          "freeBytes",
+          "totalBytes",
+          "stores"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "freeBytes": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "totalBytes": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "stores": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "want": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "state",
+          "fit"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "complete",
+              "partial",
+              "other_digest",
+              "bad_sha256",
+              "bad_size",
+              "missing"
+            ]
+          },
+          "fit": {
+            "$ref": "#/$defs/fit"
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "fit": {
+      "type": "object",
+      "required": [
+        "verdict",
+        "variant",
+        "runtime",
+        "estimateMiB",
+        "availableMiB",
+        "pool",
+        "reason"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "verdict": {
+          "enum": [
+            "fits",
+            "tight",
+            "no",
+            "unknown"
+          ]
+        },
+        "variant": {
+          "type": "string"
+        },
+        "runtime": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "estimateMiB": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "availableMiB": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "pool": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "gpu",
+            "shared",
+            "ram",
+            null
+          ]
+        },
+        "reason": {
+          "type": "object",
+          "required": [
+            "code",
+            "params"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "code": {
+              "type": "string"
+            },
+            "params": {
+              "type": "object"
+            }
+          }
+        }
+      }
+    }
+  }
+}

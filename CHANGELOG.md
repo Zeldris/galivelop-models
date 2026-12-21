@@ -9,6 +9,7 @@ new entries are written in English.
 ### Added
 
 - `catalog/stores.json` (`gmod.stores/0`): the model stores of the machine, checked by `validate_catalog`, which reports a catalog without it, and part of the manifest and the export (H23).
+- `gmod inventory` (command) and `gmod.inventory()` (Python): read-only inventory of the models in the stores, with their state, fit, duplicates, disks and wanted variants; `--json` follows the `gmod.inventory/0` schema (H23).
 
 ## [0.7.2] - 2026-12-21
 

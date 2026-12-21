@@ -151,17 +151,20 @@ def _candidates(store: dict, override, environ: Mapping[str, str], home: Path, s
 
 
 def _roots(store: dict, override, environ, home, system, problems: list) -> list:
-    """The candidates that are folders, each real folder once."""
+    """The candidates that are folders, each real folder once; an override that is not one is a problem."""
     roots: list = []
     seen: set = set()
     for path in _candidates(store, override, environ, home, system):
         try:
-            if not stat.S_ISDIR(os.stat(path).st_mode):
-                continue
-        except (FileNotFoundError, NotADirectoryError):
-            continue
+            is_dir, reason = stat.S_ISDIR(os.stat(path).st_mode), ""
+        except (FileNotFoundError, NotADirectoryError) as exc:
+            is_dir, reason = False, str(exc)
         except OSError as exc:
             _unreadable(problems, store["id"], str(path), exc)
+            continue
+        if not is_dir:
+            if override is not None:
+                problems.append(InventoryProblem(store["id"], "inventory.store_missing", str(path), reason))
             continue
         real = os.path.realpath(path)
         if real not in seen:
@@ -446,18 +449,20 @@ def inventory(catalog: Catalog, *, stores: Optional[Mapping[str, Union[str, os.P
     `stores` (store id -> folder) replaces the candidates of those stores. `want` (variant ids) gets the best state and
     the fit of each, found or `missing`. `machine` (a catalog machine id, a `gmod.machine/0` dict or a `Hardware`) is
     what the fit is for; None detects this computer, only if there is something to fit. An unknown store, variant or
-    machine id raises `ValueError`.
+    machine id, or an empty store folder, raises `ValueError`.
     """
     overrides = dict(stores or {})
     known = {s["id"] for s in catalog.stores}
-    for store_id in overrides:
+    for store_id, folder in overrides.items():
         if store_id not in known:
             raise ValueError("inventory.unknown_store", {"store": store_id})
+        if not os.fspath(folder):  # it would scan the current folder
+            raise ValueError("inventory.empty_store", {"store": store_id})
     variants = {v["id"]: v for model in catalog.models for v in model["variants"]}
     want = tuple(dict.fromkeys(want))
     for variant_id in want:
         if variant_id not in variants:
-            raise ValueError("inventory.unknown_variant", {"id": variant_id})
+            raise ValueError("cli.fit.unknown_variant", {"id": variant_id})  # the same text as `gmod fit`
     if isinstance(machine, str):
         if machine not in catalog.machines:
             raise ValueError("recommend.unknown_machine", {"machine": machine})

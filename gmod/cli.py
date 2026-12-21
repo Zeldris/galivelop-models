@@ -1,8 +1,10 @@
-"""The `gmod` command (H8): detect, fit, recommend, manifest, list, show, export and page (stdlib, no network).
+"""The `gmod` command (H8): detect, fit, recommend, manifest, list, show, export, page and inventory (stdlib, no
+network).
 
 Texts come from `gmod.i18n`; `--json` writes codes and parameters only, never translated texts. Exit codes: 0 fine,
 1 a negative result or a problem (does not fit, unknown id, stale manifest, invalid catalog), 2 incorrect usage
-(argparse, unknown task or license use); with `--json`, usage errors are a problem list too. Docs: docs/tasks/H8.md.
+(argparse, unknown task or license use); with `--json`, usage errors are a problem list too. In `inventory`, 1 is a
+`--want` variant that is not complete, and 2 also covers unknown ids and a bad catalog. Docs: docs/tasks/H8.md and H23.md.
 """
 from __future__ import annotations
 
@@ -21,6 +23,7 @@ from gmod.catalog import Catalog, CatalogError, Problem, load_catalog, validate_
 from gmod.fit import fit_runtimes
 from gmod.hardware import detect_hardware
 from gmod.i18n import FALLBACK, available, default_lang, normalise, t
+from gmod.inventory import inventory
 from gmod.manifest import check_published, publish_version, write_manifest
 from gmod.recommend import TASKS, recommend
 
@@ -175,6 +178,12 @@ def _parser(lang: str) -> _Parser:
     p.add_argument("--with-code", dest="with_code", action="store_true", help=h("cli.help.export.with_code"))
     p = add("page", "cli.help.page")
     p.add_argument("dest", help=h("cli.help.page.dest"))
+    p = add("inventory", "cli.help.inventory")
+    p.add_argument("--want", nargs="+", action="extend", default=[], metavar="ID", help=h("cli.help.inventory.want"))
+    p.add_argument("--machine", help=h("cli.help.machine"))
+    p.add_argument("--store", nargs="+", action="extend", default=[], metavar="ID=DIR",
+                   help=h("cli.help.inventory.store"))
+    p.add_argument("--verify", action="store_true", help=h("cli.help.inventory.verify"))
     return parser
 
 
@@ -273,14 +282,18 @@ def _mib(value) -> str:
     return "—" if value is None else f"{value} MiB"
 
 
-def _fit_line(out: _Out, f) -> str:
+def _fit_reason(out: _Out, f) -> str:
     params = dict(f.params)
     params.setdefault("runtime", f.runtime)
     if "pool" in params:
         params["pool"] = out.t("pool." + params["pool"])
+    return _code_text(f.reason, params, out.lang)
+
+
+def _fit_line(out: _Out, f) -> str:
     return out.t("cli.fit.line", runtime=f.runtime, verdict=out.t("verdict." + f.verdict), estimate=_mib(f.estimate_mib),
                  available=_mib(f.available_mib), pool=out.t("pool." + f.pool) if f.pool else None,
-                 reason=_code_text(f.reason, params, out.lang))
+                 reason=_fit_reason(out, f))
 
 
 def _cmd_fit(out: _Out, args, root: Path) -> int:
@@ -496,8 +509,84 @@ def _cmd_page(out: _Out, args, root: Path) -> int:
     return 0
 
 
+def _size(value: int) -> str:
+    """Bytes as whole MiB, rounded up."""
+    return _mib(-(-value // (1024 * 1024)))
+
+
+def _table(out: _Out, title: str, columns: tuple, rows: list) -> None:
+    """A titled table with one `cli.inventory.col.*` header per column; nothing without rows."""
+    if not rows:
+        return
+    cells = [[out.t("cli.inventory.col." + c) for c in columns]]
+    cells += [[_printable(str(value)) for value in row] for row in rows]
+    widths = [max(len(row[i]) for row in cells) for i in range(len(columns))]
+    out.out("")
+    out.out(out.t(title))
+    for row in cells:
+        out.out("  " + "  ".join(value.ljust(width) for value, width in zip(row, widths)).rstrip())
+
+
+def _inventory_tables(out: _Out, result) -> None:
+    """The text output. The unknown files have no total: not all of them are space to reclaim."""
+    def state(value: str) -> str:
+        return out.t("cli.inventory.state." + value)
+
+    if not result.variants:
+        out.out(out.t("cli.inventory.empty"))
+    _table(out, "cli.inventory.variants", ("variant", "store", "state", "size", "missing", "folder"),
+           [(v.id, loc.store, state(loc.state), _size(loc.bytes), ", ".join(loc.missing) or "—", loc.path)
+            for v in result.variants for loc in v.locations])
+    _table(out, "cli.inventory.want", ("variant", "state"), [(w.id, state(w.state)) for w in result.want])
+    fits = {v.id: v.fit for v in result.variants}
+    fits.update((w.id, w.fit) for w in result.want)
+    _table(out, "cli.inventory.fit", ("variant", "verdict", "estimate", "available", "pool", "reason"),
+           [(i, out.t("verdict." + f.verdict), _mib(f.estimate_mib), _mib(f.available_mib),
+             out.t("pool." + f.pool) if f.pool else "—", _fit_reason(out, f)) for i, f in fits.items()])
+    _table(out, "cli.inventory.duplicates", ("file", "size", "reclaimable", "store", "path"),
+           [((d.name, _size(d.bytes), _size(d.reclaimable_bytes)) if n == 0 else ("", "", "")) + (store, path)
+            for d in result.duplicates for n, (store, path) in enumerate(d.copies)])
+    _table(out, "cli.inventory.unknown", ("store", "size", "path"),
+           [(u.store, _size(u.bytes), u.path) for u in result.unknown])
+    _table(out, "cli.inventory.disks", ("folder", "free", "total", "stores"),
+           [(d.path, _size(d.free_bytes), _size(d.total_bytes), ", ".join(d.stores)) for d in result.disks])
+    _table(out, "cli.inventory.problems", ("store", "problem"),
+           [(p.store, _code_text(p.code, {"path": p.path, "reason": p.reason}, out.lang)) for p in result.problems])
+
+
+def _cmd_inventory(out: _Out, args, root: Path) -> int:
+    stores = {}
+    for value in args.store:
+        store_id, equals, folder = value.partition("=")
+        if not equals:
+            raise _Usage(out.t("cli.inventory.bad_store", value=value), "cli.inventory.bad_store", {"value": value})
+        stores[store_id] = folder
+    cat = _load(out, root)
+    if cat is None:
+        return 2
+    try:
+        result = inventory(cat, stores=stores, want=args.want, verify=args.verify, machine=args.machine)
+    except OSError as exc:  # what the scan does not turn into a problem of its own
+        out.fail("inventory.unreadable", path=str(exc.filename or "."), reason=str(exc))
+        return 1
+    except ValueError as exc:
+        if not (len(exc.args) == 2 and isinstance(exc.args[0], str) and isinstance(exc.args[1], dict)):
+            raise
+        out.fail(exc.args[0], **exc.args[1])
+        return 2
+    if out.json:
+        out.doc({"schema": "gmod.inventory/0", **result.to_dict()})
+    else:
+        _inventory_tables(out, result)
+    incomplete = [w.id for w in result.want if w.state != "complete"]
+    if incomplete and not out.json:
+        out.err(out.t("cli.inventory.want_incomplete", ids=incomplete))
+    return 1 if incomplete else 0
+
+
 COMMANDS = {"detect": _cmd_detect, "fit": _cmd_fit, "recommend": _cmd_recommend, "manifest": _cmd_manifest,
-            "list": _cmd_list, "show": _cmd_show, "export": _cmd_export, "page": _cmd_page}
+            "list": _cmd_list, "show": _cmd_show, "export": _cmd_export, "page": _cmd_page,
+            "inventory": _cmd_inventory}
 
 
 def main(argv: list[str] | None = None) -> int:

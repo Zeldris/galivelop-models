@@ -9,11 +9,11 @@
 | Campo | Valor |
 |---|---|
 | **Rama** | `claude/h23-inventory` |
-| **Fase / tarea** | H23 `gmod inventory` (roadmap `0.12`, spec `docs/tasks/H23.md`, Q-84 a Q-98, D-28): pasos 1 a 4 hechos y revisados (`catalog/stores.json`; `gmod.inventory(...)` para almacenes `files` y `ollama`, con repetidos, discos, encaje y `want`); la línea de `CHANGELOG` de la API va en el paso 5. La 0.8.0 está en la rama, sin etiqueta ni subida a `main`; un cambio posterior de `catalog/` antes de `main` obliga a actualizar su huella en `catalog/published.json`. 0.7.2 publicada (PR #26, `v0.7.2`) |
+| **Fase / tarea** | H23 `gmod inventory` (roadmap `0.12`, spec `docs/tasks/H23.md`, Q-84 a Q-98, D-28): pasos 1 a 4 hechos y revisados, paso 5 hecho sin revisar (`catalog/stores.json`; `gmod.inventory(...)` para almacenes `files` y `ollama`, con repetidos, discos, encaje y `want`; orden `gmod inventory`, esquema `gmod.inventory/0`, invariante 13 y línea de `CHANGELOG`; decisiones en la spec). La 0.8.0 está en la rama, sin etiqueta ni subida a `main`; un cambio posterior de `catalog/` antes de `main` obliga a actualizar su huella en `catalog/published.json`. 0.7.2 publicada (PR #26, `v0.7.2`) |
 | **Último punto estable** | `main` en `db6afc4` (PR #26) |
-| **Siguiente paso** | H23, paso 5 de la spec: CLI, textos es/en, esquema `gmod.inventory/0`, códigos de salida e invariante 13 (criterios 7 a 9), con la línea de `CHANGELOG`. Peticiones de adopción abiertas (P-d4wrx4, P-x4ncn6, P-m890s2, P-ev859c, P-6vq9c6, P-xkyb5b); H6 bloqueado por Zeldris/galivelop-evaluator#17 |
+| **Siguiente paso** | H23, paso 6 de la spec: peticiones de adopción (que confirmen su entrada de `stores.json`). Peticiones de adopción abiertas (P-d4wrx4, P-x4ncn6, P-m890s2, P-ev859c, P-6vq9c6, P-xkyb5b); H6 bloqueado por Zeldris/galivelop-evaluator#17 |
 | **Check** | `python3 .claude/gw/scripts/md-links.py`, `python3 .claude/gw/scripts/agent-map.py`, `python3 .claude/gw/scripts/ci-local.py --validate`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 -m unittest discover -s tests -t .`: verde (410 tests) |
-| **Presupuesto de compactaciones** | 1 (diseño de H23); paso 2: 0; paso 3: 0; paso 4: 0 |
+| **Presupuesto de compactaciones** | 1 (diseño de H23); paso 2: 0; paso 3: 0; paso 4: 0; paso 5: 0 |
 
 ## Para la próxima publicación
 

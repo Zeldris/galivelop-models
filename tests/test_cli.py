@@ -19,6 +19,7 @@ from gmod.cli import default_catalog, main
 from gmod.hardware import Cpu, Gpu, Hardware
 from gmod.manifest import publish_version
 from tests.test_fit import gpu, machine, rule, rules_doc, variant
+from tests.test_inventory import DIFFUSION, Tree, _catalog
 
 ROOT = Path(__file__).resolve().parent.parent
 CATALOG = ROOT / "catalog"
@@ -977,6 +978,113 @@ class UsageTest(unittest.TestCase):
 
     def test_entry_point_is_declared(self):
         self.assertIn('gmod = "gmod.cli:main"', (ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+
+
+class H23InventoryTest(Tree):
+    """Criteria 7 and 8. The catalog is the synthetic one of test_inventory; the environment only names temporary
+    folders, so the real home folder is never read."""
+    WANT = "flux:gguf-q8_0"
+
+    def setUp(self):
+        super().setUp()
+        self.store = self.full()
+        for patch in (mock.patch("gmod.cli.load_catalog", return_value=_catalog()),
+                      mock.patch.dict("os.environ", {"HOME": str(self.home), "USERPROFILE": str(self.home),
+                                                     "MODELS": self.store}, clear=True)):
+            patch.start()
+            self.addCleanup(patch.stop)
+
+    def cli(self, *argv, lang="en"):
+        return run("inventory", "--machine", "small", "--catalog", str(CATALOG), "--lang", lang, *argv)
+
+    def doc(self, *argv):
+        status, out, err = self.cli(*argv, "--json")
+        self.assertEqual(err, "")
+        doc = json.loads(out)
+        schema = json.loads((SCHEMAS_DIR / "gmod.inventory.0.json").read_text(encoding="utf-8"))
+        check_schema(schema)
+        self.assertEqual(validate(doc, schema), [], doc)
+        return status, doc
+
+    def assert_usage(self, argv, code, params, text):
+        status, out, err = self.cli(*argv, "--json")
+        self.assertEqual((status, err), (2, ""), argv)
+        self.assertEqual(json.loads(out), [{"file": "", "pointer": "", "code": code, "params": params}], argv)
+        self.assertEqual(self.cli(*argv), (2, "", text), argv)
+
+    def test_exit_0_without_want_or_with_it_complete(self):
+        for argv in ((), ("--want", self.WANT), ("--verify", "--want", self.WANT)):
+            status, doc = self.doc(*argv)
+            self.assertEqual(status, 0, argv)
+            self.assertEqual(doc["schema"], "gmod.inventory/0")
+            self.assertEqual(self.cli(*argv)[::2], (0, ""), argv)
+
+    def test_exit_1_because_a_wanted_variant_is_not_complete(self):
+        argv = ("--want", self.WANT, "olm:gguf-q4_0", "--want", "z:gguf-q6_k")
+        status, doc = self.doc(*argv)
+        self.assertEqual(status, 1)
+        self.assertEqual([(w["id"], w["state"]) for w in doc["want"]],
+                         [(self.WANT, "complete"), ("olm:gguf-q4_0", "missing"), ("z:gguf-q6_k", "partial")])
+        for lang, text in (("en", "Wanted variants that are missing or not complete: "),
+                           ("es", "Variantes pedidas que faltan o no están completas: ")):
+            status, _, err = self.cli(*argv, lang=lang)
+            self.assertEqual((status, err), (1, text + "olm:gguf-q4_0, z:gguf-q6_k.\n"))
+
+    def test_exit_2_usage_errors_say_why(self):
+        self.assert_usage(["--want", "nope"], "cli.fit.unknown_variant", {"id": "nope"},
+                          "The catalog has no variant nope.\n")
+        self.assert_usage(["--store", "nope=/x"], "inventory.unknown_store", {"store": "nope"}, "Unknown store: nope.\n")
+        self.assert_usage(["--store", "app="], "inventory.empty_store", {"store": "app"},
+                          "The folder of the store app is empty.\n")
+        self.assert_usage(["--store", "app"], "cli.inventory.bad_store", {"value": "app"},
+                          "Incorrect usage: --store takes ID=DIR, not app.\n")
+        status, out, _ = self.cli("--machine", "nope", "--json")
+        self.assertEqual((status, [(p["code"], p["params"]) for p in json.loads(out)]),
+                         (2, [("recommend.unknown_machine", {"machine": "nope"})]))
+
+    def test_exit_2_because_of_the_catalog(self):
+        gone = str(self.tmp / "no-catalog")
+        status, out, err = run("inventory", "--catalog", gone, "--json")
+        self.assertEqual((status, err), (2, ""))
+        self.assertEqual([(p["code"], p["params"]) for p in json.loads(out)], [("cli.no_catalog", {"path": gone})])
+
+    def test_a_missing_store_folder_is_a_problem_and_keeps_exit_0(self):
+        gone = str(self.tmp / "gone")
+        status, doc = self.doc("--store", f"app={gone}")
+        self.assertEqual(status, 0)
+        self.assertEqual([(p["code"], p["path"]) for p in doc["problems"]], [("inventory.store_missing", gone)])
+        status, out, _ = self.cli("--store", f"app={gone}", lang="es")
+        self.assertEqual(status, 0)
+        self.assertIn(f"La carpeta indicada no existe o no es una carpeta: {gone}.", out)
+
+    def test_tables_in_both_languages_without_a_total_of_unknown_files(self):
+        self.write("store/copy/flux.gguf", DIFFUSION)
+        self.write("store/a.part", b"x" * (3 * 1024 * 1024))
+        self.write("store/b.part", b"x" * (4 * 1024 * 1024))
+        for lang, titles in (("en", ("Variants found", "Fit", "Duplicate files", "Unknown (not in the catalog)", "Disks")),
+                             ("es", ("Variantes encontradas", "Encaje", "Archivos repetidos",
+                                     "Desconocidos (fuera del catálogo)", "Discos"))):
+            status, out, err = self.cli(lang=lang)
+            self.assertEqual((status, err), (0, ""))
+            for title in titles:
+                self.assertIn(f"\n{title}\n", out)
+            self.assertIn("3 MiB", out)
+            self.assertNotIn("7 MiB", out)
+            self.assertNotIn("cli.", out)
+
+    def test_read_error_has_no_traceback(self):
+        with mock.patch("gmod.cli.inventory", side_effect=PermissionError(13, "denied", "/x")):
+            status, out, err = self.cli("--json")
+            self.assertEqual((status, err), (1, ""))
+            self.assertEqual([(p["code"], p["params"]["path"]) for p in json.loads(out)], [("inventory.unreadable", "/x")])
+            self.assertEqual(self.cli()[::2], (1, "Could not read /x: [Errno 13] denied: '/x'.\n"))
+
+    def test_path_that_is_not_utf8(self):
+        self.write("store/\udcff.bin", b"x")
+        for argv in (("--json",), ()):
+            status, out, err = run_strict("inventory", "--machine", "small", "--catalog", str(CATALOG), *argv)
+            self.assertEqual((status, err), (0, ""))
+            self.assertIn("\\udcff.bin", out)
 
 
 if __name__ == "__main__":

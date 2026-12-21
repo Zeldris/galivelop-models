@@ -7,6 +7,7 @@ from unittest import mock
 
 from gart.schema import CODES as SCHEMA_CODES
 from gmod import i18n
+from gmod.inventory import _BEST_STATE
 
 ROOT = Path(__file__).resolve().parent.parent
 LOCALES = ROOT / "gmod" / "locales"
@@ -49,6 +50,15 @@ class TextsTest(unittest.TestCase):
         keys = set(re.findall(r'"(cli(?:\.[a-z_]+)+)"', (ROOT / "gmod" / "cli.py").read_text(encoding="utf-8")))
         keys |= {"cli.detect.gpu_integrated", "cli.detect.gpu_discrete"}
         self.assertGreater(len(keys), 40)
+        for lang in ("es", "en"):
+            self.assertEqual(sorted(keys - set(_load(lang))), [], lang)
+
+    def test_inventory_states_and_columns(self):
+        keys = {"cli.inventory.state." + s for s in (*_BEST_STATE, "missing")}
+        source = (ROOT / "gmod" / "cli.py").read_text(encoding="utf-8")
+        for group in re.findall(r'_table\(out, "[a-z_.]+", \(([^)]*)\)', source):
+            keys |= {"cli.inventory.col." + c for c in re.findall(r'"([a-z_]+)"', group)}
+        self.assertGreater(len(keys), 20)
         for lang in ("es", "en"):
             self.assertEqual(sorted(keys - set(_load(lang))), [], lang)
 
