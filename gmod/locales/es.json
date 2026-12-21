@@ -122,6 +122,8 @@
   "manifest.stale": "El manifiesto está desfasado: {added} añadidos, {removed} borrados, {changed} cambiados.",
   "manifest.symlink": "Hay un enlace simbólico en el catálogo: {path}.",
   "manifest.version": "La versión del manifiesto ({manifest}) no es la del proyecto ({project}).",
+  "inventory.unknown_store": "Almacén desconocido: {store}.",
+  "inventory.unreadable": "No se pudo leer {path}: {reason}.",
   "page.col.apis": "APIs de cómputo",
   "page.col.base": "Base",
   "page.col.format": "Formato",

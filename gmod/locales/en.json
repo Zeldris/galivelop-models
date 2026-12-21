@@ -122,6 +122,8 @@
   "manifest.stale": "The manifest is out of date: {added} added, {removed} removed, {changed} changed.",
   "manifest.symlink": "There is a symbolic link in the catalog: {path}.",
   "manifest.version": "The manifest version ({manifest}) is not the project version ({project}).",
+  "inventory.unknown_store": "Unknown store: {store}.",
+  "inventory.unreadable": "Could not read {path}: {reason}.",
   "page.col.apis": "Compute APIs",
   "page.col.base": "Base",
   "page.col.format": "Format",
