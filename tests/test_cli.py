@@ -856,6 +856,26 @@ class H22PermissionTest(TempRepo):
                     (self.catalog / sub).chmod(old)
                 self.assertEqual([(p.file, p.code, list(p.params)) for p in found], [(sub, "catalog.read", ["reason"])])
 
+    def test_models_that_is_not_a_directory_is_never_an_empty_catalog(self):
+        for sub in ("models", "machines"):
+            with self.subTest(sub=sub):
+                directory = self.catalog / sub
+                directory.rename(self.catalog / "aside")
+                directory.write_text("")
+                try:
+                    found = validate_catalog(self.catalog)
+                    before = self.unchanged()
+                    published = self.problems("manifest", "--publish")
+                    after = self.unchanged()
+                    with self.assertRaises(NotADirectoryError):
+                        build_manifest(self.catalog, "9.9.9")
+                finally:
+                    directory.unlink()
+                    (self.catalog / "aside").rename(directory)
+                self.assertIn((sub, "catalog.read"), [(p.file, p.code) for p in found])
+                self.assertIn("catalog.read", [p["code"] for p in published])
+                self.assertEqual(after, before)
+
     def test_publish_on_a_read_only_catalog(self):
         before = self.unchanged()
         self.lock(self.catalog, 0o555)

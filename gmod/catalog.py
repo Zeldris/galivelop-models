@@ -167,10 +167,11 @@ def exists(path: Path) -> bool:
 
 
 def json_files(directory: Path) -> list[Path]:
-    """The `*.json` entries of `directory`, sorted, none if it is not there; unlike `glob`, an unreadable one raises."""
+    """The `*.json` entries of `directory`, sorted, none if it is not there; unlike `glob`, an unreadable one
+    (or one that is not a directory) raises."""
     try:
         names = os.listdir(directory)
-    except (FileNotFoundError, NotADirectoryError):
+    except FileNotFoundError:
         return []
     return sorted(directory / name for name in names if fnmatch(name, "*.json"))
 
