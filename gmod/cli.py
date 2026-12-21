@@ -31,8 +31,13 @@ def default_catalog() -> Path:
         text = (tree / "pyproject.toml").read_text(encoding="utf-8")
     except (OSError, UnicodeError):
         text = ""
-    if (tree / "catalog").is_dir() and re.search(r'^name\s*=\s*"galivelop-models"\s*$', text, re.MULTILINE):
-        return tree / "catalog"
+    if re.search(r'^name\s*=\s*"galivelop-models"\s*$', text, re.MULTILINE):
+        try:
+            found = (tree / "catalog").is_dir()
+        except OSError:  # before Python 3.14: keep it, the command reports that it cannot be read
+            found = True
+        if found:
+            return tree / "catalog"
     return Path.cwd() / "catalog"
 
 
@@ -54,9 +59,15 @@ class _Parser(argparse.ArgumentParser):
         raise _Usage(message)
 
 
+def _printable(text: str) -> str:
+    """`text` without lone surrogates (an argument or path that is not UTF-8): each one becomes `\\udcxx`, which a
+    strict stream can write and, inside a JSON string, is a valid escape."""
+    return text.encode("utf-8", "backslashreplace").decode("utf-8")
+
+
 def _dump(doc: Any) -> str:
     """Readable JSON as the catalog files are written: sorted keys, indent 2, no ASCII escapes."""
-    return json.dumps(doc, indent=2, sort_keys=True, ensure_ascii=False, default=str)
+    return _printable(json.dumps(doc, indent=2, sort_keys=True, ensure_ascii=False, default=str))
 
 
 def _text_params(params: dict) -> dict:
@@ -100,7 +111,7 @@ class _Out:
         return t(key, self.lang, **_text_params(params))
 
     def out(self, text: str) -> None:
-        print(text)
+        print(_printable(text))
 
     def err(self, text: str) -> None:
         print(text, file=sys.stderr)
@@ -168,15 +179,16 @@ def _parser(lang: str) -> _Parser:
 
 
 def _pre_lang(argv: list[str]) -> str:
-    """The `--lang` value, read before the real parse so the help and the usage errors come out translated."""
+    """The `--lang` value, read before the real parse so the help and the usage errors come out translated; without
+    one, or with one that `main` rejects, `default_lang()`."""
     pre = _Parser(add_help=False)
     pre.add_argument("--lang")
     try:
         found, _ = pre.parse_known_args(argv)
     except _Usage:  # the real parse reports it
         found = None
-    value = getattr(found, "lang", None)
-    return normalise(value) if value else default_lang()
+    value = (getattr(found, "lang", None) or "").strip().lower()
+    return value if value in available() else default_lang()
 
 
 def _wants_json(argv: list[str]) -> bool:
@@ -194,9 +206,20 @@ def _usage_failure(exc: _Usage, lang: str, as_json: bool) -> int:
     return 2
 
 
+def _catalog_dir(out: _Out, root: Path, failure: str = "cli.catalog_unreadable") -> bool:
+    """Whether `root` is a directory; if not, after the message (`failure` when it cannot even be asked)."""
+    try:
+        if root.is_dir():
+            return True
+    except OSError as exc:  # PermissionError before Python 3.14
+        out.fail(failure, path=str(root), reason=str(exc))
+        return False
+    out.fail("cli.no_catalog", path=str(root))
+    return False
+
+
 def _load(out: _Out, root: Path) -> Optional[Catalog]:
-    if not root.is_dir():
-        out.fail("cli.no_catalog", path=str(root))
+    if not _catalog_dir(out, root):
         return None
     try:
         return load_catalog(root)
@@ -312,10 +335,10 @@ def _cmd_recommend(out: _Out, args, root: Path) -> int:
 
 def _version(out: _Out, root: Path) -> Optional[str]:
     pyproject = root.parent / "pyproject.toml"
-    if not pyproject.is_file():
-        out.fail("cli.no_pyproject", path=str(root.parent))
-        return None
     try:
+        if not pyproject.is_file():
+            out.fail("cli.no_pyproject", path=str(root.parent))
+            return None
         return export_mod.project_version(pyproject)
     except (OSError, UnicodeError) as exc:
         out.fail("cli.pyproject_unreadable", path=str(pyproject), reason=str(exc))
@@ -328,20 +351,23 @@ def _version(out: _Out, root: Path) -> Optional[str]:
 def _cmd_manifest(out: _Out, args, root: Path) -> int:
     if args.publish and args.check:
         raise _Usage(out.t("cli.manifest.publish_check"), "cli.manifest.publish_check", {})
-    if not root.is_dir():
-        out.fail("cli.no_catalog", path=str(root))
+    if not _catalog_dir(out, root, "cli.catalog_unreadable" if args.check else "cli.manifest.write_failed"):
         return 1
     version = _version(out, root)
     if version is None:
         return 1
     written = None
-    if args.publish:
-        problems = publish_version(root, version)
-        if problems:
-            out.problems(problems)
-            return 1
-    if not args.check:
-        written = write_manifest(root, version)
+    try:
+        if args.publish:
+            problems = publish_version(root, version)
+            if problems:
+                out.problems(problems)
+                return 1
+        if not args.check:
+            written = write_manifest(root, version)
+    except OSError as exc:
+        out.fail("cli.manifest.write_failed", path=str(root), reason=str(exc))
+        return 1
     try:
         problems = check_published(root, version)
     except OSError as exc:
@@ -424,8 +450,7 @@ def _cmd_export(out: _Out, args, root: Path) -> int:
 
 
 def _cmd_page(out: _Out, args, root: Path) -> int:
-    if not root.is_dir():
-        out.fail("cli.no_catalog", path=str(root))
+    if not _catalog_dir(out, root):
         return 1
     version = _version(out, root)
     if version is None:

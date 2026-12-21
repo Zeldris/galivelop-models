@@ -13,7 +13,7 @@ Dónde está cada cosa, para no leer archivos enteros. Cada `ruta#nombre` existe
 | `gmod/export.py` | Copia exportable del catálogo con su manifiesto | `gmod/export.py#export_catalog`, `gmod/export.py#main`, `gmod/export.py#project_version` |
 | `gmod/i18n.py` | Textos es/en y elección de idioma | `gmod/i18n.py#t`, `gmod/i18n.py#default_lang` |
 | `gmod/cli.py` | La orden `gmod` (`python3 -m gmod`) | `gmod/cli.py#main` |
-| `gmod/schemas/` | Esquemas JSON `gmod.*.0.json` (modelo, máquina, licencias, reglas, manifiesto, publicados, página, vendor) | — |
+| `gmod/schemas/` | Esquemas JSON `gmod.*.0.json` (modelo, máquina, detección, licencias, reglas, manifiesto, publicados, página, vendor) | — |
 | `gmod/locales/` | `es.json` y `en.json`; cada clave en los dos | — |
 | `catalog/` | Datos del catálogo (D-3); forma en `catalog/README.md` | — |
 | `tests/` | `python3 -m unittest discover -s tests -t .`; `tests/test_hygiene.py` vigila que los tests de fallo comprueben el motivo | — |

@@ -71,6 +71,7 @@
   "cli.list.model": "{id} — {name} [{tasks}], variantes: {variants}",
   "cli.manifest.ok": "El manifiesto está al día.",
   "cli.manifest.publish_check": "--publish y --check no se pueden usar juntos",
+  "cli.manifest.write_failed": "No se pudo escribir en el catálogo de {path}: {reason}.",
   "cli.manifest.published": "Versión {version} publicada con la huella {digest}.",
   "cli.manifest.written": "Manifiesto escrito: {count} archivos, versión {version}, huella {digest}.",
   "cli.missing_command": "falta la orden",

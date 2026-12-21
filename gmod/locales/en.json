@@ -71,6 +71,7 @@
   "cli.list.model": "{id} — {name} [{tasks}], variants: {variants}",
   "cli.manifest.ok": "The manifest is up to date.",
   "cli.manifest.publish_check": "--publish and --check cannot be used together",
+  "cli.manifest.write_failed": "Could not write to the catalog at {path}: {reason}.",
   "cli.manifest.published": "Version {version} published with digest {digest}.",
   "cli.manifest.written": "Manifest written: {count} files, version {version}, digest {digest}.",
   "cli.missing_command": "a command is required",

@@ -743,6 +743,104 @@ class H20UnreadableTest(TempRepo):
             self.assertEqual(run(*argv, "--lang", "en"), (1, "", f"Could not read the destination {dest}: denied.\n"))
 
 
+def run_strict(*argv):
+    """`run` with a stdout that cannot write lone surrogates, as a UTF-8 terminal."""
+    raw, err = io.BytesIO(), io.StringIO()
+    out = io.TextIOWrapper(raw, encoding="utf-8", errors="strict", newline="\n")
+    with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+        code = main(list(argv))
+    out.flush()
+    return code, raw.getvalue().decode("utf-8"), err.getvalue()
+
+
+class H21WriteFailureTest(TempRepo):
+    def assert_failure(self, argv, code, params):
+        status, out, err = run(*argv, "--catalog", str(self.catalog), "--json")
+        self.assertEqual((status, err), (1, ""), argv)
+        self.assertEqual(json.loads(out), [{"file": "", "pointer": "", "code": code, "params": params}], argv)
+
+    def test_read_only_or_unreadable_catalog_is_a_write_failure(self):
+        params = {"path": str(self.catalog), "reason": "denied"}
+        for argv, target in ((["manifest"], "gmod.cli.write_manifest"),
+                             (["manifest", "--publish"], "gmod.cli.publish_version"),
+                             (["manifest", "--publish"], "gmod.cli.write_manifest")):
+            with mock.patch(target, side_effect=PermissionError("denied")):
+                self.assert_failure(argv, "cli.manifest.write_failed", params)
+                for lang, text in (("es", "No se pudo escribir en el catálogo de "),
+                                   ("en", "Could not write to the catalog at ")):
+                    got = run(*argv, "--catalog", str(self.catalog), "--lang", lang)
+                    self.assertEqual(got, (1, "", f"{text}{self.catalog}: denied.\n"), target)
+
+    def deny(self, method, target):
+        real = getattr(Path, method)
+
+        def ask(path, *args, **kwargs):
+            if path == target:
+                raise PermissionError("denied")
+            return real(path, *args, **kwargs)
+        return mock.patch.object(Path, method, ask)
+
+    def test_catalog_directory_that_cannot_be_asked(self):
+        params = {"path": str(self.catalog), "reason": "denied"}
+        with self.deny("is_dir", self.catalog):
+            for argv, code in ((["manifest"], "cli.manifest.write_failed"),
+                               (["manifest", "--publish"], "cli.manifest.write_failed"),
+                               (["manifest", "--check"], "cli.catalog_unreadable"),
+                               (["page", str(self.repo.parent / "p")], "cli.catalog_unreadable"),
+                               (["list"], "cli.catalog_unreadable")):
+                self.assert_failure(argv, code, params)
+
+    def test_pyproject_that_cannot_be_asked(self):
+        path = self.repo / "pyproject.toml"
+        with self.deny("is_file", path):
+            for argv in (["manifest"], ["manifest", "--check"], ["page", str(self.repo.parent / "p")]):
+                self.assert_failure(argv, "cli.pyproject_unreadable", {"path": str(path), "reason": "denied"})
+
+    def test_default_catalog_that_cannot_be_asked(self):
+        with self.deny("is_dir", CATALOG):
+            self.assertEqual(default_catalog(), CATALOG)
+            status, out, err = run("list", "--json")
+        self.assertEqual((status, err), (1, ""))
+        self.assertEqual([(p["code"], p["params"]) for p in json.loads(out)],
+                         [("cli.catalog_unreadable", {"path": str(CATALOG), "reason": "denied"})])
+
+
+class H21LangTest(unittest.TestCase):
+    def test_unsupported_lang_leaves_usage_errors_and_help_in_the_default_language(self):
+        with mock.patch.dict("os.environ", {"LANG": "es_ES.UTF-8"}, clear=True):
+            for lang in ("fr", "en_US"):
+                status, out, err = run("--lang", lang, "bogus")
+                self.assertEqual((status, out), (2, ""), lang)
+                self.assertTrue(err.startswith("Uso incorrecto: "), err)
+                self.assertEqual(run("--lang", lang, "--json"),
+                                 run("--lang", "es", "--json"), lang)
+                self.assertEqual(run("--lang", lang, "--help"), run("--lang", "es", "--help"), lang)
+                self.assertEqual(run("list", "--help", "--lang", lang), run("list", "--help", "--lang", "es"), lang)
+            status, out, err = run("--lang", "fr")
+        self.assertEqual((status, out, err), (2, "", "Uso incorrecto: falta la orden\n"))
+
+
+class H21SurrogateTest(TempRepo):
+    BAD = "\udcff"  # how Python receives the byte 0xff in an argument
+
+    def test_usage_error_json_with_an_argument_that_is_not_utf8(self):
+        status, out, err = run_strict("list", "models", self.BAD, "--json")
+        self.assertEqual((status, err), (2, ""))
+        [problem] = json.loads(out)
+        self.assertEqual(problem["code"], "cli.usage_error")
+        self.assertIn(self.BAD, problem["params"]["error"])
+
+    def test_problem_json_and_text_output_with_it(self):
+        status, out, err = run_strict("show", self.BAD, "--json", "--catalog", str(self.catalog))
+        self.assertEqual((status, err), (1, ""))
+        self.assertEqual([(p["code"], p["params"]) for p in json.loads(out)], [("cli.show.not_found", {"id": self.BAD})])
+        dest = str(self.repo.parent / self.BAD)
+        with mock.patch("gmod.cli.page_mod.write_page"):
+            status, out, err = run_strict("page", dest, "--catalog", str(self.catalog), "--lang", "en")
+        self.assertEqual((status, err), (0, ""))
+        self.assertIn("\\udcff", out)
+
+
 class UsageTest(unittest.TestCase):
     def test_no_command_and_bad_options_exit_2_with_our_text(self):
         self.assertEqual(run("--lang", "es"), (2, "", "Uso incorrecto: falta la orden\n"))
