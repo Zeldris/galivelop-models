@@ -8,15 +8,15 @@
 
 | Campo | Valor |
 |---|---|
-| **Rama** | `claude/release-v0.7.0` (rama de versión, desde `main`; sale como `0.6.0`). La anterior, `claude/release-v0.6.0`, salió como `0.5.0` (PR #19, etiqueta `v0.5.0`) |
-| **Fase / tarea** | `0.6.0`: H17 y H18 hechas (barridos de `bump_version.py`, `export.py` y `manifest.py`); revisión de fase 1 hecha (1 medio arreglado en `1f613d4`, leves en `pending.md`). Q-79 respondida (dejar el temporal nombrado, sin borrar) |
-| **Último punto estable** | `0.5.0` en `main` (PR #19, `56ed411`); esta rama, con H17, H18 y el check en verde |
-| **Siguiente paso** | PR de 0.6.0 a `main` (retro `docs/records/retro-2026-12-20-v0.6.0-barridos-h17-h18.md` aprobada; H19 en el roadmap `0.8`); tras fusionarlo, `/clear` y empezar H19. H6 bloqueado por Zeldris/galivelop-evaluator#17 |
+| **Rama** | `claude/h19-export-sweep` (rama de trabajo, desde `main`). El PR #20 (0.6.0, H17 y H18) ya está en `main` (`507bbb0`); `0.6.0` aún sin versión ni etiqueta (`main` sigue en `0.5.0`) |
+| **Fase / tarea** | H19 hecha: barrido de `gmod/export.py` (5 puntos, rojo sin arreglo; `export.code_unreadable` nuevo). Revisión de fase 1 sin hallazgos; PR #21 abierto contra `claude/release-v0.8.0` (rama de versión nueva desde `main`), pendiente de fusionar con el CI en verde |
+| **Último punto estable** | `main` en `507bbb0` (PR #20) |
+| **Siguiente paso** | Fusionar el PR #21 (CI en verde); decidido (1.a): se acumula, 0.6.0 se publica junto con H19 desde `claude/release-v0.8.0` (versión, `CHANGELOG`, etiqueta, fase 2 retro). H6 bloqueado por Zeldris/galivelop-evaluator#17 |
 | **Check** | `python3 .claude/gw/scripts/md-links.py`, `python3 .claude/gw/scripts/agent-map.py`, `python3 .claude/gw/scripts/ci-local.py --validate`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 -m unittest discover -s tests -t .`: verde (315 tests) |
 
 ## Para la próxima publicación
 
-`0.6.0`: H17 y H18 (rama `claude/release-v0.7.0`).
+`0.6.0` (H17, H18, ya en `main`) y H19 (rama `claude/h19-export-sweep`): sin publicar.
 
 ## Hecho (5 últimas)
 

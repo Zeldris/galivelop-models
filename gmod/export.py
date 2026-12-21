@@ -102,7 +102,8 @@ def _version(repo: Path) -> str:
 def _write_copy(into: Path, sources: dict[str, Path], catalog: Path, version: str, commit: str) -> None:
     """The files of `sources` and their `VENDOR.json`, written under `into`.
 
-    An `OSError` reading a source or the manifest is `export.catalog_unreadable`; one writing is left to the caller
+    An `OSError` reading a catalog source or the manifest is `export.catalog_unreadable`; reading a code file
+    (`--with-code`) is `export.code_unreadable`, which names that file; one writing is left to the caller
     (`export.copy_failed`).
     """
     def unreadable(exc: OSError) -> ExportError:
@@ -114,7 +115,9 @@ def _write_copy(into: Path, sources: dict[str, Path], catalog: Path, version: st
         try:
             data = src.read_bytes()
         except OSError as exc:
-            raise unreadable(exc) from exc
+            if rel.startswith("catalog/"):
+                raise unreadable(exc) from exc
+            raise ExportError(1, "export.code_unreadable", {"file": str(src), "error": str(exc)}) from exc
         target.write_bytes(data)
     try:
         digest = json.loads((catalog / MANIFEST_FILE).read_text(encoding="utf-8"))["digest"]
@@ -135,6 +138,8 @@ def _remove(path: Path, left: list[str]) -> None:
 
     try:
         if path.is_dir() and not path.is_symlink():
+            # `onerror` is deprecated since Python 3.12 in favour of `onexc` (its callback gets the exception, not
+            # `exc_info`); the minimum is 3.10, so switch to `onexc` when the minimum reaches 3.12 (H19).
             shutil.rmtree(path, onerror=failed)
             if os.path.lexists(path) and str(path) not in left:
                 left.append(str(path))
@@ -144,9 +149,13 @@ def _remove(path: Path, left: list[str]) -> None:
         left.append(str(path))
 
 
-def _undo(dest: Path, tmp: Path, names: list[str], renaming: bool, parents: list[Path]) -> list[str]:
-    """Take back what a failed `_publish` did, every step on its own; the paths that could not be removed."""
-    left: list[str] = []
+def _undo(dest: Path, tmp: Path, names: list[str], renaming: bool, parents: list[Path],
+          left: list[str] | None = None) -> list[str]:
+    """Take back what a failed `_publish` did, every step on its own; the paths that could not be removed.
+
+    `left` is filled as it goes, so a caller that is interrupted in the middle still has what failed up to then.
+    """
+    left = [] if left is None else left
     # what is no longer in the temporary has been moved: an interruption may arrive right after a rename
     if renaming and not os.path.lexists(tmp):
         _remove(dest, left)
@@ -162,6 +171,16 @@ def _undo(dest: Path, tmp: Path, names: list[str], renaming: bool, parents: list
     return sorted(set(left))
 
 
+def _report_left(shown: str, left: list[str]) -> None:
+    print(f"export.cleanup_failed {json.dumps({'dest': shown, 'left': left}, ensure_ascii=False)}", file=sys.stderr)
+
+
+def _remaining(dest: Path, tmp: Path, names: list[str], renaming: bool) -> list[str]:
+    """What an interrupted `_undo` may have left: the temporary, what was moved out of it, a renamed `dest`."""
+    found = [tmp] + [dest / name for name in names] + ([dest] if renaming else [])
+    return [str(p) for p in found if os.path.lexists(p)]
+
+
 def _publish(dest: Path, sources: dict[str, Path], catalog: Path, version: str, commit: str, shown: str | None = None) -> None:
     """Write the copy in a temporary directory and move it to `dest`, all or nothing.
 
@@ -169,6 +188,8 @@ def _publish(dest: Path, sources: dict[str, Path], catalog: Path, version: str, 
     stays: the temporary goes inside, on its file system, and its entries are moved out, `VENDOR.json` last.
     If the undoing leaves something behind, the failure is `export.cleanup_failed` (it names what is left and the
     original error); an interruption or an `ExportError` of its own (its code is the cause) is kept and the leftovers go to stderr.
+    An interruption while undoing wins over the first failure, and what the undoing had not reached (`_remaining`) goes
+    to stderr with what it had already failed to remove.
     A SIGKILL with a missing `dest` leaves the sibling temporary in `dest.parent`; `_stale_temps` looks only inside `dest`,
     so that case is not named (H18: documented in `docs/tasks/H9.md`, not detected).
     """
@@ -192,11 +213,16 @@ def _publish(dest: Path, sources: dict[str, Path], catalog: Path, version: str, 
             renaming = True
             os.rename(tmp, dest)
     except BaseException as exc:
-        left = _undo(dest, tmp, names, renaming, parents)
+        left: list[str] = []
+        try:
+            left = _undo(dest, tmp, names, renaming, parents, left)
+        except BaseException:  # an interruption inside the undoing: what it did not reach may still be there
+            _report_left(shown, sorted(set(left) | set(_remaining(dest, tmp, names, renaming))))
+            raise
         if left:
             if isinstance(exc, Exception) and not isinstance(exc, ExportError):
-                raise ExportError(1, "export.cleanup_failed", {"dest": str(dest), "left": left, "error": str(exc)}) from exc
-            print(f"export.cleanup_failed {json.dumps({'dest': shown, 'left': left}, ensure_ascii=False)}", file=sys.stderr)
+                raise ExportError(1, "export.cleanup_failed", {"dest": shown, "left": left, "error": str(exc)}) from exc
+            _report_left(shown, left)
         raise
 
 

@@ -6,6 +6,10 @@ new entries are written in English.
 
 ## [Unreleased]
 
+### Fixed
+
+- `gmod export`: an interruption while undoing a failed export still reports on stderr what could be left (`export.cleanup_failed`); the `ExportError` of `export.cleanup_failed` names the destination as written; with `--with-code`, an unreadable code file is `export.code_unreadable` and names the file (H19).
+
 ## [0.5.0] - 2026-12-20
 
 First release since 0.4.0; it sweeps `gmod export` (H15) and the manifest publishing (H16).
