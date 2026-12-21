@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "gmod.detect/0",
-  "description": "La salida de `gmod detect --json` (docs/tasks/H20.md): los campos de hardware de gmod.machine/0, con `schema` en lugar de `kind`; las definiciones compartidas son las de gmod.machine.0.json.",
+  "description": "La salida de `gmod detect --json` (docs/tasks/H20.md): los campos de hardware de gmod.machine/0, con `schema` en lugar de `kind`; las definiciones compartidas son las de gmod.machine.0.json, salvo cpu.model y cpu.cores, que un equipo detectado puede no saber (null).",
   "type": "object",
   "required": [
     "schema",
@@ -29,11 +29,17 @@
       "additionalProperties": false,
       "properties": {
         "model": {
-          "type": "string",
+          "type": [
+            "string",
+            "null"
+          ],
           "minLength": 1
         },
         "cores": {
-          "type": "integer",
+          "type": [
+            "integer",
+            "null"
+          ],
           "minimum": 1
         },
         "threads": {

@@ -17,3 +17,7 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 - H18, revisión (leve): el barrido de frases fijas de `tests/test_i18n.py:133` solo mira `gmod/*.py` (ni subpaquetes ni `scripts/`) y su patrón de código deja pasar frases con puntos en minúsculas
 - H20 (leve, encontrado): en `gmod/cli.py`, `_cmd_manifest` llama a `publish_version` y `write_manifest` sin proteger `OSError` (catálogo de solo lectura o ilegible: traza); pide un mensaje de escritura, no `cli.catalog_unreadable`. `root.is_dir()` y `pyproject.is_file()` tampoco van protegidos (lanzan `PermissionError` antes de Python 3.14)
 - H20 (leve, encontrado): con un `--lang` no admitido, los errores de uso de argparse y la ayuda salen en el idioma de reserva (`_pre_lang`), no en el de `default_lang()`
+- H20, revisión (leve): `gmod list models $'\xff' --json` da traza `UnicodeEncodeError` (salida de los errores de uso en `gmod/cli.py`); escapar con `backslashreplace`
+- H20, revisión (leve): la entrada del `CHANGELOG` promete que un catálogo ilegible no da traza, pero `manifest` sin `--check` y `--publish` la siguen dando; acotar la frase antes de publicar
+- H20, revisión (leve): el criterio 2 de `docs/tasks/H13.md` aún pide validar contra `gmod.machine.0.json`; debe remitir a `gmod.detect.0.json`
+- H20, revisión (leve): la lista de esquemas de `docs/agent-map.md` no incluye `gmod.detect.0.json`

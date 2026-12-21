@@ -88,7 +88,8 @@ class DetectTest(unittest.TestCase):
         # H20: the output has its own schema file; it is read as shipped, not rewritten in memory
         schema = json.loads((SCHEMAS_DIR / "gmod.detect.0.json").read_text(encoding="utf-8"))
         check_schema(schema)
-        for hw in (HW, Hardware(cpu=None, ram_mib=None, gpus=(), compute_apis=(), os=None)):
+        partial = Hardware(cpu=Cpu(model=None, cores=None, threads=8), ram_mib=None, gpus=(), compute_apis=(), os=None)
+        for hw in (partial, HW, Hardware(cpu=None, ram_mib=None, gpus=(), compute_apis=(), os=None)):
             with mock.patch("gmod.cli.detect_hardware", return_value=hw):
                 doc = json.loads(run("detect", "--json")[1])
             self.assertEqual(validate(doc, schema), [], doc)
@@ -104,6 +105,11 @@ class DetectTest(unittest.TestCase):
         self.assertEqual(sorted(schema["properties"]), sorted([*hardware, "schema"]))
         self.assertEqual(schema["properties"]["schema"], {"const": "gmod.machine/0"})
         self.assertIs(schema["additionalProperties"], False)
+        # A detected CPU may not know its model or cores (Windows, some ARM boards); a catalog machine must
+        cpu = schema["properties"]["cpu"]["properties"]
+        for field, kind in (("model", "string"), ("cores", "integer")):
+            self.assertEqual(cpu[field]["type"], [kind, "null"], field)
+            cpu[field]["type"] = kind
         for name in hardware:
             self.assertEqual(schema["properties"][name], machine["properties"][name], name)
 
