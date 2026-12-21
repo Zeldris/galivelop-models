@@ -750,3 +750,52 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: publicar ahora; H22 después, en la 0.7.2
 - Answer: sí
 - Answered: 2026-12-21
+
+## Q-84
+- Refs: H23
+- Status: open
+- Asked: 2026-12-21
+- Question: ¿gmod da solo biblioteca, CLI (gmod inventory) y esquema, y la interfaz de escritorio (AppImage/deb/exe) se saca de gmod y se ofrece a galivelop-ade, que ya propone un gmod picker (A-9knfb0)?
+- Recommendation: Sí: gmod da biblioteca, CLI y esquema; la pantalla de escritorio (AppImage/deb/exe) sale de gmod y se ofrece a galivelop-ade en el hilo A-9knfb0
+
+## Q-85
+- Refs: H23
+- Status: open
+- Asked: 2026-12-21
+- Question: ¿El inventario es un contexto acotado nuevo del DDD («Inventario»): lee el disco en solo lectura, sin red, nunca escribe ni borra, con una invariante nueva y su test?
+- Recommendation: Sí: contexto «Inventario» en el DDD, con invariante nueva y su test: solo lee el disco, sin red, nunca escribe ni borra
+
+## Q-86
+- Refs: H23
+- Status: open
+- Asked: 2026-12-21
+- Question: ¿Cómo se reconoce un archivo del disco como variante del catálogo? a) sha256 siempre (exacto; varios minutos en la Deck con decenas de GB); b) nombre y bytes (rápido, puede confundir); c) nombre y bytes por defecto y --verify con sha256; en Ollama, siempre el digest del manifiesto (exacto y sin coste)
+- Recommendation: c: nombre y bytes por defecto; --verify calcula sha256; en Ollama, el digest del manifiesto
+
+## Q-87
+- Refs: H23
+- Status: open
+- Asked: 2026-12-21
+- Question: ¿Cómo se responde «qué falta por repo», si las asignaciones por rol son de cada consumidor (D-20)? a) el llamante pasa los ids que quiere (--want / required=) y gmod dice cuáles faltan; b) gmod solo lista lo presente y cada app resta; c) gmod lee un archivo de necesidades de cada repo
+- Recommendation: a: el llamante pasa los ids de variante que quiere (--want / required=) y gmod dice cuáles faltan; las asignaciones por rol siguen en cada repo (D-20)
+
+## Q-88
+- Refs: H23
+- Status: open
+- Asked: 2026-12-21
+- Question: ¿Por cada variante encontrada, el inventario da ubicaciones, bytes, repetidos (la misma variante en dos o más sitios) y el veredicto de fit con el hardware detectado; además, el espacio libre de cada disco y los archivos que no casan con el catálogo, como desconocidos con ruta y bytes?
+- Recommendation: Sí todo: ubicaciones, bytes, repetidos, veredicto de fit con el hardware detectado, espacio libre por disco y archivos desconocidos con ruta y bytes
+
+## Q-89
+- Refs: H23
+- Status: open
+- Asked: 2026-12-21
+- Question: ¿Va como H23 en una sección 0.12 «Inventario» del roadmap (capacidad nueva: sube la menor), con spec docs/tasks/H23.md, esquema gmod.inventory/0 y gmod inventory [--json]?
+- Recommendation: Sí: H23 en la sección 0.12 «Inventario», spec docs/tasks/H23.md, esquema gmod.inventory/0 y gmod inventory [--json]
+
+## Q-90
+- Refs: H23
+- Status: open
+- Asked: 2026-12-21
+- Question: ¿De dónde saca gmod las carpetas donde mirar? a) ubicaciones conocidas por app (Ollama: $OLLAMA_MODELS o ~/.ollama/models; gimg: $GIMG_MODELS_HOME, $XDG_DATA_HOME/gvig/models o ~/.local/share/gvig/models; gvoice: $GVOICE_MODELS_HOME o ~/.local/share/galivelop-voice/models); b) solo las que pasa el llamante (--store <app>=<dir>); c) las dos: tabla de ubicaciones como dato del catálogo y --store, que manda
+- Recommendation: c: tabla de ubicaciones conocidas como dato (catalog/stores.json, con sus variables de entorno) y --store <app>=<dir> que manda sobre ella
