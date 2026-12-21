@@ -8,16 +8,16 @@
 
 | Campo | Valor |
 |---|---|
-| **Rama** | `claude/h20-cli-sweep` |
-| **Fase / tarea** | H20 hecha en su rama, sin revisar; `0.6.0` publicada (PR #22, etiqueta `v0.6.0`, 2026-12-21) |
+| **Rama** | `claude/release-v0.8.0` |
+| **Fase / tarea** | H20 revisada y fusionada en `claude/release-v0.8.0` (PR #23); sin publicar; `0.6.0` es la última publicada (PR #22, etiqueta `v0.6.0`, 2026-12-21) |
 | **Último punto estable** | `main` en `57405a7` (PR #22) |
-| **Siguiente paso** | H20 revisado; PR #23 (hacia `claude/release-v0.8.0`, CI verde en `f64cee3`) pendiente de fusionar; H6 bloqueado por Zeldris/galivelop-evaluator#17 |
+| **Siguiente paso** | Publicar H20 (la persona decide cuándo): acotar antes la entrada del `CHANGELOG` sobre el catálogo ilegible (`pending.md`) y pasar las tres fases en el PR de versión a `main`; H6 bloqueado por Zeldris/galivelop-evaluator#17 (abierto el 2026-12-21) |
 | **Check** | `python3 .claude/gw/scripts/md-links.py`, `python3 .claude/gw/scripts/agent-map.py`, `python3 .claude/gw/scripts/ci-local.py --validate`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 -m unittest discover -s tests -t .`: verde (337 tests) |
 | **Presupuesto de compactaciones** | 0 |
 
 ## Para la próxima publicación
 
-Nada pendiente de publicar.
+H20 (`[Unreleased]` del `CHANGELOG`).
 
 ## Hecho (5 últimas)
 
