@@ -6,6 +6,8 @@ new entries are written in English.
 
 ## [Unreleased]
 
+## [0.7.1] - 2026-12-21
+
 ### Fixed
 
 - `gmod manifest`: a catalog that cannot be written is reported (`cli.manifest.write_failed`) instead of a traceback (H21).
