@@ -8,15 +8,15 @@
 
 | Campo | Valor |
 |---|---|
-| **Rama** | `claude/release-v0.7.0` (rama de versión, desde `main`; sale como `0.6.0`). La anterior, `claude/release-v0.6.0`, salió como `0.5.0` (PR #19, etiqueta `v0.5.0`) |
-| **Fase / tarea** | `0.6.0`: H17 y H18 hechas (barridos de `bump_version.py`, `export.py` y `manifest.py`); revisión de fase 1 hecha (1 medio arreglado en `1f613d4`, leves en `pending.md`). Q-79 respondida (dejar el temporal nombrado, sin borrar) |
-| **Último punto estable** | `0.5.0` en `main` (PR #19, `56ed411`); esta rama, con H17, H18 y el check en verde |
-| **Siguiente paso** | PR de 0.6.0 a `main` (retro `docs/records/retro-2026-12-20-v0.6.0-barridos-h17-h18.md` aprobada; H19 en el roadmap `0.8`); tras fusionarlo, `/clear` y empezar H19. H6 bloqueado por Zeldris/galivelop-evaluator#17 |
+| **Rama** | `claude/release-v0.8.0` (rama de versión). PR #21 (H19) fusionado en ella (`9c3d6c5`); `main` sigue en `0.5.0` |
+| **Fase / tarea** | Publicar `0.6.0` (H17-H19): fases 1-3 hechas, retro aprobada y aplicada; PR a `main` confirmado por la persona (2026-12-21) |
+| **Último punto estable** | `main` en `507bbb0` (PR #20) |
+| **Siguiente paso** | Fusionar el PR de `claude/release-v0.8.0` a `main` con el CI en verde y etiquetar `v0.6.0`; después, H20 (barrido de `gmod/cli.py`, [spec](tasks/H20.md)). H6 bloqueado por Zeldris/galivelop-evaluator#17 |
 | **Check** | `python3 .claude/gw/scripts/md-links.py`, `python3 .claude/gw/scripts/agent-map.py`, `python3 .claude/gw/scripts/ci-local.py --validate`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 -m unittest discover -s tests -t .`: verde (315 tests) |
 
 ## Para la próxima publicación
 
-`0.6.0`: H17 y H18 (rama `claude/release-v0.7.0`).
+`0.6.0` (H17, H18, ya en `main`; H19 en `claude/release-v0.8.0`): versión puesta; se publica con el PR a `main` y la etiqueta `v0.6.0`.
 
 ## Hecho (5 últimas)
 

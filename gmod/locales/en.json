@@ -87,6 +87,7 @@
   "cli.usage_error": "Incorrect usage: {error}",
   "export.catalog_unreadable": "The catalog at {catalog} could not be read: {error}.",
   "export.cleanup_failed": "The export failed ({error}) and these paths could not be removed: {left}.",
+  "export.code_unreadable": "The file {file} could not be read: {error}.",
   "export.copy_failed": "Could not copy to {dest}: {error}.",
   "export.dest_not_empty": "The destination {dest} exists and is not an empty directory.",
   "export.dest_unreadable": "The destination {dest} could not be read: {error}.",
