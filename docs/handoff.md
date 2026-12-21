@@ -9,9 +9,9 @@
 | Campo | Valor |
 |---|---|
 | **Rama** | `claude/release-v0.7.1` |
-| **Fase / tarea** | 0.7.0 (H20) publicada: PR #24, etiqueta `v0.7.0`, 2026-12-21; H21: puntos 1-5 hechos en la rama |
+| **Fase / tarea** | 0.7.0 (H20) publicada: PR #24, etiqueta `v0.7.0`, 2026-12-21; H21 hecha en la rama, sin revisar |
 | **Último punto estable** | `main` en `c017ab1` (PR #24) |
-| **Siguiente paso** | H21: marcarla hecha en `docs/tasks/H21.md` y `docs/roadmap.md` a la vez (lo exige `tests/test_roadmap_status.py`) y añadir su línea en `[Unreleased]` del `CHANGELOG.md`; después, revisión y las tres fases antes de `main`; H6 bloqueado por Zeldris/galivelop-evaluator#17 (abierto el 2026-12-21) |
+| **Siguiente paso** | Revisión del diff de H21 y las tres fases antes de `main` (0.7.1); H6 bloqueado por Zeldris/galivelop-evaluator#17 (abierto el 2026-12-21) |
 | **Check** | `python3 .claude/gw/scripts/md-links.py`, `python3 .claude/gw/scripts/agent-map.py`, `python3 .claude/gw/scripts/ci-local.py --validate`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 -m unittest discover -s tests -t .`: verde (344 tests) |
 | **Presupuesto de compactaciones** | 0 |
 

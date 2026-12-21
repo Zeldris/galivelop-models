@@ -6,6 +6,11 @@ new entries are written in English.
 
 ## [Unreleased]
 
+### Fixed
+
+- `gmod manifest`: a catalog that cannot be written is reported (`cli.manifest.write_failed`) instead of a traceback (H21).
+- `gmod`: with an unsupported `--lang`, help and usage errors follow the language of the environment; non-UTF-8 arguments no longer cause a traceback (H21).
+
 ## [0.7.0] - 2026-12-21
 
 ### Added

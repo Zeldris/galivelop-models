@@ -121,7 +121,7 @@ Rompe los esquemas (paso a `/1`), así que sube la menor.
 
 | Id | Tarea | Estado |
 |---|---|---|
-| H21 | Barrido de `gmod/cli.py`: `OSError` al escribir en `manifest`, idioma de los errores de argparse con `--lang` no admitido, `UnicodeEncodeError` en los errores de uso (retro de la publicación de 0.7.0, P2; [spec](tasks/H21.md)) | pendiente |
+| H21 | Barrido de `gmod/cli.py`: `OSError` al escribir en `manifest`, idioma de los errores de argparse con `--lang` no admitido, `UnicodeEncodeError` en los errores de uso (retro de la publicación de 0.7.0, P2; [spec](tasks/H21.md)) | hecho (2026-12-21) |
 
 ## Después
 
