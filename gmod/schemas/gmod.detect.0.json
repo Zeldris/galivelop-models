@@ -1,0 +1,123 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "gmod.detect/0",
+  "description": "La salida de `gmod detect --json` (docs/tasks/H20.md): los campos de hardware de gmod.machine/0, con `schema` en lugar de `kind`; las definiciones compartidas son las de gmod.machine.0.json, salvo cpu.model y cpu.cores, que un equipo detectado puede no saber (null).",
+  "type": "object",
+  "required": [
+    "schema",
+    "cpu",
+    "ramMiB",
+    "gpus",
+    "computeApis",
+    "os"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schema": {
+      "const": "gmod.machine/0"
+    },
+    "cpu": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "required": [
+        "model",
+        "cores",
+        "threads"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "model": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1
+        },
+        "cores": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1
+        },
+        "threads": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "ramMiB": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 1
+    },
+    "gpus": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "name",
+          "vendor",
+          "integrated",
+          "vramMiB",
+          "sharedMemory"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "vendor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "integrated": {
+            "type": "boolean"
+          },
+          "vramMiB": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1
+          },
+          "sharedMemory": {
+            "type": "boolean",
+            "description": "true si la GPU usa la RAM del sistema (memoria unificada); fit usa entonces ramMiB (H3)."
+          }
+        }
+      }
+    },
+    "computeApis": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "cuda",
+          "rocm",
+          "vulkan",
+          "metal",
+          "cpu"
+        ]
+      }
+    },
+    "os": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "enum": [
+        "linux",
+        "windows",
+        "macos",
+        null
+      ]
+    }
+  }
+}
