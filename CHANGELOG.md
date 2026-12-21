@@ -6,8 +6,15 @@ new entries are written in English.
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-21
+
+First release since 0.5.0; it sweeps `scripts/bump_version.py` (H17), `gmod export` and the manifest checks (H18, H19).
+
 ### Fixed
 
+- `scripts/bump_version.py`: `--date` is validated, a write error is reported without a traceback and rolls the files back, and CRLF line endings are kept (H17).
+- `gmod export`: the reasons for a rejected `published.json` are translated; a failure to read the catalog (`export.catalog_unreadable`) is told apart from a failure to write the copy (`export.copy_failed`) (H18).
+- `gmod manifest`: the checks of `catalog/published.json` reject a foreign `kind`, as `--publish` does (H18).
 - `gmod export`: an interruption while undoing a failed export still reports on stderr what could be left (`export.cleanup_failed`); the `ExportError` of `export.cleanup_failed` names the destination as written; with `--with-code`, an unreadable code file is `export.code_unreadable` and names the file (H19).
 
 ## [0.5.0] - 2026-12-20

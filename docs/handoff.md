@@ -8,15 +8,15 @@
 
 | Campo | Valor |
 |---|---|
-| **Rama** | `claude/h19-export-sweep` (rama de trabajo, desde `main`). El PR #20 (0.6.0, H17 y H18) ya está en `main` (`507bbb0`); `0.6.0` aún sin versión ni etiqueta (`main` sigue en `0.5.0`) |
-| **Fase / tarea** | H19 hecha: barrido de `gmod/export.py` (5 puntos, rojo sin arreglo; `export.code_unreadable` nuevo). Revisión de fase 1 sin hallazgos; PR #21 abierto contra `claude/release-v0.8.0` (rama de versión nueva desde `main`), pendiente de fusionar con el CI en verde |
+| **Rama** | `claude/release-v0.8.0` (rama de versión). PR #21 (H19) fusionado en ella (`9c3d6c5`); `main` sigue en `0.5.0` |
+| **Fase / tarea** | Publicar `0.6.0` (H17-H19): versión, `CHANGELOG` y manifiesto subidos; fase 1 hecha (PR #21, sin hallazgos); faltan fase 2 (retro) y fase 3 |
 | **Último punto estable** | `main` en `507bbb0` (PR #20) |
-| **Siguiente paso** | Fusionar el PR #21 (CI en verde); decidido (1.a): se acumula, 0.6.0 se publica junto con H19 desde `claude/release-v0.8.0` (versión, `CHANGELOG`, etiqueta, fase 2 retro). H6 bloqueado por Zeldris/galivelop-evaluator#17 |
+| **Siguiente paso** | Fase 2 (gw-opt-tokens y retro, presentadas a la persona), `reviewed.sh`, PR a `main` (con confirmación) y etiqueta `v0.6.0`. H6 bloqueado por Zeldris/galivelop-evaluator#17 |
 | **Check** | `python3 .claude/gw/scripts/md-links.py`, `python3 .claude/gw/scripts/agent-map.py`, `python3 .claude/gw/scripts/ci-local.py --validate`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 -m unittest discover -s tests -t .`: verde (315 tests) |
 
 ## Para la próxima publicación
 
-`0.6.0` (H17, H18, ya en `main`) y H19 (rama `claude/h19-export-sweep`): sin publicar.
+`0.6.0` (H17, H18, ya en `main`; H19 en `claude/release-v0.8.0`): versión puesta, sin etiqueta.
 
 ## Hecho (5 últimas)
 
