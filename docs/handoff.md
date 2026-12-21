@@ -9,15 +9,15 @@
 | Campo | Valor |
 |---|---|
 | **Rama** | `claude/release-v0.8.0` |
-| **Fase / tarea** | H20 revisada y fusionada en `claude/release-v0.8.0` (PR #23); sin publicar; `0.6.0` es la última publicada (PR #22, etiqueta `v0.6.0`, 2026-12-21) |
+| **Fase / tarea** | Publicando 0.7.0 (H20): versión cerrada en `claude/release-v0.8.0`; falta retro (fase 2), `reviewed.sh` y PR a `main`; `0.6.0` es la última publicada (PR #22, etiqueta `v0.6.0`, 2026-12-21) |
 | **Último punto estable** | `main` en `57405a7` (PR #22) |
-| **Siguiente paso** | Publicar H20 (la persona decide cuándo): acotar antes la entrada del `CHANGELOG` sobre el catálogo ilegible (`pending.md`) y pasar las tres fases en el PR de versión a `main`; H6 bloqueado por Zeldris/galivelop-evaluator#17 (abierto el 2026-12-21) |
+| **Siguiente paso** | Fase 2 (`gw-opt-tokens` + `retro`), que confirma la persona; después `reviewed.sh`, PR a `main` y etiqueta `v0.7.0`; H6 bloqueado por Zeldris/galivelop-evaluator#17 (abierto el 2026-12-21) |
 | **Check** | `python3 .claude/gw/scripts/md-links.py`, `python3 .claude/gw/scripts/agent-map.py`, `python3 .claude/gw/scripts/ci-local.py --validate`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 -m unittest discover -s tests -t .`: verde (337 tests) |
 | **Presupuesto de compactaciones** | 0 |
 
 ## Para la próxima publicación
 
-H20 (`[Unreleased]` del `CHANGELOG`).
+0.7.0: H20 (`CHANGELOG`).
 
 ## Hecho (5 últimas)
 
